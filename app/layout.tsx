@@ -3,15 +3,15 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://eluaapp.com'),
+  metadataBase: new URL('https://www.eluaapp.com'),
   title: 'Elua — Turn your business photos into ready-to-post content',
   description:
-    'Elua turns your work photos into complete social posts for small service businesses — caption, CTA, DM reply, hashtags, and posting direction, written for you.',
+    'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for landscapers, detailers, nail techs, and cleaning businesses. First post free. Nothing posts without your approval.',
   openGraph: {
     title: 'Elua — Turn your business photos into ready-to-post content',
     description:
       'Upload a photo from a job. Get the caption, CTA, DM reply, and hashtags — done.',
-    url: 'https://eluaapp.com',
+    url: 'https://www.eluaapp.com/',
     siteName: 'Elua',
     images: [
       {
