@@ -26,8 +26,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Session does not match user.' }, { status: 403 });
     }
     const clerk = await clerkClient();
+    const stripeCustomerId =
+      typeof session.customer === 'string'
+        ? session.customer
+        : session.customer && !session.customer.deleted
+          ? session.customer.id
+          : null;
     await clerk.users.updateUserMetadata(userId, {
-      privateMetadata: { isPro: true },
+      privateMetadata: {
+        isPro: true,
+        // Remember the Stripe customer so "Manage subscription" can open the
+        // Stripe Customer Portal without searching.
+        ...(stripeCustomerId ? { stripeCustomerId } : {}),
+      },
     });
     return NextResponse.json({ ok: true });
   } catch (error) {

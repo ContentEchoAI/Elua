@@ -32,7 +32,7 @@ You must be at least 18 and able to form a binding contract. You must not be bar
 - **Price:** $19 per month, plus applicable taxes.
 - **What you get:** unlimited generations per month, plus the features of a free account.
 - **Billing:** Payments are processed by Stripe. By subscribing you authorize us and Stripe to charge your payment method each billing period (monthly) until you cancel.
-- **Renewal and cancellation:** Plans renew automatically each month until you cancel. You can cancel any time from your account settings or by emailing brandon@eluaapp.com. When you cancel, you keep access through the end of the billing period you've already paid for.
+- **Renewal and cancellation:** Plans renew automatically each month until you cancel. You can cancel any time with the "Manage subscription / Cancel" button in your workspace (it opens Stripe's secure billing page), or by emailing brandon@eluaapp.com. When you cancel, you keep access through the end of the billing period you've already paid for.
 - **Refunds:** We don't give refunds or credits for partial billing periods. Nothing here limits any rights you have under mandatory consumer law.
 - **Price changes:** We will give you at least 30 days' notice before a price change applies to you.
 - **Taxes:** You are responsible for taxes unless we state that they are included.
