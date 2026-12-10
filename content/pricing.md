@@ -36,7 +36,7 @@ For businesses that post every week.
 
 - Everything in Free account
 - Unlimited generations per month
-- Cancel anytime [CONFIRM how: account settings, Stripe portal, or email]
+- Cancel anytime from your account settings or by emailing brandon@eluaapp.com
 
 **[Go Pro](/workspace)**
 
@@ -75,16 +75,16 @@ Those 5 extra posts do not renew each month. You can keep any generations you sa
 Only if you connect your account and approve the post. Nothing posts without your approval.
 
 **Can I cancel Pro anytime?**
-Yes. [DESCRIBE HOW + WHEN ACCESS ENDS + REFUND POLICY]
+Yes. You can cancel anytime from your account settings or by emailing brandon@eluaapp.com. You keep Pro access through the end of the billing period you've already paid for. We don't give refunds or credits for partial billing periods.
 
 **What happens to my photos?**
-They're only used to make your post. Photos are stored only if you save a generation, and you can delete a saved post anytime. See our [Privacy Policy](/privacy).
+They're only used to make your post. When you make a post, your photos are sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we also store a copy of your photos with our storage provider, Supabase, so the post can be published to Instagram or Facebook. You can delete saved generations from your Campaign Library anytime. See our [Privacy Policy](/privacy).
 
 **Does Elua work in Spanish?**
 Yes. ¿Hablas español? Elua responde en español.
 
 **Who do I contact with billing questions?**
-[CONTACT EMAIL]
+brandon@eluaapp.com
 
 ---
 

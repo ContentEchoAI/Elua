@@ -5,9 +5,9 @@ description: The terms that apply when you use eluaapp.com and the Elua workspac
 
 # Terms of Service
 
-**Effective date:** [EFFECTIVE DATE]
-**Operated by:** [COMPANY LEGAL NAME], [COMPANY ADDRESS] ("Elua", "we", "us")
-**Contact:** [CONTACT EMAIL]
+**Effective date:** December 9, 2026
+**Operated by:** Brandon Keoni Flazer, doing business as Elua, 22365 El Toro Rd, Unit 2145, Lake Forest, CA 92630, USA ("Elua", "we", "us")
+**Contact:** brandon@eluaapp.com
 
 These Terms are a contract between you and Elua. They apply when you use eluaapp.com and the Elua workspace (the "Service"). By using the Service you agree to them. If you use Elua for a business, you agree on behalf of that business. If you do not agree, please do not use Elua.
 
@@ -17,34 +17,33 @@ Elua helps small service businesses turn photos or short clips of their work int
 
 ## 2. Who can use Elua
 
-You must be at least [18 / AGE OF MAJORITY] and able to form a binding contract. You must not be barred from using the Service under applicable law.
+You must be at least 18 and able to form a binding contract. You must not be barred from using the Service under applicable law.
 
 ## 3. Free use and accounts
 
 - You can create **1 free post without an account**.
 - With a **free account**, you can create **5 more posts, one time** (not each month). No credit card is required.
 - We may change or end free offers at any time. We may limit or block use that looks like abuse (for example, creating many accounts to avoid limits).
-- Accounts are managed through our sign-in provider, Clerk. Keep your login details secure. You are responsible for activity on your account. Tell us at [CONTACT EMAIL] if you think someone else has accessed it.
+- Accounts are managed through our sign-in provider, Clerk. Keep your login details secure. You are responsible for activity on your account. Tell us at brandon@eluaapp.com if you think someone else has accessed it.
 - Give us accurate information and keep it up to date.
 
 ## 4. Paid plans (Elua Pro)
 
-- **Price:** $19 per month, plus applicable taxes. [ASSUMED — directories list $19/month; confirm the live price before you publish.]
+- **Price:** $19 per month, plus applicable taxes.
 - **What you get:** unlimited generations per month, plus the features of a free account.
-- **Billing:** Payments are processed by Stripe. By subscribing you authorize us and Stripe to charge your payment method [CONFIRM: each billing period until you cancel].
-- **Renewal and cancellation:** [CONFIRM: Plans renew automatically.] You can cancel any time in [WHERE, e.g. your account settings / the Stripe customer portal / by emailing [CONTACT EMAIL]]. Cancellation takes effect at the end of the current billing period, and you keep access until then. [CONFIRM]
-- **Refunds:** [REFUND POLICY, e.g. no refunds for partial periods except where required by law / refunds within X days]. Nothing here limits any rights you have under mandatory consumer law.
-- **Price changes:** We will give you at least [30] days' notice before a price change applies to you.
+- **Billing:** Payments are processed by Stripe. By subscribing you authorize us and Stripe to charge your payment method each billing period (monthly) until you cancel.
+- **Renewal and cancellation:** Plans renew automatically each month until you cancel. You can cancel any time from your account settings or by emailing brandon@eluaapp.com. When you cancel, you keep access through the end of the billing period you've already paid for.
+- **Refunds:** We don't give refunds or credits for partial billing periods. Nothing here limits any rights you have under mandatory consumer law.
+- **Price changes:** We will give you at least 30 days' notice before a price change applies to you.
 - **Taxes:** You are responsible for taxes unless we state that they are included.
-- **Free trials / promotions (if any):** [TERMS, or delete this bullet if none.]
 
 ## 5. Your content
 
 - **You own your content.** "Your Content" means the photos, clips, text, and business details you provide, and the posts you save.
-- **License to us.** You give Elua a limited, non-exclusive, worldwide license to host, process, and display Your Content only as needed to run the Service for you (for example, sending it to OpenAI to write your post, storing a generation you choose to save, and, if you connect Instagram or Facebook and approve a post, publishing it). We do not use your photos for anything else. [CONFIRM — this is the "photos only used to make your post" promise on the site; make sure it stays true, including OpenAI's data-use terms.]
-- **Storage.** We store your photos only if you save a generation. Saved photos and posts are kept until you delete them or close your account. [CONFIRM]
+- **License to us.** You give Elua a limited, non-exclusive, worldwide license to host, process, and display Your Content only as needed to run the Service for you (for example, sending it to OpenAI to write your post, storing a generation you choose to save, and, if you connect Instagram or Facebook and approve a post, publishing it). We do not use your photos for anything else. The AI provider we use, OpenAI, states that data sent through its API is not used to train its models unless the customer opts in.
+- **Storage.** To write your post, your photos are sent to OpenAI, which may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we also store a copy of your photos and clips in our storage with Supabase, and that copy has a public link so it can be published to Instagram or Facebook. Generations you save to your Campaign Library are stored with Supabase too. Saved posts and stored photos are kept until you delete them or close your account. After your account is closed, we delete your photos and account data within 30 days, except where the law requires us to keep records, such as payment records kept by Stripe.
 - **Your promises.** You confirm that you have the rights and permissions to upload and use Your Content, including the consent of any identifiable people in it where required, and that Your Content and your use of the Service do not violate any law or anyone's rights.
-- **Generated output.** As between you and us, you may use the captions, CTAs, replies, hashtags, and other output Elua creates for your business, subject to these Terms. Because AI output can be similar across users, we do not promise it will be unique, and we do not claim ownership of your output. [LAWYER TO CONFIRM.]
+- **Generated output.** As between you and us, you may use the captions, CTAs, replies, hashtags, and other output Elua creates for your business, subject to these Terms. Because AI output can be similar across users, we do not promise it will be unique, and we do not claim ownership of your output.
 
 ## 6. AI-generated content: you review and approve
 
@@ -84,23 +83,23 @@ We work to keep Elua running but do not promise it will be uninterrupted or erro
 
 ## 13. Ending your use
 
-You can stop using Elua and delete your account any time by [HOW, e.g. account settings / emailing [CONTACT EMAIL]]. We may suspend or end your access for breach of these Terms, non-payment, legal reasons, or if we discontinue the Service. When your account ends, your right to use the Service ends, and we will delete or return Your Content as described in the Privacy Policy. Sections that by their nature should survive (such as ownership, disclaimers, limits of liability, and disputes) will survive.
+You can stop using Elua and delete your account any time by emailing brandon@eluaapp.com. We may suspend or end your access for breach of these Terms, non-payment, legal reasons, or if we discontinue the Service. When your account ends, your right to use the Service ends, and we will delete or return Your Content as described in the Privacy Policy. Sections that by their nature should survive (such as ownership, disclaimers, limits of liability, and disputes) will survive.
 
 ## 14. Disclaimers
 
-THE SERVICE AND ALL OUTPUT ARE PROVIDED "AS IS" AND "AS AVAILABLE." TO THE FULLEST EXTENT ALLOWED BY LAW, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. WE DO NOT PROMISE ANY PARTICULAR RESULT, SUCH AS MORE LEADS, FOLLOWERS, BOOKINGS, OR SALES. [LAWYER TO CONFIRM; some places do not allow some disclaimers.]
+THE SERVICE AND ALL OUTPUT ARE PROVIDED "AS IS" AND "AS AVAILABLE." TO THE FULLEST EXTENT ALLOWED BY LAW, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. WE DO NOT PROMISE ANY PARTICULAR RESULT, SUCH AS MORE LEADS, FOLLOWERS, BOOKINGS, OR SALES.
 
 ## 15. Limitation of liability
 
-TO THE FULLEST EXTENT ALLOWED BY LAW, ELUA AND ITS OWNERS, EMPLOYEES, AND SUPPLIERS WILL NOT BE LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, REVENUE, DATA, OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM RELATING TO THE SERVICE IS LIMITED TO THE GREATER OF (A) THE AMOUNT YOU PAID US IN THE [12] MONTHS BEFORE THE CLAIM AND (B) [US$100]. [LAWYER TO CONFIRM.]
+TO THE FULLEST EXTENT ALLOWED BY LAW, ELUA AND ITS OWNERS, EMPLOYEES, AND SUPPLIERS WILL NOT BE LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, REVENUE, DATA, OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM RELATING TO THE SERVICE IS LIMITED TO THE GREATER OF (A) THE AMOUNT YOU PAID US IN THE 12 MONTHS BEFORE THE CLAIM AND (B) US$100.
 
 ## 16. Indemnity
 
-You will defend and reimburse us for claims, losses, and costs (including reasonable legal fees) arising from Your Content, your posts, your use of the Service in breach of these Terms, or your violation of law or anyone's rights. [LAWYER TO CONFIRM.]
+You will defend and reimburse us for claims, losses, and costs (including reasonable legal fees) arising from Your Content, your posts, your use of the Service in breach of these Terms, or your violation of law or anyone's rights.
 
 ## 17. Governing law and disputes
 
-These Terms are governed by the laws of [JURISDICTION, e.g. the State of ___, USA], without regard to conflict-of-law rules. Disputes will be resolved in [COURTS / ARBITRATION PROVIDER AND VENUE]. [OPTIONAL: class-action waiver / small-claims carve-out — LAWYER TO DECIDE.] Consumers in some places have mandatory rights that these Terms do not override.
+These Terms are governed by the laws of the State of California, USA, without regard to conflict-of-law rules. Disputes will be resolved in the state or federal courts located in Orange County, California. Consumers in some places have mandatory rights that these Terms do not override.
 
 ## 18. Other terms
 
@@ -109,10 +108,9 @@ These Terms are governed by the laws of [JURISDICTION, e.g. the State of ___, US
 - **No waiver:** if we do not enforce something, that is not a waiver.
 - **Assignment:** you may not transfer these Terms without our consent; we may transfer them in a merger, acquisition, or sale of assets.
 - **Language:** Elua can respond in Spanish. The English version of these Terms controls if there is a conflict, unless local law says otherwise.
-- **Copyright complaints:** [OPTIONAL DMCA agent details].
 
 ## 19. Contact
 
-[COMPANY LEGAL NAME]
-[COMPANY ADDRESS]
-[CONTACT EMAIL]
+Brandon Keoni Flazer, doing business as Elua  
+22365 El Toro Rd, Unit 2145, Lake Forest, CA 92630, USA  
+brandon@eluaapp.com

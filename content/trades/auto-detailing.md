@@ -60,7 +60,7 @@ Your first post is free with no account; 5 more one-time posts with a free accou
 Yes. The workspace takes up to 6 photos or short clip frames per post and picks the strongest ones.
 
 **What about customer license plates?**
-Blur or crop plates and any personal info before you post. Elua doesn't remove them for you [CONFIRM], so review the photo first.
+Blur or crop plates and any personal info before you post. Elua doesn't remove them for you, so review the photo first.
 
 **Will it post to Instagram or Facebook for me?**
 Only if you connect your account and approve the post. Nothing posts without your approval.
@@ -69,7 +69,7 @@ Only if you connect your account and approve the post. Nothing posts without you
 Yes. ¿Hablas español? Elua responde en español.
 
 **Are my photos used for anything else?**
-They're only used to make your post. Photos are stored only if you save a generation, and you can delete a saved post anytime. See the [privacy policy](/privacy).
+They're only used to make your post. When you make a post, your photos are sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we also store a copy of your photos with our storage provider, Supabase, so the post can be published to Instagram or Facebook. You can delete saved generations from your Campaign Library anytime. See the [privacy policy](/privacy).
 
 ## Ready to try it?
 

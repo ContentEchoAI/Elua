@@ -69,7 +69,7 @@ Yes. ¿Hablas español? Elua responde en español.
 No. It writes the post and the reply. You send people to your own booking link or DM.
 
 **What happens to my photos?**
-They're only used to make your post. Photos are stored only if you save a generation, and you can delete a saved post anytime. See the [privacy policy](/privacy).
+They're only used to make your post. When you make a post, your photos are sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we also store a copy of your photos with our storage provider, Supabase, so the post can be published to Instagram or Facebook. You can delete saved generations from your Campaign Library anytime. See the [privacy policy](/privacy).
 
 ## Ready to try it?
 

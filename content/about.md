@@ -5,7 +5,7 @@ description: Elua was built by a stay-at-home dad to help landscapers, detailers
 
 # I built Elua so the work already on your phone can become the post.
 
-I'm [NAME]. I live in [CITY] with my family, and for the last five years I've been a full-time stay-at-home dad to school-age kids. I built Elua to help small service businesses post their work — and to build something of my own for my family.
+I'm Brandon. I live with my family, and for the last five years I've been a full-time stay-at-home dad to school-age kids. I built Elua to help small service businesses post their work — and to build something of my own for my family.
 
 The businesses I had in mind do the hard part already. They finish the yard, the car, the set, the kitchen. The photos are on their phone. What's missing is the evening they don't have — the time to write a caption, a call to action, and a reply for the "how much?" messages. Elua does that part.
 
@@ -15,4 +15,4 @@ I'm still early, and I'm still improving it. If you try it, I'd rather hear what
 
 **[Make My Post — Free](/workspace)**
 
-— [NAME], founder of Elua
+— Brandon, founder of Elua

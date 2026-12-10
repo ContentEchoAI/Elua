@@ -339,7 +339,7 @@ export default function LandingPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             {[
               ["I don't want this posted by mistake.", 'Nothing posts without your approval.'],
-              ["I don't want my job photos reused.", "Photos are only used to make your post. They're stored only if you save a generation, and you can delete that anytime."],
+              ["I don't want my job photos reused.", "Photos are only used to make your post. We never sell them or use them for ads. If you're signed in and approve a post, we store a copy so it can be published to Instagram or Facebook."],
               ["I don't want to put in a card just to try it.", '1 free post with no account. 5 more one-time posts with a free account. No credit card. Payments, when you upgrade, go through Stripe.'],
               ['I work in Spanish.', '¿Hablas español? Elua responde en español.'],
             ].map(([worry, answer]) => (
@@ -416,7 +416,7 @@ export default function LandingPage() {
             {[
               ['Do I need an account?', 'Not for the first post. Create a free account when you want 5 more, one time. No credit card.'],
               ['Will Elua post to my Instagram or Facebook for me?', 'Only if you connect your account and approve the post. Nothing posts without your approval.'],
-              ['What happens to my photos?', "They're only used to make your post. Photos are stored only if you save a generation."],
+              ['What happens to my photos?', "They're only used to make your post. They're sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we store a copy so it can be published to Instagram or Facebook."],
               ['Does it work for trades other than the four you named?', "Those are the ones we wrote for first. If your work is a service business and you have photos of the job, try it — the first post is free."],
             ].map(([q, a]) => (
               <div key={q}>

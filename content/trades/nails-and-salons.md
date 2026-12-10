@@ -66,10 +66,10 @@ Only if you connect Instagram or Facebook and approve the post. Nothing posts wi
 Yes. ¿Hablas español? Elua responde en español.
 
 **Can I set my own prices and deposit in the DM reply?**
-Edit the reply before you use it. Save your business details in your profile so Elua can pre-fill them. [CONFIRM which profile fields are supported]
+Edit the reply before you use it. Save your business details (business type, services, ideal client, main call to action, and notes) in your profile so Elua can use them when writing your posts.
 
 **What happens to my photos?**
-They're only used to make your post. Photos are stored only if you save a generation, and you can delete a saved post anytime. See the [privacy policy](/privacy).
+They're only used to make your post. When you make a post, your photos are sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we also store a copy of your photos with our storage provider, Supabase, so the post can be published to Instagram or Facebook. You can delete saved generations from your Campaign Library anytime. See the [privacy policy](/privacy).
 
 ## Ready to try it?
 
