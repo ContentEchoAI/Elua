@@ -18,8 +18,13 @@ import {
   SignInButton,
   SignUpButton,
   UserButton,
+  useClerk,
   useUser,
 } from '@clerk/nextjs';
+import { PRO_CHECKOUT_PATH } from '@/lib/pricing';
+
+let proSignUpPrompted = false;
+let proCheckoutStarted = false;
 
 type Strategy = {
   target_audience?: string;
@@ -260,6 +265,7 @@ function saveApprovedPostsToStorage(posts: ApprovedPost[]) {
 
 export default function Home() {
   const { isLoaded, isSignedIn, user } = useUser();
+  const clerk = useClerk();
 
   const signedIn = isLoaded && isSignedIn;
   const [guestUsed, setGuestUsed] = useState(false);
@@ -280,6 +286,12 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
+  const [wantsProUpgrade, setWantsProUpgrade] = useState(false);
+  const [proCheck, setProCheck] = useState<
+    | { userId: string; status: 'ready' }
+    | { userId: string; status: 'error' }
+    | null
+  >(null);
   const [portalLoading, setPortalLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [generationsUsed, setGenerationsUsed] = useState(0);
@@ -811,6 +823,8 @@ function getPlatformDisplayName(value?: string) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
 
+      setWantsProUpgrade(params.get('upgrade') === 'pro');
+
       const stripeSessionId = params.get('session_id');
       if (stripeSessionId) {
         fetch('/api/stripe/confirm', {
@@ -1095,6 +1109,102 @@ function getPlatformDisplayName(value?: string) {
       setUpgradeLoading(false);
     }
   };
+
+  const proCheckForUser =
+    proCheck && user?.id === proCheck.userId ? proCheck : null;
+  const proStatusKnown = proCheckForUser?.status === 'ready';
+  const proStatusError = proCheckForUser?.status === 'error';
+
+  useEffect(() => {
+    if (!wantsProUpgrade || !isLoaded || !signedIn || !user?.id) return;
+
+    let cancelled = false;
+    const userId = user.id;
+
+    fetch('/api/generate')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (!data) {
+          setProCheck({ userId, status: 'error' });
+          return;
+        }
+        const pro = data.isPro === true;
+        setIsPro(pro);
+        localStorage.setItem('isPro', pro ? 'true' : 'false');
+        if (typeof data.generationsUsed === 'number') {
+          setGenerationsUsed(data.generationsUsed);
+          localStorage.setItem('generationsUsed', String(data.generationsUsed));
+        }
+        if (pro) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+          setWantsProUpgrade(false);
+        }
+        setProCheck({ userId, status: 'ready' });
+      })
+      .catch(() => {
+        if (!cancelled) setProCheck({ userId, status: 'error' });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsProUpgrade, isLoaded, signedIn, user?.id]);
+
+  useEffect(() => {
+    if (!wantsProUpgrade || !isLoaded) return;
+
+    if (!signedIn || !user?.id) {
+      if (proSignUpPrompted) return;
+      proSignUpPrompted = true;
+      clerk.openSignUp({
+        forceRedirectUrl: PRO_CHECKOUT_PATH,
+        fallbackRedirectUrl: PRO_CHECKOUT_PATH,
+      });
+      return;
+    }
+
+    if (proStatusError || !proStatusKnown || isPro) return;
+
+    const userId = user.id;
+    const timer = window.setTimeout(() => {
+      if (proCheckoutStarted) return;
+      proCheckoutStarted = true;
+      setUpgradeLoading(true);
+
+      fetch('/api/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clerkUserId: userId }),
+      })
+        .then(async (res) => {
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data?.error || 'Failed to create checkout session.');
+          }
+          if (!data.url) {
+            throw new Error('No Stripe checkout URL returned.');
+          }
+          window.location.href = data.url;
+        })
+        .catch((error) => {
+          alert('Could not start checkout. Please check your Stripe setup.');
+          console.error('Upgrade error:', error);
+          setUpgradeLoading(false);
+        });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    wantsProUpgrade,
+    isLoaded,
+    signedIn,
+    user?.id,
+    proStatusKnown,
+    proStatusError,
+    isPro,
+    clerk,
+  ]);
 
   const handleManageSubscription = async () => {
     setPortalLoading(true);
@@ -2549,6 +2659,50 @@ function getPlatformDisplayName(value?: string) {
             )}
           </div>
         </header>
+
+        {wantsProUpgrade && isLoaded && !signedIn ? (
+          <div className="mb-4 rounded-2xl border border-[#F2705B]/40 bg-[#F2705B]/10 px-4 py-4">
+            <p className="text-base font-semibold text-white">
+              Continue to Elua Pro — $19/month
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#D7DEDA]">
+              Create an account or sign in. Checkout opens next. Cancel anytime
+              in the app.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <SignUpButton
+                mode="modal"
+                forceRedirectUrl={PRO_CHECKOUT_PATH}
+                fallbackRedirectUrl={PRO_CHECKOUT_PATH}
+              >
+                <button className="rounded-2xl bg-[#F2705B] px-4 py-3 text-sm font-bold text-white">
+                  Create account
+                </button>
+              </SignUpButton>
+              <SignInButton
+                mode="modal"
+                forceRedirectUrl={PRO_CHECKOUT_PATH}
+                fallbackRedirectUrl={PRO_CHECKOUT_PATH}
+              >
+                <button className="rounded-2xl border border-white/20 px-4 py-3 text-sm font-semibold text-white">
+                  Sign in
+                </button>
+              </SignInButton>
+            </div>
+          </div>
+        ) : null}
+
+        {wantsProUpgrade && isLoaded && signedIn && !isPro ? (
+          <p className="mb-4 text-sm text-[#D7DEDA]">
+            {proStatusError
+              ? 'Use Upgrade to continue to Elua Pro — $19/month. Cancel anytime in the app.'
+              : !proStatusKnown
+                ? 'Checking your account before checkout…'
+                : upgradeLoading
+                  ? 'Opening secure checkout for Elua Pro — $19/month.'
+                  : 'Use Upgrade if checkout did not open. Elua Pro is $19/month. Cancel anytime in the app.'}
+          </p>
+        ) : null}
 
         {isLoaded && signedIn && todaysPostCard}
 

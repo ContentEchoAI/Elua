@@ -25,12 +25,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority:
       p === ''
         ? 1
-        : p === '/workspace' || p === '/pricing'
-          ? 0.8
-          : p.startsWith('/for/')
-            ? 0.7
-            : p === '/about'
-              ? 0.5
-              : 0.3,
+        : p === '/pricing'
+          ? 0.9
+          : p === '/workspace'
+            ? 0.8
+            : p.startsWith('/for/')
+              ? 0.7
+              : p === '/about'
+                ? 0.5
+                : 0.3,
   }));
 }

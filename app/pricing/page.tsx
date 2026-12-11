@@ -1,16 +1,357 @@
 import type { Metadata } from 'next';
-import { loadContent, pageMetadata } from '@/lib/content';
-import Markdown from '../_components/Markdown';
+import Link from 'next/link';
+import { SITE_URL, pageMetadata } from '@/lib/content';
+import { PRICING, SALES_EMAIL, salesMailto } from '@/lib/pricing';
 import { PageShell } from '../_components/SiteChrome';
 
-const page = loadContent('pricing.md');
+const title = 'Pricing | Website refresh for local businesses | Elua';
+const description =
+  'Monthly plans for social media posts for service businesses, plus a website refresh for local businesses. Elua Pro is $19/month. Cancel anytime.';
 
-export const metadata: Metadata = pageMetadata(page.title, page.description, '/pricing');
+export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
-export default function Page() {
+const ctaClass =
+  'mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-[#F2705B] px-5 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7]';
+
+function Price({
+  amount,
+  cadence,
+}: {
+  amount: string;
+  cadence?: string;
+}) {
   return (
-    <PageShell>
-      <Markdown source={page.body} />
+    <p className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#F6F1E7]">
+      {amount}
+      {cadence ? (
+        <span className="ml-1 text-base font-medium text-[#F6F1E7]/70">
+          /{cadence}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  name: 'Elua pricing',
+  url: `${SITE_URL}/pricing`,
+  itemListElement: [
+    {
+      '@type': 'Offer',
+      name: PRICING.pro.name,
+      price: PRICING.pro.price.toFixed(2),
+      priceCurrency: 'USD',
+      description:
+        'Self-serve app. Turn job photos into ready-to-post social content. Cancel anytime in the app.',
+      url: `${SITE_URL}${PRICING.pro.checkoutPath}`,
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: PRICING.pro.price.toFixed(2),
+        priceCurrency: 'USD',
+        billingDuration: 'P1M',
+        unitCode: 'MON',
+      },
+    },
+    ...PRICING.doneForYou.map((tier) => ({
+      '@type': 'Offer',
+      name: `Done-for-you social media (${tier.priceLabel}/month)`,
+      price: tier.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: `${tier.summary} Cancel anytime.`,
+      url: salesMailto(tier.subject),
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: tier.price.toFixed(2),
+        priceCurrency: 'USD',
+        billingDuration: 'P1M',
+        unitCode: 'MON',
+      },
+    })),
+    {
+      '@type': 'Offer',
+      name: PRICING.carePlan.name,
+      price: PRICING.carePlan.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: `${PRICING.carePlan.summary} Cancel anytime.`,
+      url: PRICING.carePlan.paymentLink,
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: PRICING.carePlan.price.toFixed(2),
+        priceCurrency: 'USD',
+        billingDuration: 'P1M',
+        unitCode: 'MON',
+      },
+    },
+    {
+      '@type': 'Offer',
+      name: PRICING.starterPack.name,
+      price: PRICING.starterPack.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: PRICING.starterPack.summary,
+      url: PRICING.starterPack.paymentLink,
+    },
+    ...PRICING.websiteRefresh.options.map((option) => ({
+      '@type': 'Offer',
+      name: `Website refresh — ${option.summary}`,
+      price: option.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: `${option.priceLabel}. ${option.summary} Free homepage mockup first. You keep your domain.`,
+      url: salesMailto(PRICING.websiteRefresh.subject),
+    })),
+  ],
+};
+
+export default function PricingPage() {
+  return (
+    <PageShell narrow={false}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+
+      <header className="max-w-3xl">
+        <p className="text-sm font-semibold uppercase tracking-wide text-[#F2705B]">
+          Pricing
+        </p>
+        <h1 className="mt-2 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+          Plans for local service businesses
+        </h1>
+        <p className="mt-4 text-base leading-relaxed text-[#F6F1E7]/80 sm:text-lg">
+          Social media posts for service businesses, and a website refresh for
+          local businesses. Monthly plans are listed first. Cancel anytime on
+          every monthly plan.
+        </p>
+      </header>
+
+      <section className="mt-10" aria-labelledby="monthly-plans">
+        <h2
+          id="monthly-plans"
+          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
+        >
+          Monthly plans
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/70">
+          Billed every month until you cancel. Elua Pro is canceled in the app.
+        </p>
+
+        <article className="mt-6 rounded-2xl border-2 border-[#F2705B] bg-[#F2705B]/10 p-5 sm:p-8">
+          <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr] lg:items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                Monthly · Self-serve
+              </p>
+              <h3 className="mt-2 font-serif text-3xl font-semibold">
+                {PRICING.pro.name}
+              </h3>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
+                The self-serve app. Turn job photos into ready-to-post social
+                content: a caption, call to action, DM reply, and hashtags.
+                You review it. Nothing posts without your approval.
+              </p>
+              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                <li>Unlimited generations each month.</li>
+                <li>Cancel anytime in the app.</li>
+              </ul>
+            </div>
+            <div>
+              <Price amount={PRICING.pro.priceLabel} cadence={PRICING.pro.cadence} />
+              <Link href={PRICING.pro.checkoutPath} className={ctaClass}>
+                Start Elua Pro
+              </Link>
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+                Create an account or sign in, then continue to checkout.
+                $19/month. Cancel anytime in the app.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <div className="mt-8">
+          <h3 className="font-serif text-2xl font-semibold">
+            Done-for-you social media
+          </h3>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/70">
+            A monthly plan where we handle the social posts. Email to start.
+            Cancel anytime.
+          </p>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            {PRICING.doneForYou.map((tier) => (
+              <article
+                key={tier.price}
+                className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5"
+              >
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                  Monthly
+                </p>
+                <Price amount={tier.priceLabel} cadence="month" />
+                <p className="mt-3 flex-1 text-sm leading-relaxed text-[#F6F1E7]/80">
+                  {tier.summary}
+                </p>
+                <p className="mt-3 text-sm text-[#F6F1E7]/70">Cancel anytime.</p>
+                <a href={salesMailto(tier.subject)} className={ctaClass}>
+                  Email about {tier.priceLabel}/month
+                </a>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <article className="mt-4 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                Monthly
+              </p>
+              <h3 className="mt-2 font-serif text-2xl font-semibold">
+                {PRICING.carePlan.name}
+              </h3>
+              <Price
+                amount={PRICING.carePlan.priceLabel}
+                cadence={PRICING.carePlan.cadence}
+              />
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80">
+                {PRICING.carePlan.summary} Cancel anytime.
+              </p>
+            </div>
+            <div className="sm:w-64">
+              <a
+                href={PRICING.carePlan.paymentLink}
+                className={ctaClass}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Start Website Care
+              </a>
+              <p className="mt-2 text-center text-xs text-[#F6F1E7]/60">
+                Opens Stripe checkout in a new tab.
+              </p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section
+        className="mt-14 border-t border-[#F6F1E7]/10 pt-12"
+        aria-labelledby="one-time"
+      >
+        <h2
+          id="one-time"
+          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
+        >
+          One-time
+        </h2>
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+              One-time
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-semibold">
+              {PRICING.starterPack.name}
+            </h3>
+            <Price amount={PRICING.starterPack.priceLabel} />
+            <p className="mt-3 flex-1 text-sm leading-relaxed text-[#F6F1E7]/80">
+              {PRICING.starterPack.summary}
+            </p>
+            <a
+              href={PRICING.starterPack.paymentLink}
+              className={ctaClass}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Buy the Starter Pack
+            </a>
+            <p className="mt-2 text-center text-xs text-[#F6F1E7]/60">
+              Opens Stripe checkout in a new tab.
+            </p>
+          </article>
+
+          <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+              One-time
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-semibold">
+              {PRICING.websiteRefresh.name}
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+              Free homepage mockup first. You keep your domain.
+            </p>
+            <ul className="mt-4 space-y-3">
+              {PRICING.websiteRefresh.options.map((option) => (
+                <li
+                  key={option.price}
+                  className="rounded-xl border border-[#F6F1E7]/10 bg-[#092B33]/40 px-4 py-3"
+                >
+                  <p className="font-serif text-2xl font-semibold">
+                    {option.priceLabel}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/75">
+                    {option.summary}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={salesMailto(PRICING.websiteRefresh.subject)}
+              className={ctaClass}
+            >
+              Request a free homepage mockup
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <section className="mt-14 max-w-3xl border-t border-[#F6F1E7]/10 pt-12">
+        <h2 className="font-serif text-3xl font-semibold tracking-tight">
+          Questions
+        </h2>
+        <dl className="mt-6 space-y-5">
+          <div>
+            <dt className="text-base font-semibold">
+              How do I cancel a monthly plan?
+            </dt>
+            <dd className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/75">
+              Cancel anytime. For Elua Pro, use Manage subscription / Cancel in
+              the app. You can also email {SALES_EMAIL}.
+            </dd>
+          </div>
+          <div>
+            <dt className="text-base font-semibold">
+              Can I try the app before Elua Pro?
+            </dt>
+            <dd className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/75">
+              Yes. The first post is free with no account. A free account
+              includes 5 more posts, one time. No credit card for those.{' '}
+              <Link
+                href="/workspace"
+                className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+              >
+                Make a free post
+              </Link>
+              .
+            </dd>
+          </div>
+          <div>
+            <dt className="text-base font-semibold">Who do I email?</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/75">
+              <a
+                href={`mailto:${SALES_EMAIL}`}
+                className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+              >
+                {SALES_EMAIL}
+              </a>
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-8 text-xs leading-relaxed text-[#F6F1E7]/55">
+          Elua Pro, the Starter Pack, and Website Care are paid through Stripe.
+          We never see your full card number.
+        </p>
+      </section>
     </PageShell>
   );
 }
