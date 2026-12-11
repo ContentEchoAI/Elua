@@ -280,6 +280,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
+  const [portalLoading, setPortalLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [generationsUsed, setGenerationsUsed] = useState(0);
   const [isPro, setIsPro] = useState(false);
@@ -798,6 +799,18 @@ function getPlatformDisplayName(value?: string) {
         .catch(() => {});
 
 
+      const billingStatus = params.get('billing');
+      if (billingStatus === 'not_found' || billingStatus === 'error') {
+        window.setTimeout(() => {
+          alert(
+            billingStatus === 'not_found'
+              ? "We couldn't find a subscription for your account. If you think this is a mistake, email brandon@eluaapp.com and we'll help you cancel."
+              : 'Could not open subscription management. Please try again, or email brandon@eluaapp.com to cancel.'
+          );
+        }, 300);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
       const stripeSessionId = params.get('session_id');
       if (stripeSessionId) {
         fetch('/api/stripe/confirm', {
@@ -1080,6 +1093,32 @@ function getPlatformDisplayName(value?: string) {
       console.error('Upgrade error:', error);
     } finally {
       setUpgradeLoading(false);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    setPortalLoading(true);
+
+    try {
+      const res = await fetch('/api/billing/portal', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data?.url) {
+        throw new Error(
+          data?.error ||
+            'Could not open subscription management. Please email brandon@eluaapp.com to cancel.'
+        );
+      }
+
+      window.location.href = data.url;
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Could not open subscription management. Please email brandon@eluaapp.com to cancel.'
+      );
+      console.error('Manage subscription error:', error);
+      setPortalLoading(false);
     }
   };
 
@@ -2406,6 +2445,22 @@ function getPlatformDisplayName(value?: string) {
                 <div className="rounded-2xl bg-black px-4 py-3 text-center text-sm font-semibold text-white">
                   Founder Plan active — unlimited generations
                 </div>
+
+                <button
+                  onClick={handleManageSubscription}
+                  disabled={portalLoading}
+                  className="mt-3 w-full rounded-2xl border border-[#101D20] bg-transparent px-4 py-3 text-sm font-semibold text-[#101D20] transition hover:bg-[#101D20]/5 disabled:opacity-60"
+                >
+                  {portalLoading ? 'Opening...' : 'Manage subscription / Cancel'}
+                </button>
+                <p className="mt-2 text-xs leading-relaxed text-[#6E7F7E]">
+                  Opens Stripe&apos;s secure billing page, where you can cancel anytime or
+                  update your card. You can also email{' '}
+                  <a href="mailto:brandon@eluaapp.com" className="underline">
+                    brandon@eluaapp.com
+                  </a>
+                  .
+                </p>
               </>
             ) : (
               <>
@@ -3013,7 +3068,13 @@ function getPlatformDisplayName(value?: string) {
               <div className="mt-2.5 flex items-center justify-between text-xs text-[#A8B5B2]">
                 <p>{signedIn ? `${freeLeft} free generations left` : guestUsed ? 'Free post used · create a free account for 5 more' : '1 free post now · 5 more with a free account'}</p>
                 {signedIn && isPro ? (
-                  <p>Pro active</p>
+                  <button
+                    onClick={handleManageSubscription}
+                    disabled={portalLoading}
+                    className="font-semibold text-[#F2705B] underline underline-offset-2 transition hover:text-[#ff8a76] disabled:opacity-60"
+                  >
+                    {portalLoading ? 'Opening...' : 'Pro active · Manage subscription / Cancel'}
+                  </button>
                 ) : signedIn ? (
                   <button
                     onClick={handleUpgrade}
