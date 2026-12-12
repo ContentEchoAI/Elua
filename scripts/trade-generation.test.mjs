@@ -10,6 +10,16 @@ import {
   resolveServiceTrade,
 } from '../lib/tradePost.ts';
 
+import {
+  auditCaptionBodyText,
+  auditDmText,
+  buildTradeWriterMessages,
+  dedupeRepeatedText,
+  stripCtaLine,
+  ungroundedClaims,
+} from '../lib/tradeQuality.ts';
+import { writeTradePost } from '../lib/tradePost.ts';
+
 const CASES = [
   {
     id: 'landscaping',
@@ -227,9 +237,9 @@ test('call to action lines are different for each trade', () => {
   const pool = resolveServiceTrade({ tradeId: 'pool-service' });
   const baker = resolveServiceTrade({ tradeId: 'bakers' });
   assert.match(barber.ctaSentence, /Book your next cut/);
-  assert.match(roofer.ctaSentence, /DM INSPECT to ask about a roof inspection/);
+  assert.match(roofer.ctaSentence, /DM INSPECT and tell me what is going on with your roof/);
   assert.doesNotMatch(roofer.ctaSentence, /\bfree\b/i);
-  assert.match(pool.ctaSentence, /weekly pool route/);
+  assert.match(pool.ctaSentence, /tell me about your pool/);
   assert.match(baker.ctaSentence, /Order for your next event/);
 });
 
@@ -356,4 +366,200 @@ test('text cleanup does not turn perfect or the best into the word clear', () =>
   assert.equal(source.includes("[/perfect/gi, 'clear']"), false);
   assert.equal(source.includes("[/the best/gi, 'a clear option']"), false);
   assert.match(source, /\[\/perfectly\/g, 'well'\]/);
+});
+
+
+test('dedupe removes repeated words and "X or X" without touching normal text', () => {
+  assert.equal(
+    dedupeRepeatedText('any specific specific spots or spots to focus on'),
+    'any specific spots to focus on'
+  );
+  assert.equal(dedupeRepeatedText('We wash the the driveway.'), 'We wash the driveway.');
+  assert.equal(dedupeRepeatedText('over and over again'), 'over and over again');
+  assert.equal(dedupeRepeatedText('Two coats, then a second coat.'), 'Two coats, then a second coat.');
+});
+
+test('route no longer runs the detailing cleanup on trade posts and dedupes all text', () => {
+  const source = fs.readFileSync(
+    new URL('../app/api/generate/route.ts', import.meta.url),
+    'utf8'
+  );
+  assert.match(source, /dedupeRepeatedText\(cleaned\)/);
+  assert.match(
+    source,
+    /mode === 'make_my_post' && !hasUploadedImages && !tradeSelection\) \{\s*const cleanedPromptCaption/
+  );
+  assert.match(source, /writeTradePost\(\{/);
+});
+
+test('ungrounded claims catch invented details but allow ones in the job', () => {
+  const job = 'Pressure washed a stained concrete driveway.';
+  assert.ok(ungroundedClaims('Erased years of dirt from the driveway.', job).length > 0);
+  assert.ok(ungroundedClaims('Helps stop matting and keeps pups comfy.', 'Groomed a doodle.').length > 0);
+  assert.ok(ungroundedClaims('Good for all season use.', job).length > 0);
+  assert.ok(ungroundedClaims('Fresh white roses.', 'Arranged white roses.').length > 0);
+  assert.deepEqual(ungroundedClaims('Washed the stained concrete driveway.', job), []);
+  assert.deepEqual(ungroundedClaims('Fresh skin fade.', 'Fresh skin fade with a lineup.'), []);
+});
+
+test('caption body audit rejects ad copy, advice, questions, CTAs and off-job text', () => {
+  const job = 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.';
+  const mentions = ['hvac'];
+  const good =
+    'We replaced the old AC condenser at a family home and put in a new high-efficiency cooling system.';
+  assert.deepEqual(auditCaptionBodyText(good, job, mentions), []);
+  const advice =
+    'Take care of your outdoor unit. Keeping the line set insulated goes a long way for system life.';
+  assert.ok(auditCaptionBodyText(advice, job, mentions).length > 0);
+  assert.ok(
+    auditCaptionBodyText('Which part stands out most? The new condenser or the system?', job, mentions)
+      .some((issue) => /question/.test(issue))
+  );
+  assert.ok(
+    auditCaptionBodyText(good + ' DM us for a quote today.', job, mentions)
+      .some((issue) => /call to action/.test(issue))
+  );
+  assert.ok(
+    auditCaptionBodyText('Your pool deserves a great week. Clean water all season.', job, mentions).length > 0
+  );
+});
+
+test('DM audit wants a short question with no promises', () => {
+  const job = 'Standing seam metal roof.';
+  assert.deepEqual(
+    auditDmText('Thanks for reaching out. Is this a repair or a full replacement, and what is the roof like now?', job),
+    []
+  );
+  assert.ok(auditDmText('Thanks! We offer a free estimate and can start same-day.', job).length > 0);
+  assert.ok(auditDmText('Thanks for the message.', job).length > 0);
+  assert.ok(auditDmText('Which rooms? Which rooms? Which rooms or rooms?', job).length > 0);
+});
+
+test('stripCtaLine removes any call to action so the exact line is added once', () => {
+  const trade = resolveServiceTrade({ tradeId: 'pet-grooming' });
+  assert.ok(trade);
+  const caption =
+    'Groomed a goldendoodle with a teddy bear face.\n\n' + trade.ctaSentence + ' DM BOOK';
+  const stripped = stripCtaLine(caption, trade.ctaSentence, trade.ctaKeyword);
+  assert.equal(stripped, 'Groomed a goldendoodle with a teddy bear face.');
+});
+
+test('writer prompt centers the job and lists the facts-only rules', () => {
+  const messages = buildTradeWriterMessages({
+    tradeLabel: 'HVAC',
+    voice: 'Talk about the install.',
+    job: 'Replaced an old AC condenser.',
+    ownerContext: '',
+    dmExample: 'Is the system not cooling?',
+    hasPhotos: false,
+    feedback: ['invented detail: years (time span)'],
+    previous: { caption: 'old caption', dmReply: 'old dm' },
+  });
+  assert.match(messages.user, /Replaced an old AC condenser\./);
+  assert.match(messages.user, /only source of facts/);
+  assert.match(messages.user, /No tips, no maintenance advice/);
+  assert.match(messages.user, /invented detail: years/);
+  assert.match(messages.user, /Previous caption: old caption/);
+  assert.match(messages.user, /No promises/);
+});
+
+const HVAC_JOB = 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.';
+const GOOD_DRAFT = {
+  caption:
+    'We replaced the old AC condenser at a family home and installed a new high-efficiency cooling system.',
+  dmReply: 'Thanks for reaching out. Is the system not cooling, or are you thinking about a new install?',
+  followUp: 'Got it. What size is the home, and how old is the current system?',
+};
+const BAD_DRAFT = {
+  caption: 'Take care of your outdoor unit for years of comfort. DM us for a free estimate!',
+  dmReply: 'Thanks! Free estimate, same-day service.',
+};
+
+test('writeTradePost retries once with the problems listed and keeps the good draft', async () => {
+  const seen = [];
+  const post = await writeTradePost({
+    tradeId: 'hvac',
+    job: HVAC_JOB,
+    writer: async ({ feedback }) => {
+      seen.push(feedback);
+      return seen.length === 1 ? BAD_DRAFT : GOOD_DRAFT;
+    },
+  });
+  assert.ok(post);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].length, 0);
+  assert.ok(seen[1].length > 0);
+  assert.equal(post.meta.captionSource, 'model');
+  assert.equal(post.meta.dmSource, 'model');
+  assert.match(post.caption, /replaced the old AC condenser/i);
+  assert.equal(post.caption.endsWith(post.caption.split('\n\n').pop()), true);
+  assert.equal(post.followUp, GOOD_DRAFT.followUp);
+  assert.deepEqual(auditTradePost(post, HVAC_JOB), []);
+});
+
+test('writeTradePost falls back to templates only for what still fails', async () => {
+  const post = await writeTradePost({
+    tradeId: 'hvac',
+    job: HVAC_JOB,
+    writer: async () => ({ ...GOOD_DRAFT, caption: BAD_DRAFT.caption }),
+  });
+  assert.ok(post);
+  assert.equal(post.meta.captionSource, 'template');
+  assert.equal(post.meta.dmSource, 'model');
+  assert.equal(post.dmReply, GOOD_DRAFT.dmReply);
+  assert.deepEqual(auditTradePost(post, HVAC_JOB), []);
+
+  const failed = await writeTradePost({
+    tradeId: 'hvac',
+    job: HVAC_JOB,
+    writer: async () => {
+      throw new Error('model down');
+    },
+  });
+  assert.ok(failed);
+  assert.equal(failed.meta.captionSource, 'template');
+  assert.equal(failed.meta.dmSource, 'template');
+  assert.deepEqual(auditTradePost(failed, HVAC_JOB), []);
+});
+
+test('a plain trade word is not required when the caption is clearly about the job', async () => {
+  const job = 'Fresh skin fade with a sharp lineup and a beard trim for a regular client.';
+  const post = await writeTradePost({
+    tradeId: 'barbers',
+    job,
+    writer: async () => ({
+      caption: 'Fresh skin fade with a sharp lineup and a beard trim for a regular client today.',
+      dmReply: 'Thanks for the message. What cut are you after, and do you want the beard shaped too?',
+    }),
+  });
+  assert.ok(post);
+  assert.equal(post.meta.captionSource, 'model');
+  assert.equal(post.meta.dmSource, 'model');
+});
+
+test('every trade template reads naturally and passes its own audit', () => {
+  const job = 'Finished the customer job today and cleaned up after.';
+  const trades = [...SERVICE_TRADES.filter((trade) => trade.id !== 'other'), null];
+  assert.ok(trades.length >= 46);
+  for (const trade of trades) {
+    const post = generateTradePost(
+      trade
+        ? { tradeId: trade.id, job }
+        : { tradeId: 'other', tradeOther: 'Chimney sweep', job }
+    );
+    assert.ok(post, trade ? trade.id : 'other');
+    const label = trade ? trade.id : 'other';
+    assert.deepEqual(auditTradePost(post, job), [], label);
+    assert.doesNotMatch(post.caption, /like this is|the courses|that sits tight/i, label);
+    assert.doesNotMatch(post.caption + ' ' + post.dmReply, /\bfree\b|guarantee|\bshingles\b/i, label);
+    assert.equal(post.meta.captionSource, 'template');
+  }
+});
+
+test('metal roof template never says shingles', () => {
+  const job = 'Installed a new standing seam metal roof on a two-story house, including new ridge caps.';
+  const post = generateTradePost({ tradeId: 'roofing', job });
+  assert.ok(post);
+  assert.doesNotMatch(post.caption, /shingle/i);
+  assert.deepEqual(auditTradePost(post, job), []);
 });

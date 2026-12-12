@@ -12,11 +12,89 @@ import {
   getSingleUploadedPhotoShotOrder,
 } from '@/lib/mediaPostQuality';
 import {
+  applyTradePostToResponse,
   applyTradeToGeneratedPost,
   buildTradePrompt,
   generateTradePost,
   resolveServiceTradeFromProfile,
+  writeTradePost,
+  type ResolvedTrade,
+  type TradePost,
+  type TradePostDraft,
 } from '@/lib/tradePost';
+import { buildTradeWriterMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
+
+type TradeWriterImage = { dataUrl?: string };
+
+async function callTradeWriterModel(params: {
+  apiKey: string;
+  trade: ResolvedTrade;
+  job: string;
+  ownerContext: string;
+  images: TradeWriterImage[];
+  feedback: string[];
+  previous?: { caption?: string; dmReply?: string };
+}): Promise<TradePostDraft | null> {
+  const messages = buildTradeWriterMessages({
+    tradeLabel: params.trade.label,
+    voice: params.trade.voice,
+    job: params.job,
+    ownerContext: params.ownerContext,
+    dmExample: params.trade.dmReply,
+    hasPhotos: params.images.length > 0,
+    feedback: params.feedback,
+    previous: params.previous,
+  });
+  const imageParts = params.images
+    .filter((image) => typeof image.dataUrl === 'string' && image.dataUrl)
+    .map((image) => ({
+      type: 'image_url',
+      image_url: { url: image.dataUrl as string },
+    }));
+  const userContent =
+    imageParts.length > 0
+      ? [{ type: 'text', text: messages.user }, ...imageParts]
+      : messages.user;
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + params.apiKey,
+    },
+    body: JSON.stringify({
+      model: openAiModel(),
+      messages: [
+        { role: 'system', content: messages.system },
+        { role: 'user', content: userContent },
+      ],
+      temperature: 0.5,
+      max_completion_tokens: 900,
+      response_format: { type: 'json_object' },
+    }),
+  });
+  if (!response.ok) {
+    console.error('Trade writer API error:', await response.text());
+    return null;
+  }
+  const data = await response.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) return null;
+  try {
+    const parsedDraft = JSON.parse(text) as {
+      caption?: unknown;
+      dm_reply?: unknown;
+      follow_up?: unknown;
+    };
+    return {
+      caption: typeof parsedDraft.caption === 'string' ? parsedDraft.caption : '',
+      dmReply: typeof parsedDraft.dm_reply === 'string' ? parsedDraft.dm_reply : '',
+      followUp: typeof parsedDraft.follow_up === 'string' ? parsedDraft.follow_up : '',
+    };
+  } catch (error) {
+    console.error('Trade writer JSON error:', error);
+    return null;
+  }
+}
 
 function openAiModel() {
   const configured = process.env.OPENAI_MODEL?.trim();
@@ -1391,7 +1469,8 @@ function cleanGeneratedText(value: string) {
     return '';
   }
 
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  const deduped = dedupeRepeatedText(cleaned);
+  return deduped.charAt(0).toUpperCase() + deduped.slice(1);
 }
 
 function cleanGeneratedValue<T>(value: T): T {
@@ -4919,7 +4998,7 @@ Final silent check:
       };
     }
 
-    if (mode === 'make_my_post' && !hasUploadedImages) {
+    if (mode === 'make_my_post' && !hasUploadedImages && !tradeSelection) {
       const cleanedPromptCaption = cleanPromptOnlyInventedDetails(
         parsed.production_plan?.caption,
         content
@@ -5243,7 +5322,36 @@ Final silent check:
     }
 
     if (mode === 'make_my_post') {
-      parsed = applyTradeToGeneratedPost(parsed, businessProfile, content);
+      let tradePost: TradePost | null = null;
+      if (tradeSelection) {
+        const oldPlan = parsed.production_plan || {};
+        tradePost = await writeTradePost({
+          tradeId: tradeSelection.id,
+          tradeOther: tradeSelection.id === 'other' ? tradeSelection.label : '',
+          businessType: tradeSelection.label,
+          job: content,
+          writer: ({ feedback, previous }) =>
+            callTradeWriterModel({
+              apiKey,
+              trade: tradeSelection,
+              job: content,
+              ownerContext: businessProfilePrompt,
+              images: normalizedUploadedImages,
+              feedback,
+              previous,
+            }),
+          fallbackDraft: {
+            caption: typeof oldPlan.caption === 'string' ? oldPlan.caption : '',
+            dmReply: typeof oldPlan.dm_reply === 'string' ? oldPlan.dm_reply : '',
+            followUp:
+              typeof oldPlan.follow_up_message === 'string' ? oldPlan.follow_up_message : '',
+            hashtags: Array.isArray(oldPlan.hashtags) ? oldPlan.hashtags : [],
+          },
+        });
+      }
+      parsed = tradePost
+        ? applyTradePostToResponse(parsed, tradePost)
+        : applyTradeToGeneratedPost(parsed, businessProfile, content);
     }
 
     markGuestUsed();
