@@ -42,7 +42,7 @@ function contentStems(text: string): Set<string> {
   const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
   for (const word of words) {
     if (word.length < 4 || STOP_WORDS.has(word)) continue;
-    stems.add(word.slice(0, 5));
+    stems.add(word.slice(0, 4));
   }
   return stems;
 }
@@ -125,6 +125,30 @@ const CTA_IN_BODY =
 const AD_OR_ADVICE =
   /^(?:your|you|take care|keep|make sure|ready|looking for|need|imagine|picture|did you know|tip)\b|\b(?:deserves?|picture yourself|imagine|treat yourself|you(?:'|’)ll love|will love|make sure|remember to|don(?:'|’)t forget|you should|you need to|we recommend|tips?)\b/i;
 
+const COMMON_STEMS = new Set([
+  'this', 'that', 'with', 'from', 'were', 'have', 'been', 'them', 'they', 'what',
+  'when', 'then', 'than', 'also', 'back', 'into', 'over', 'just', 'some', 'more',
+  'most', 'each', 'made', 'make', 'came', 'come', 'done', 'does', 'goes', 'look',
+  'turn', 'fini', 'wrap', 'toda', 'inst', 'repl', 'remo', 'comp', 'work', 'here',
+  'ther', 'will', 'went', 'took', 'take', 'gave', 'give', 'plac',
+]);
+
+// Words in a sentence that the job description never used. Two or more in
+// one sentence means the sentence is adding details instead of restating the job.
+export function novelDetails(sentence: string, job: string, ignore: string[]): string[] {
+  const jobStems = contentStems(job);
+  const ignoreStems = contentStems(ignore.join(' '));
+  const novel: string[] = [];
+  const words = sentence.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+  for (const word of words) {
+    if (word.length < 4 || STOP_WORDS.has(word)) continue;
+    const stem = word.slice(0, 4);
+    if (jobStems.has(stem) || ignoreStems.has(stem) || COMMON_STEMS.has(stem)) continue;
+    if (!novel.includes(word)) novel.push(word);
+  }
+  return novel;
+}
+
 export function auditCaptionBodyText(
   body: string,
   job: string,
@@ -150,6 +174,15 @@ export function auditCaptionBodyText(
   if (hasRepeatedWords(text)) issues.push('repeated words');
   for (const claim of ungroundedClaims(text, job)) {
     issues.push('invented detail: ' + claim);
+  }
+  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+  for (const sentence of sentences) {
+    const novel = novelDetails(sentence, job, mentions);
+    if (novel.length >= 2) {
+      issues.push(
+        'sentence adds details that are not in the job (' + novel.join(', ') + '): ' + sentence.trim()
+      );
+    }
   }
   return issues;
 }
@@ -222,8 +255,9 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   }
   lines.push('');
   lines.push('CAPTION rules:');
-  lines.push('- 2 to 4 short sentences, 120 to 450 characters, about THIS exact job. Say what was done, using the owner\'s own words from the job.');
+  lines.push('- 1 to 3 short sentences, 60 to 350 characters, about THIS exact job. The first sentence says what was done, in the owner\'s own words from the job. Add a second or third sentence ONLY if it restates another fact from the job. If the job is short, one sentence is enough. Never add a sentence to fill space.');
   lines.push('- Open with a plain statement of the work, not a question. Past tense. First person is fine ("we", "I").');
+  lines.push('- Do not describe how the work looks or feels beyond adjectives already in the job. No filler like "clean and precise", "tidy", "neat", "all around", "ready to go", or "the look you can get".');
   lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add materials, tools, brands, numbers, time spans, places, results, benefits, health or safety claims, durability claims, seasons, or customer feelings that were not given.');
   lines.push('- No tips, no maintenance advice, no "your X deserves", no "imagine", no questions to the reader.');
   lines.push('- Do not use these words unless they are in the job: best, perfect, flawless, stunning, beautiful, professional, expert, premium, quality, fresh, safe, protect, durable, lasts, years, season, free, guarantee.');

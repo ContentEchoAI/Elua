@@ -237,9 +237,9 @@ test('call to action lines are different for each trade', () => {
   const pool = resolveServiceTrade({ tradeId: 'pool-service' });
   const baker = resolveServiceTrade({ tradeId: 'bakers' });
   assert.match(barber.ctaSentence, /Book your next cut/);
-  assert.match(roofer.ctaSentence, /DM INSPECT to ask about a roof inspection/);
+  assert.match(roofer.ctaSentence, /DM INSPECT and tell me what is going on with your roof/);
   assert.doesNotMatch(roofer.ctaSentence, /\bfree\b/i);
-  assert.match(pool.ctaSentence, /weekly pool route/);
+  assert.match(pool.ctaSentence, /tell me about your pool/);
   assert.match(baker.ctaSentence, /Order for your next event/);
 });
 

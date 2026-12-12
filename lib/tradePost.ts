@@ -120,7 +120,7 @@ export function ctaSentenceFor(style: CtaStyle, keyword: string): string {
     return `DM ${keyword} and tell me the job details.`;
   }
   if (style === 'call') {
-    return `Call or DM ${keyword} and tell me what you need help with.`;
+    return `DM ${keyword} and tell me what you need help with.`;
   }
   return `DM ${keyword} and tell me what you need.`;
 }
@@ -217,7 +217,7 @@ export function generateTradePost(
     ? stripCtaLine(draftCaption, trade.ctaSentence, trade.ctaKeyword)
     : '';
   const captionIssues: string[] = body
-    ? auditCaptionBodyText(body, input.job, trade.mention)
+    ? auditCaptionBodyText(body, input.job, [...trade.mention, trade.label, ...trade.aliases])
     : ['no caption'];
   let caption = composed.caption;
   let captionSource: 'model' | 'template' = 'template';
@@ -399,17 +399,17 @@ const TRADE_CTA: Record<string, { keyword: string; sentence: string }> = {
   'tree-service': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which tree needs work.' },
   'pressure-washing': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what you want pressure washed.' },
   'window-cleaning': { keyword: 'QUOTE', sentence: 'DM QUOTE for a window cleaning visit.' },
-  roofing: { keyword: 'INSPECT', sentence: 'DM INSPECT to ask about a roof inspection.' },
+  roofing: { keyword: 'INSPECT', sentence: 'DM INSPECT and tell me what is going on with your roof.' },
   gutters: { keyword: 'QUOTE', sentence: 'DM QUOTE if these gutters need a cleaning or a new run.' },
   painting: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which rooms or which side of the house to paint.' },
   fencing: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me how much fencing you need.' },
   decks: { keyword: 'QUOTE', sentence: 'DM QUOTE for a new deck or a refinish.' },
   'pavers-hardscaping': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me if this is a patio, a walk, or pavers.' },
   'holiday-lights': { keyword: 'QUOTE', sentence: 'DM QUOTE to get holiday lights on the house.' },
-  hvac: { keyword: 'CALL', sentence: 'Call or DM CALL and tell me if the HVAC is out or this is a new system.' },
-  plumbing: { keyword: 'CALL', sentence: 'Call or DM CALL and tell me if this is a leak, a faucet, or a clog.' },
-  electrical: { keyword: 'CALL', sentence: 'Call or DM CALL and tell me what electrical work you need.' },
-  handyman: { keyword: 'CALL', sentence: 'Call or DM CALL and tell me what is on the handyman list.' },
+  hvac: { keyword: 'CALL', sentence: 'DM CALL and tell me if the HVAC is out or this is a new system.' },
+  plumbing: { keyword: 'CALL', sentence: 'DM CALL and tell me if this is a leak, a faucet, or a clog.' },
+  electrical: { keyword: 'CALL', sentence: 'DM CALL and tell me what electrical work you need.' },
+  handyman: { keyword: 'CALL', sentence: 'DM CALL and tell me what is on the handyman list.' },
   remodeling: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which room you want to remodel.' },
   flooring: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which rooms need new flooring.' },
   'cabinets-countertops': { keyword: 'QUOTE', sentence: 'DM QUOTE for cabinets, a countertop, or both.' },
@@ -420,7 +420,7 @@ const TRADE_CTA: Record<string, { keyword: string; sentence: string }> = {
   'junk-removal': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what you need hauled off.' },
   moving: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me your moving date.' },
   'home-organizing': { keyword: 'BOOK', sentence: 'DM BOOK a home organizing session.' },
-  'pool-service': { keyword: 'ROUTE', sentence: 'Get on the weekly pool route.' },
+  'pool-service': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me about your pool and what it needs.' },
   'pest-control': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what pest control should look for.' },
   solar: { keyword: 'QUOTE', sentence: 'DM QUOTE for a look at solar on this roof.' },
   'garage-doors': { keyword: 'QUOTE', sentence: 'DM QUOTE if the garage door is off track or you want a new one.' },
@@ -428,7 +428,7 @@ const TRADE_CTA: Record<string, { keyword: string; sentence: string }> = {
   'ceramic-coating': { keyword: 'QUOTE', sentence: 'DM QUOTE for a ceramic coating on this vehicle.' },
   'window-tint': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me the vehicle and how dark you want the window tint.' },
   wraps: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me if you want a full wrap or a partial.' },
-  'mobile-mechanics': { keyword: 'CALL', sentence: 'Call or DM CALL and tell me what the vehicle is doing.' },
+  'mobile-mechanics': { keyword: 'CALL', sentence: 'DM CALL and tell me what the vehicle is doing.' },
   barbers: { keyword: 'BOOK', sentence: 'Book your next cut.' },
   'hair-stylists': { keyword: 'BOOK', sentence: 'Book your next color or cut.' },
   'nails-and-salons': { keyword: 'BOOK', sentence: 'Book your next set.' },
