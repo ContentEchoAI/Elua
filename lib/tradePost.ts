@@ -90,6 +90,8 @@ const PLACEHOLDER =
   /\[[^\]]{0,40}\]|\b(?:lorem ipsum|placeholder|yourtown|todo|insert name)\b/i;
 const PRICE = /\$\s?\d|\b\d+\s*(?:dollars|usd)\b/i;
 const GUARANTEE = /\b(?:guaranteed|guarantee|we promise|100\s*%)\b/i;
+const UNSTATED_PROMISE =
+  /\b(?:free (?:quote|estimate|inspection|consult(?:ation)?|visit|assessment|trial|shipping)|no[- ]obligation|same[- ]day|24\/7|fully (?:licensed|insured)|licensed and insured|satisfaction)\b/i;
 const REVIEW =
   /\b(?:5[- ]stars?|five stars|testimonial|customers? love|clients? love|customers? say|clients? say|rated)\b/i;
 
@@ -233,7 +235,14 @@ export function auditTradePost(post: TradePost, job: string): string[] {
   if (PLACEHOLDER.test(joined)) issues.push('placeholder text');
   if (PRICE.test(joined)) issues.push('made-up price');
   if (GUARANTEE.test(joined)) issues.push('guarantee');
+  const promise = joined.match(UNSTATED_PROMISE);
+  if (promise && !UNSTATED_PROMISE.test(job)) {
+    issues.push(`unstated promise: ${promise[0]}`);
+  }
   if (REVIEW.test(joined)) issues.push('made-up review');
+  if (jobIsNonShingleRoof(job) && /\bshingles?\b/i.test(joined)) {
+    issues.push('shingle language on a non-shingle roof');
+  }
 
   const foreign = foreignTerms(joined, job, post.tradeId);
   if (foreign.length) {
@@ -249,6 +258,9 @@ export function auditTradePost(post: TradePost, job: string): string[] {
     if (!/^#[A-Za-z0-9]+$/.test(tag)) {
       issues.push(`invalid hashtag ${tag}`);
       continue;
+    }
+    if (isJunkHashtag(tag)) {
+      issues.push(`junk hashtag ${tag}`);
     }
     const key = tag.toLowerCase();
     if (seen.has(key)) issues.push(`duplicate hashtag ${tag}`);
@@ -330,7 +342,7 @@ const TRADE_CTA: Record<string, { keyword: string; sentence: string }> = {
   'tree-service': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which tree needs work.' },
   'pressure-washing': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what you want pressure washed.' },
   'window-cleaning': { keyword: 'QUOTE', sentence: 'DM QUOTE for a window cleaning visit.' },
-  roofing: { keyword: 'INSPECT', sentence: 'Ask for a free roof inspection.' },
+  roofing: { keyword: 'INSPECT', sentence: 'DM INSPECT to ask about a roof inspection.' },
   gutters: { keyword: 'QUOTE', sentence: 'DM QUOTE if these gutters need a cleaning or a new run.' },
   painting: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which rooms or which side of the house to paint.' },
   fencing: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me how much fencing you need.' },
@@ -452,7 +464,7 @@ function customTrade(label: string): ResolvedTrade {
     mention: [clean],
     voice: `Talk about the finished ${clean} work in the photo. Invite a DM. Do not invent prices or reviews.`,
     bridge: `This is the ${clean} work, and it is the part worth posting.`,
-    dmReply: `Thanks for the message. What should I know about the job?`,
+    dmReply: `Thanks for reaching out about ${clean}. What do you want done, and is there a date in mind?`,
     hashtags,
   };
   return withSentence(trade);
@@ -521,9 +533,9 @@ export function hashtagsFor(
   const fromWords = trade.id === 'other' ? jobWordTags(job, trade.label) : [];
   const model = modelTags
     .map((tag) => (tag.startsWith('#') ? tag : `#${tag}`))
-    .filter((tag) => tagSupported(tag, context));
+    .filter((tag) => tagSupported(tag, context) && !isJunkHashtag(tag));
   return uniqueTags([...fromJob, ...fromWords, ...base, ...model])
-    .filter((tag) => tagSupported(tag, context))
+    .filter((tag) => tagSupported(tag, context) && !isJunkHashtag(tag))
     .slice(0, 12);
 }
 
@@ -541,26 +553,71 @@ function otherBaseTags(label: string): string[] {
   ]);
 }
 
+const VETTED_JOB_NOUNS = [
+  'brick',
+  'flue',
+  'crown',
+  'mortar',
+  'stone',
+  'concrete',
+  'metal',
+  'tile',
+  'wood',
+  'glass',
+  'kitchen',
+  'bathroom',
+  'driveway',
+  'patio',
+  'chimney',
+  'ladder',
+  'truck',
+  'bouquet',
+  'cake',
+  'chair',
+] as const;
+
 function jobWordTags(job: string, label: string): string[] {
-  const skip = new Set([
-    'after', 'with', 'from', 'this', 'that', 'photo', 'today', 'finished',
-    'job', 'work', 'people', 'about', 'your', 'into', 'have', 'been', 'were',
-    'them', 'they', 'their', 'just', 'only', 'back', 'down', 'over', 'under',
-    'need', 'want', 'like', 'look', 'looks', 'show', 'shows', 'ready', 'post',
-  ]);
   const labelWords = new Set(label.toLowerCase().split(/\s+/));
-  const words = job
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((word) => word.length >= 4 && !skip.has(word) && !labelWords.has(word));
-  const unique: string[] = [];
-  for (const word of words) {
-    const tag = `#${word.charAt(0).toUpperCase()}${word.slice(1)}`;
-    if (!unique.includes(tag)) unique.push(tag);
-    if (unique.length >= 3) break;
+  const tags: string[] = [];
+  for (const noun of VETTED_JOB_NOUNS) {
+    if (labelWords.has(noun)) continue;
+    if (!new RegExp(`\\b${noun}\\b`, 'i').test(job)) continue;
+    tags.push(`#${noun.charAt(0).toUpperCase()}${noun.slice(1)}`);
+    if (tags.length >= 3) break;
   }
-  return unique;
+  return tags;
+}
+
+function jobIsNonShingleRoof(job: string): boolean {
+  const nonShingle = /\b(metal|standing[- ]seam|tile roof|clay tile|flat roof|tpo|epdm|membrane)\b/i;
+  return nonShingle.test(job) && !/\bshingles?\b/i.test(job);
+}
+
+const JUNK_HASHTAG_WORDS = new Set([
+  'swept',
+  'removed',
+  'brushed',
+  'cleaned',
+  'finished',
+  'showing',
+  'posted',
+  'done',
+  'going',
+  'looking',
+  'wanted',
+  'needed',
+  'called',
+  'fixed',
+  'washed',
+  'painted',
+  'trimmed',
+  'hauled',
+]);
+
+function isJunkHashtag(tag: string): boolean {
+  const word = tag.replace(/^#/, '').toLowerCase();
+  if (JUNK_HASHTAG_WORDS.has(word)) return true;
+  return /^[a-z]+ed$/.test(word);
 }
 
 function tagSupported(tag: string, context: string): boolean {
@@ -594,17 +651,6 @@ function ruleHits(text: string, rule: ForeignRule): boolean {
       return needle.length >= 8 && compact.includes(needle);
     });
   });
-}
-
-function normalizeCta(value: string | undefined, fallback: string): string {
-  const cleaned = (value || '')
-    .replace(/^dm\s+/i, '')
-    .replace(/^call\s+/i, '')
-    .replace(/[^a-z0-9]/gi, ' ')
-    .trim();
-  const word = cleaned.split(/\s+/)[0] || '';
-  if (!word || word.length > 16) return fallback;
-  return word.toUpperCase();
 }
 
 function toHashtagToken(label: string): string {
