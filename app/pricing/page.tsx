@@ -44,7 +44,7 @@ const jsonLd = {
       price: PRICING.pro.price.toFixed(2),
       priceCurrency: 'USD',
       description:
-        'Self-serve app. Turn job photos into ready-to-post social content. Cancel anytime in the app.',
+        'Do it yourself. You use the app, review each post, and post it yourself. Turn job photos into ready-to-post social content. Cancel anytime in the app.',
       url: `${SITE_URL}${PRICING.pro.checkoutPath}`,
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
@@ -56,10 +56,10 @@ const jsonLd = {
     },
     ...PRICING.doneForYou.map((tier) => ({
       '@type': 'Offer',
-      name: `Done-for-you social media (${tier.priceLabel}/month)`,
+      name: `Done-for-you social media — ${tier.name} (${tier.priceLabel}/month)`,
       price: tier.price.toFixed(2),
       priceCurrency: 'USD',
-      description: `${tier.summary} Cancel anytime.`,
+      description: [PRICING.doneForYouRole, tier.summary, ...tier.points].join(' '),
       url: salesMailto(tier.subject),
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
@@ -74,7 +74,7 @@ const jsonLd = {
       name: PRICING.carePlan.name,
       price: PRICING.carePlan.price.toFixed(2),
       priceCurrency: 'USD',
-      description: `${PRICING.carePlan.summary} Cancel anytime.`,
+      description: PRICING.carePlan.points.join(' '),
       url: PRICING.carePlan.paymentLink,
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
@@ -89,7 +89,7 @@ const jsonLd = {
       name: PRICING.starterPack.name,
       price: PRICING.starterPack.price.toFixed(2),
       priceCurrency: 'USD',
-      description: PRICING.starterPack.summary,
+      description: `${PRICING.starterPack.summary} One-time purchase.`,
       url: PRICING.starterPack.paymentLink,
     },
     ...PRICING.websiteRefresh.options.map((option) => ({
@@ -97,7 +97,7 @@ const jsonLd = {
       name: `Website refresh — ${option.summary}`,
       price: option.price.toFixed(2),
       priceCurrency: 'USD',
-      description: `${option.priceLabel}. ${option.summary} Free homepage mockup first. You keep your domain.`,
+      description: `${option.priceLabel}. ${option.summary} ${PRICING.websiteRefresh.points.join(' ')}`,
       url: salesMailto(PRICING.websiteRefresh.subject),
     })),
   ],
@@ -143,18 +143,19 @@ export default function PricingPage() {
           <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr] lg:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                Monthly · Self-serve
+                Monthly · Do it yourself
               </p>
               <h3 className="mt-2 font-serif text-3xl font-semibold">
                 {PRICING.pro.name}
               </h3>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
-                The self-serve app for any service trade. Turn job photos into
-                ready-to-post social content: a caption, call to action, DM
-                reply, and hashtags. You review it. Nothing posts without your
+                The do-it-yourself app for any service trade. You use it to turn
+                job photos into ready-to-post social content: a caption, call to
+                action, DM reply, and hashtags. Nothing posts without your
                 approval.
               </p>
               <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                <li>You review each post and post it yourself.</li>
                 <li>Unlimited generations each month.</li>
                 <li>Cancel anytime in the app.</li>
               </ul>
@@ -172,38 +173,79 @@ export default function PricingPage() {
           </div>
         </article>
 
+        <div className="mt-8 rounded-2xl border border-[#F6F1E7]/15 bg-white/5 p-5 sm:p-6">
+          <h3 className="max-w-3xl font-serif text-2xl font-semibold tracking-tight text-balance">
+            Do it yourself with Elua Pro, or have us do it for you.
+          </h3>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                Do it yourself
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                Elua Pro is the app. You use it, review each post, and post it
+                yourself.
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                We do the work
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                You send the photos and approve. We write the posts, keep the
+                posting consistent, and post after you approve, or hand them
+                over ready to post.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div className="mt-8">
           <h3 className="font-serif text-2xl font-semibold">
             Done-for-you social media
           </h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/70">
-            A monthly plan where we handle the social posts. Email to start.
-            Cancel anytime.
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/70">
+            {PRICING.doneForYouLead}
           </p>
-          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:items-stretch">
             {PRICING.doneForYou.map((tier) => (
               <article
                 key={tier.price}
-                className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5"
+                className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6"
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                  Monthly
+                  Monthly · We do the work
                 </p>
+                <h4 className="mt-2 font-serif text-2xl font-semibold">
+                  {tier.name}
+                </h4>
                 <Price amount={tier.priceLabel} cadence="month" />
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-[#F6F1E7]/80">
+                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/90">
+                  {PRICING.doneForYouRole}
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
                   {tier.summary}
                 </p>
-                <p className="mt-3 text-sm text-[#F6F1E7]/70">Cancel anytime.</p>
-                <a href={salesMailto(tier.subject)} className={ctaClass}>
-                  Email about {tier.priceLabel}/month
-                </a>
+                <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                  {tier.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+                <div className="mt-auto">
+                  <a href={salesMailto(tier.subject)} className={ctaClass}>
+                    Email about {tier.priceLabel}/month
+                  </a>
+                  <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+                    Email to start. {tier.priceLabel}/month. Cancel anytime.
+                  </p>
+                </div>
               </article>
             ))}
           </div>
         </div>
 
         <article className="mt-4 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
                 Monthly
@@ -215,9 +257,11 @@ export default function PricingPage() {
                 amount={PRICING.carePlan.priceLabel}
                 cadence={PRICING.carePlan.cadence}
               />
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80">
-                {PRICING.carePlan.summary} Cancel anytime.
-              </p>
+              <ul className="mt-4 max-w-xl space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                {PRICING.carePlan.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
             </div>
             <div className="sm:w-64">
               <a
@@ -228,8 +272,9 @@ export default function PricingPage() {
               >
                 Start Website Care
               </a>
-              <p className="mt-2 text-center text-xs text-[#F6F1E7]/60">
-                Opens Stripe checkout in a new tab.
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+                Opens Stripe checkout in a new tab. {PRICING.carePlan.priceLabel}/month.
+                Cancel anytime.
               </p>
             </div>
           </div>
@@ -256,20 +301,28 @@ export default function PricingPage() {
               {PRICING.starterPack.name}
             </h3>
             <Price amount={PRICING.starterPack.priceLabel} />
-            <p className="mt-3 flex-1 text-sm leading-relaxed text-[#F6F1E7]/80">
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
               {PRICING.starterPack.summary}
             </p>
-            <a
-              href={PRICING.starterPack.paymentLink}
-              className={ctaClass}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Buy the Starter Pack
-            </a>
-            <p className="mt-2 text-center text-xs text-[#F6F1E7]/60">
-              Opens Stripe checkout in a new tab.
-            </p>
+            <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+              {PRICING.starterPack.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <div className="mt-auto">
+              <a
+                href={PRICING.starterPack.paymentLink}
+                className={ctaClass}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Buy the Starter Pack
+              </a>
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+                Opens Stripe checkout in a new tab. {PRICING.starterPack.priceLabel},
+                one time.
+              </p>
+            </div>
           </article>
 
           <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
@@ -279,9 +332,11 @@ export default function PricingPage() {
             <h3 className="mt-2 font-serif text-2xl font-semibold">
               {PRICING.websiteRefresh.name}
             </h3>
-            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
-              Free homepage mockup first. You keep your domain.
-            </p>
+            <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+              {PRICING.websiteRefresh.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
             <ul className="mt-4 space-y-3">
               {PRICING.websiteRefresh.options.map((option) => (
                 <li
@@ -297,12 +352,14 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
-            <a
-              href={salesMailto(PRICING.websiteRefresh.subject)}
-              className={ctaClass}
-            >
-              Request a free homepage mockup
-            </a>
+            <div className="mt-auto">
+              <a
+                href={salesMailto(PRICING.websiteRefresh.subject)}
+                className={ctaClass}
+              >
+                Request a free homepage mockup
+              </a>
+            </div>
           </article>
         </div>
       </section>
