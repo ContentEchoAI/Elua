@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 
 import { SERVICE_TRADES } from '../lib/serviceTrades.ts';
@@ -226,7 +227,8 @@ test('call to action lines are different for each trade', () => {
   const pool = resolveServiceTrade({ tradeId: 'pool-service' });
   const baker = resolveServiceTrade({ tradeId: 'bakers' });
   assert.match(barber.ctaSentence, /Book your next cut/);
-  assert.match(roofer.ctaSentence, /free roof inspection/);
+  assert.match(roofer.ctaSentence, /DM INSPECT to ask about a roof inspection/);
+  assert.doesNotMatch(roofer.ctaSentence, /\bfree\b/i);
   assert.match(pool.ctaSentence, /weekly pool route/);
   assert.match(baker.ctaSentence, /Order for your next event/);
 });
@@ -239,6 +241,11 @@ test('hashtags follow the job, and a metal roof does not get shingle tags', () =
   assert.ok(metal);
   assert.equal(metal.hashtags.some((tag) => /shingle/i.test(tag)), false);
   assert.equal(metal.hashtags.some((tag) => tag === '#MetalRoof'), true);
+  assert.doesNotMatch(metal.caption, /\bshingles?\b/i);
+  assert.deepEqual(
+    auditTradePost(metal, 'Standing-seam metal roof on a modern house. No asphalt. Photo from the driveway, no people.'),
+    []
+  );
 
   const shingles = generateTradePost({
     tradeId: 'roofing',
@@ -262,4 +269,55 @@ test('a free-text trade builds hashtags from its name', () => {
   assert.equal(post.hashtags.includes('#LocalService'), false);
   assert.match(post.caption, /Chimney sweep/);
   assert.match(post.cta, /INFO/);
+  assert.match(post.dmReply, /chimney sweep/i);
+  assert.doesNotMatch(post.dmReply, /what should I know about the job/i);
+  assert.equal(post.hashtags.includes('#Brick'), true);
+  assert.equal(post.hashtags.some((tag) => /swept|removed|brushed/i.test(tag)), false);
+});
+
+test('audit rejects shingles on a metal roof and verb hashtags', () => {
+  const metal = generateTradePost({
+    tradeId: 'roofing',
+    job: 'Standing-seam metal roof on a modern house.',
+  });
+  assert.ok(metal);
+  const shingleIssues = auditTradePost(
+    { ...metal, caption: `${metal.caption}\nFresh shingles on the ridge.` },
+    'Standing-seam metal roof on a modern house.'
+  );
+  assert.ok(shingleIssues.some((issue) => /shingle/i.test(issue)));
+
+  const swept = generateTradePost({
+    tradeId: 'other',
+    tradeOther: 'Chimney sweep',
+    job: 'Brick chimney swept and the debris removed. Crown brushed off.',
+  });
+  assert.ok(swept);
+  assert.equal(swept.hashtags.some((tag) => /swept|removed|brushed/i.test(tag)), false);
+  const junkIssues = auditTradePost(
+    { ...swept, hashtags: [...swept.hashtags.slice(0, 8), '#Swept'] },
+    'Brick chimney swept and the debris removed. Crown brushed off.'
+  );
+  assert.ok(junkIssues.some((issue) => /junk hashtag #Swept/i.test(issue)));
+});
+
+test('generate route uses OPENAI_MODEL and does not call gpt-5-mini', () => {
+  const source = fs.readFileSync(
+    new URL('../app/api/generate/route.ts', import.meta.url),
+    'utf8'
+  );
+  assert.equal(source.includes('gpt-5-mini'), false);
+  assert.equal(source.includes('reasoning_effort'), false);
+  assert.match(source, /process\.env\.OPENAI_MODEL/);
+  assert.match(source, /gpt-4\.1-mini/);
+  assert.match(source, /tradeTemplateResponse/);
+  const guestCheck = source.indexOf("cookieStore.get('elua_guest_used')");
+  const modelCall = source.lastIndexOf('api.openai.com/v1/chat/completions');
+  const guestMark = source.indexOf('markGuestUsed()', modelCall);
+  assert.ok(guestCheck > 0 && guestCheck < modelCall);
+  assert.ok(guestMark > modelCall);
+  assert.equal(
+    source.slice(guestCheck, guestCheck + 350).includes('cookieStore.set'),
+    false
+  );
 });

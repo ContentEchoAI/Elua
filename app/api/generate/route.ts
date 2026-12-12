@@ -14,8 +14,68 @@ import {
 import {
   applyTradeToGeneratedPost,
   buildTradePrompt,
+  generateTradePost,
   resolveServiceTradeFromProfile,
 } from '@/lib/tradePost';
+
+function openAiModel() {
+  const configured = process.env.OPENAI_MODEL?.trim();
+  return configured || 'gpt-4.1-mini';
+}
+
+function tradeTemplateResponse(
+  job: string,
+  profile: unknown,
+  outputs: string[]
+) {
+  const record =
+    profile && typeof profile === 'object'
+      ? (profile as {
+          tradeId?: string;
+          tradeOther?: string;
+          businessType?: string;
+        })
+      : {};
+  const post =
+    generateTradePost({
+      tradeId: record.tradeId,
+      tradeOther: record.tradeOther,
+      businessType: record.businessType || '',
+      job,
+    }) ||
+    generateTradePost({
+      tradeId: 'other',
+      tradeOther: 'service business',
+      job: job || 'Finished service work from today.',
+    });
+  if (!post) return null;
+
+  const platforms = outputs.length > 0 ? outputs : ['Instagram Carousel', 'Facebook Post'];
+  const content: Record<string, string> = {};
+  for (const platform of platforms) {
+    content[platform] = post.caption;
+  }
+
+  return {
+    mode: 'make_my_post',
+    strategy: { core_angle: post.tradeLabel },
+    best_output: {
+      platform: platforms[0],
+      reason: 'Written from your trade and job details.',
+      content: post.caption,
+    },
+    content,
+    production_plan: {
+      format: platforms[0],
+      concept: post.tradeLabel,
+      caption: post.caption,
+      cta: post.cta,
+      dm_reply: post.dmReply,
+      hashtags: post.hashtags,
+    },
+    monetization: { cta_strategy: post.cta },
+  };
+}
 
 type StructuredReelScene = {
   visual?: string;
@@ -2665,13 +2725,12 @@ async function rewriteRepeatedContent(params: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + params.apiKey },
       body: JSON.stringify({
-        model: 'gpt-5-mini',
+        model: openAiModel(),
         messages: [
           { role: 'system', content: 'You rewrite a caption and DM reply so they sound genuinely different from recent posts. Return valid JSON only.' },
           { role: 'user', content: rewritePrompt },
         ],
         max_completion_tokens: 2000,
-        reasoning_effort: 'minimal',
         response_format: { type: 'json_object' },
       }),
     });
@@ -3014,7 +3073,7 @@ ${attempt > 1 ? '- The previous rewrite still failed the human-opening check. Us
             Authorization: `Bearer ${apiKey}`,
           },
           body: JSON.stringify({
-            model: 'gpt-5-mini',
+            model: openAiModel(),
             messages: [
               {
                 role: 'system',
@@ -3038,7 +3097,6 @@ ${attempt > 1 ? '- The previous rewrite still failed the human-opening check. Us
               },
             ],
             max_completion_tokens: 1600,
-            reasoning_effort: 'minimal',
             response_format: { type: 'json_object' },
           }),
         }
@@ -3099,6 +3157,15 @@ const ipHits = new Map<string, { count: number; day: string }>();
 export async function POST(req: Request) {
   const { userId } = await auth();
   const cookieStore = await cookies();
+  const markGuestUsed = () => {
+    if (userId) return;
+    cookieStore.set('elua_guest_used', '1', {
+      maxAge: 60 * 60 * 24 * 365,
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+    });
+  };
   const clientIp =
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   const ipDay = new Date().toISOString().slice(0, 10);
@@ -3130,12 +3197,6 @@ export async function POST(req: Request) {
         { status: 401 }
       );
     }
-    cookieStore.set('elua_guest_used', '1', {
-      maxAge: 60 * 60 * 24 * 365,
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-    });
   } else {
     const clerk = await clerkClient();
     const clerkUser = await clerk.users.getUser(userId);
@@ -3153,6 +3214,9 @@ export async function POST(req: Request) {
     });
   }
 
+  let generationJob = '';
+  let generationProfile: unknown = null;
+
   try {
     const {
       content,
@@ -3165,6 +3229,8 @@ export async function POST(req: Request) {
       fallbackVariationIndex,
       uploadedImages,
     } = await req.json();
+    generationJob = typeof content === 'string' ? content : '';
+    generationProfile = businessProfile;
 
     const normalizedFallbackVariationIndex =
       typeof fallbackVariationIndex === 'number' &&
@@ -4542,7 +4608,7 @@ Final silent check:
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: mode === 'viral_hooks' ? 'gpt-4.1-mini' : 'gpt-5-mini',
+        model: openAiModel(),
         messages: [
           {
             role: 'system',
@@ -4569,7 +4635,6 @@ Final silent check:
           },
         ],
         max_completion_tokens: mode === 'viral_hooks' ? 4000 : 9000,
-        ...(mode === 'viral_hooks' ? {} : { reasoning_effort: 'minimal' as const }),
         response_format: { type: 'json_object' },
       }),
     });
@@ -4577,6 +4642,15 @@ Final silent check:
     if (!response.ok) {
       const errorData = await response.text();
       console.error('OpenAI API Error:', errorData);
+      const fallback = tradeTemplateResponse(
+        content,
+        businessProfile,
+        finalContentOutputs
+      );
+      if (fallback) {
+        markGuestUsed();
+        return NextResponse.json(fallback);
+      }
 
       return NextResponse.json(
         { error: 'Failed to generate content.' },
@@ -4588,13 +4662,40 @@ Final silent check:
     const messageContent = data.choices?.[0]?.message?.content;
 
     if (!messageContent) {
+      const fallback = tradeTemplateResponse(
+        content,
+        businessProfile,
+        finalContentOutputs
+      );
+      if (fallback) {
+        markGuestUsed();
+        return NextResponse.json(fallback);
+      }
       return NextResponse.json(
         { error: 'No content returned from AI.' },
         { status: 500 }
       );
     }
 
-    let parsed = JSON.parse(messageContent) as GeneratedResponse;
+    let parsed: GeneratedResponse;
+    try {
+      parsed = JSON.parse(messageContent) as GeneratedResponse;
+    } catch (parseError) {
+      console.error('OpenAI JSON parse error:', parseError);
+      const fallback = tradeTemplateResponse(
+        content,
+        businessProfile,
+        finalContentOutputs
+      );
+      if (fallback) {
+        markGuestUsed();
+        return NextResponse.json(fallback);
+      }
+      return NextResponse.json(
+        { error: 'No content returned from AI.' },
+        { status: 500 }
+      );
+    }
     const originalModelHashtags = Array.isArray(parsed.production_plan?.hashtags) ? [...parsed.production_plan.hashtags] : [];
 
     if (mode !== 'viral_hooks') {
@@ -5142,9 +5243,17 @@ Final silent check:
       parsed = applyTradeToGeneratedPost(parsed, businessProfile, content);
     }
 
+    markGuestUsed();
     return NextResponse.json(parsed);
   } catch (error) {
     console.error('Generate route error:', error);
+    const fallback = generationJob
+      ? tradeTemplateResponse(generationJob, generationProfile, [])
+      : null;
+    if (fallback) {
+      markGuestUsed();
+      return NextResponse.json(fallback);
+    }
 
     return NextResponse.json(
       { error: 'Something went wrong while generating content.' },
