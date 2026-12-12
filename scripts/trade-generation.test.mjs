@@ -254,6 +254,14 @@ test('hashtags follow the job, and a metal roof does not get shingle tags', () =
   assert.ok(shingles);
   assert.equal(shingles.hashtags.some((tag) => tag === '#Shingles'), true);
   assert.equal(shingles.hashtags.some((tag) => tag === '#MetalRoof'), false);
+
+  const negated = generateTradePost({
+    tradeId: 'roofing',
+    job: 'Standing-seam metal roof. No shingles. Photo from the driveway.',
+  });
+  assert.ok(negated);
+  assert.equal(negated.hashtags.some((tag) => /shingle/i.test(tag)), false);
+  assert.equal(negated.hashtags.some((tag) => tag === '#MetalRoof'), true);
 });
 
 test('a free-text trade builds hashtags from its name', () => {
