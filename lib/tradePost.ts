@@ -481,7 +481,7 @@ function withSentence(trade: ServiceTrade): ResolvedTrade {
     return {
       ...trade,
       ctaKeyword: 'INFO',
-      ctaSentence: `DM INFO and tell me what you need from this ${trade.label}.`,
+      ctaSentence: `DM INFO and tell me what you need done.`,
     };
   }
   const spec = TRADE_CTA[trade.id];

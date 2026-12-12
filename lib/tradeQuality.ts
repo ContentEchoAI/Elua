@@ -256,6 +256,7 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('CAPTION rules:');
   lines.push('- 1 to 3 short sentences, 60 to 350 characters, about THIS exact job. The first sentence says what was done, in the owner\'s own words from the job. Add a second or third sentence ONLY if it restates another fact from the job. If the job is short, one sentence is enough. Never add a sentence to fill space.');
+  lines.push('- You may end with one short owner-voice line that adds no facts, such as "Happy with how this one came out." or "Glad we got this one done." Skip it if the caption already sounds natural.');
   lines.push('- Open with a plain statement of the work, not a question. Past tense. First person is fine ("we", "I").');
   lines.push('- Do not describe how the work looks or feels beyond adjectives already in the job. No filler like "clean and precise", "tidy", "neat", "all around", "ready to go", or "the look you can get".');
   lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add materials, tools, brands, numbers, time spans, places, results, benefits, health or safety claims, durability claims, seasons, or customer feelings that were not given.');
