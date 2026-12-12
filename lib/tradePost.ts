@@ -4,6 +4,13 @@ import {
   type CtaStyle,
   type ServiceTrade,
 } from './serviceTrades.ts';
+import {
+  auditCaptionBodyText,
+  auditDmText,
+  dedupeRepeatedText,
+  sharedWordCount,
+  stripCtaLine,
+} from './tradeQuality.ts';
 
 export type TradePostInput = {
   tradeId?: string;
@@ -16,7 +23,15 @@ export type TradePostDraft = {
   caption?: string;
   cta?: string;
   dmReply?: string;
+  followUp?: string;
   hashtags?: string[];
+};
+
+export type TradePostMeta = {
+  captionSource: 'model' | 'template';
+  dmSource: 'model' | 'template';
+  captionIssues: string[];
+  dmIssues: string[];
 };
 
 export type TradePost = {
@@ -26,6 +41,8 @@ export type TradePost = {
   cta: string;
   dmReply: string;
   hashtags: string[];
+  followUp?: string;
+  meta?: TradePostMeta;
 };
 
 export type ResolvedTrade = ServiceTrade & {
@@ -177,6 +194,10 @@ Hashtags: use these for this job. Each starts with #, has no spaces, and none ar
 ${tags.join(' ')}
 Never invent a price, a dollar amount, a guarantee, a review, a star rating, a customer quote, or placeholder text such as [Name], [PRICE], [LINK], or [yourtown].
 If this trade is not landscaping, auto detailing, nails, or house cleaning, ignore sample captions in this prompt about those trades.
+Center the caption on the specific job in the content idea: say what was done, using the owner's own details. Do not write maintenance tips, general advice, or a question to the reader.
+State only facts that are in the job description or the photos. Do not add years, seasons, durability, safety, health, savings, or comfort claims, and do not add materials, tools, or parts that were not mentioned.
+Write in plain owner voice, short sentences, no hype words such as perfect, flawless, stunning, or best.
+The DM reply is short, specific to this job, asks one or two scoping questions, and makes no promise about price, timing, or free work.
 `.trim();
 }
 
@@ -188,23 +209,59 @@ export function generateTradePost(
 
   const composed = composeTradePost(trade, input.job);
   const draft = input.draft;
-  if (!draft || !(draft.caption || '').trim()) return composed;
+  const draftCaption = dedupeRepeatedText((draft?.caption || '').trim());
+  const draftDm = dedupeRepeatedText((draft?.dmReply || '').trim());
+  const draftFollowUp = dedupeRepeatedText((draft?.followUp || '').trim());
 
-  const caption = ensureCta((draft.caption || '').trim(), trade);
-  const candidate: TradePost = {
-    tradeId: composed.tradeId,
-    tradeLabel: composed.tradeLabel,
-    caption,
-    cta: trade.ctaKeyword,
-    dmReply: (draft.dmReply || '').trim() || composed.dmReply,
-    hashtags: hashtagsFor(trade, input.job, draft.hashtags || []),
-  };
-
-  if (auditTradePost(candidate, input.job).length > 0) {
-    return composed;
+  const body = draftCaption
+    ? stripCtaLine(draftCaption, trade.ctaSentence, trade.ctaKeyword)
+    : '';
+  const captionIssues: string[] = body
+    ? auditCaptionBodyText(body, input.job, trade.mention)
+    : ['no caption'];
+  let caption = composed.caption;
+  let captionSource: 'model' | 'template' = 'template';
+  if (captionIssues.length === 0) {
+    const candidate = ensureCta(body, trade);
+    const full: TradePost = {
+      ...composed,
+      caption: candidate,
+      hashtags: hashtagsFor(trade, input.job, draft?.hashtags || []),
+    };
+    const fullIssues = auditTradePost(full, input.job).filter(
+      (issue) => !/^hashtag /.test(issue)
+    );
+    if (fullIssues.length === 0) {
+      caption = candidate;
+      captionSource = 'model';
+    } else {
+      captionIssues.push(...fullIssues);
+    }
   }
 
-  return candidate;
+  const dmIssues = draftDm
+    ? auditDmText(draftDm, input.job)
+    : ['no DM reply'];
+  const dmOk = dmIssues.length === 0;
+  const followUpOk =
+    draftFollowUp.length > 0 && auditDmText(draftFollowUp, input.job).length === 0;
+
+  return {
+    ...composed,
+    caption,
+    dmReply: dmOk ? draftDm : composed.dmReply,
+    followUp: followUpOk ? draftFollowUp : undefined,
+    hashtags:
+      captionSource === 'model'
+        ? hashtagsFor(trade, input.job, draft?.hashtags || [])
+        : composed.hashtags,
+    meta: {
+      captionSource,
+      dmSource: dmOk ? 'model' : 'template',
+      captionIssues,
+      dmIssues,
+    },
+  };
 }
 
 export function auditTradePost(post: TradePost, job: string): string[] {
@@ -228,7 +285,7 @@ export function auditTradePost(post: TradePost, job: string): string[] {
   if (trade && !captionHasCta(caption, trade.ctaSentence)) {
     issues.push(`caption CTA is not the ${trade.label} line`);
   }
-  if (trade && !mentionsTrade(caption, trade)) {
+  if (trade && !mentionsTrade(caption, trade) && sharedWordCount(caption, job) < 2) {
     issues.push(`caption does not mention ${trade.label}`);
   }
   if (!dm.trim()) issues.push('missing DM reply');
@@ -463,7 +520,7 @@ function customTrade(label: string): ResolvedTrade {
     ctaKeyword: 'INFO',
     mention: [clean],
     voice: `Talk about the finished ${clean} work in the photo. Invite a DM. Do not invent prices or reviews.`,
-    bridge: `This is the ${clean} work, and it is the part worth posting.`,
+    bridge: 'Proud of how this ' + clean + ' job turned out.',
     dmReply: `Thanks for reaching out about ${clean}. What do you want done, and is there a date in mind?`,
     hashtags,
   };
@@ -685,4 +742,99 @@ function uniqueTags(tags: string[]): string[] {
     unique.push(tag);
   }
   return unique;
+}
+
+export type TradeWriter = (request: {
+  feedback: string[];
+  previous?: { caption?: string; dmReply?: string };
+}) => Promise<TradePostDraft | null>;
+
+function mergeTradePosts(first: TradePost | null, next: TradePost): TradePost {
+  if (!first || !first.meta || !next.meta) return next;
+  const useFirstCaption = first.meta.captionSource === 'model';
+  const useFirstDm = first.meta.dmSource === 'model';
+  return {
+    ...next,
+    caption: useFirstCaption ? first.caption : next.caption,
+    dmReply: useFirstDm ? first.dmReply : next.dmReply,
+    followUp: first.followUp || next.followUp,
+    meta: {
+      captionSource: useFirstCaption ? 'model' : next.meta.captionSource,
+      dmSource: useFirstDm ? 'model' : next.meta.dmSource,
+      captionIssues: useFirstCaption ? [] : next.meta.captionIssues,
+      dmIssues: useFirstDm ? [] : next.meta.dmIssues,
+    },
+  };
+}
+
+// Asks the model for a caption and DM reply, checks them, and asks once more
+// with the problems listed. Templates are used only for what still fails.
+export async function writeTradePost(input: TradePostInput & {
+  writer: TradeWriter;
+  fallbackDraft?: TradePostDraft;
+  maxAttempts?: number;
+}): Promise<TradePost | null> {
+  const trade = resolveServiceTrade(input);
+  if (!trade) return null;
+  let best: TradePost | null = null;
+  let feedback: string[] = [];
+  let previous: { caption?: string; dmReply?: string } | undefined;
+  const attempts = input.maxAttempts ?? 2;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    let draft: TradePostDraft | null = null;
+    try {
+      draft = await input.writer({ feedback, previous });
+    } catch {
+      draft = null;
+    }
+    if (!draft) {
+      feedback = ['The previous reply was not valid JSON with caption and dm_reply.'];
+      continue;
+    }
+    const post = generateTradePost({ ...input, draft });
+    if (!post) break;
+    best = mergeTradePosts(best, post);
+    if (best.meta?.captionSource === 'model' && best.meta.dmSource === 'model') break;
+    feedback = [...(post.meta?.captionIssues || []), ...(post.meta?.dmIssues || [])];
+    previous = { caption: draft.caption, dmReply: draft.dmReply };
+  }
+  if (!best) {
+    best = generateTradePost({ ...input, draft: input.fallbackDraft });
+  } else if (input.fallbackDraft && best.meta?.captionSource === 'template') {
+    const alt = generateTradePost({ ...input, draft: input.fallbackDraft });
+    if (alt) best = mergeTradePosts(alt.meta?.captionSource === 'model' ? alt : best, best);
+  }
+  return best;
+}
+
+export function applyTradePostToResponse<T extends {
+  production_plan?: {
+    caption?: string;
+    cta?: string;
+    dm_reply?: string;
+    follow_up_message?: string;
+    hashtags?: string[];
+  };
+  best_output?: { content?: string };
+  monetization?: { cta_strategy?: string };
+}>(parsed: T, post: TradePost): T & { trade_meta?: TradePostMeta } {
+  const plan = parsed.production_plan || {};
+  const oldCaption = typeof plan.caption === 'string' ? plan.caption : '';
+  const best = parsed.best_output;
+  const replaceBest = best && (!best.content || best.content === oldCaption);
+  const oldFollowUp = typeof plan.follow_up_message === 'string' ? plan.follow_up_message : '';
+  return {
+    ...parsed,
+    production_plan: {
+      ...plan,
+      caption: post.caption,
+      cta: post.cta,
+      dm_reply: post.dmReply,
+      follow_up_message: post.followUp || dedupeRepeatedText(oldFollowUp),
+      hashtags: post.hashtags,
+    },
+    monetization: { ...(parsed.monetization || {}), cta_strategy: post.cta },
+    best_output: replaceBest ? { ...best, content: post.caption } : best,
+    trade_meta: post.meta,
+  };
 }
