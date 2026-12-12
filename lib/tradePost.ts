@@ -90,6 +90,8 @@ const PLACEHOLDER =
   /\[[^\]]{0,40}\]|\b(?:lorem ipsum|placeholder|yourtown|todo|insert name)\b/i;
 const PRICE = /\$\s?\d|\b\d+\s*(?:dollars|usd)\b/i;
 const GUARANTEE = /\b(?:guaranteed|guarantee|we promise|100\s*%)\b/i;
+const UNSTATED_PROMISE =
+  /\b(?:free (?:quote|estimate|inspection|consult(?:ation)?|visit|assessment|trial|shipping)|no[- ]obligation|same[- ]day|24\/7|fully (?:licensed|insured)|licensed and insured|satisfaction)\b/i;
 const REVIEW =
   /\b(?:5[- ]stars?|five stars|testimonial|customers? love|clients? love|customers? say|clients? say|rated)\b/i;
 
@@ -233,6 +235,10 @@ export function auditTradePost(post: TradePost, job: string): string[] {
   if (PLACEHOLDER.test(joined)) issues.push('placeholder text');
   if (PRICE.test(joined)) issues.push('made-up price');
   if (GUARANTEE.test(joined)) issues.push('guarantee');
+  const promise = joined.match(UNSTATED_PROMISE);
+  if (promise && !UNSTATED_PROMISE.test(job)) {
+    issues.push(`unstated promise: ${promise[0]}`);
+  }
   if (REVIEW.test(joined)) issues.push('made-up review');
   if (jobIsNonShingleRoof(job) && /\bshingles?\b/i.test(joined)) {
     issues.push('shingle language on a non-shingle roof');

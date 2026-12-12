@@ -321,3 +321,21 @@ test('generate route uses OPENAI_MODEL and does not call gpt-5-mini', () => {
     false
   );
 });
+
+test('audit rejects promises the owner never stated', () => {
+  const job = 'Standing-seam metal roof on a modern house.';
+  const roof = generateTradePost({ tradeId: 'roofing', job });
+  assert.ok(roof);
+  assert.deepEqual(auditTradePost(roof, job), []);
+  const issues = auditTradePost(
+    { ...roof, caption: `${roof.caption}
+Free estimate, same-day service.` },
+    job
+  );
+  assert.ok(issues.some((issue) => /unstated promise/i.test(issue)));
+  for (const trade of SERVICE_TRADES) {
+    const post = generateTradePost({ tradeId: trade.id, tradeOther: trade.id === 'other' ? 'Chimney sweep' : '', job: 'Finished job today.' });
+    assert.ok(post, trade.id);
+    assert.equal(/free/i.test(post.caption), false, `${trade.id} CTA says free`);
+  }
+});
