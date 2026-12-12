@@ -3270,7 +3270,7 @@ ${structuredContentEntries.join(',\n')}
     const lowercaseContent = content.toLowerCase();
     const businessProfilePrompt = formatBusinessProfileForPrompt(businessProfile);
     const tradeSelection = resolveServiceTradeFromProfile(businessProfile);
-    const tradePrompt = buildTradePrompt(tradeSelection);
+    const tradePrompt = buildTradePrompt(tradeSelection, content);
     const recentCampaignsPrompt = formatRecentCampaignsForPrompt(recentCampaigns);
     const freshCampaignInstruction = formatFreshCampaignInstruction({
       content,

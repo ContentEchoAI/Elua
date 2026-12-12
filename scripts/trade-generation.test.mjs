@@ -207,9 +207,59 @@ test('saved free-text business types still resolve', () => {
 
 test('barber prompt names the trade, the booking CTA, and blocks lawn language', () => {
   const trade = resolveServiceTrade({ tradeId: 'barbers' });
-  const prompt = buildTradePrompt(trade);
+  const prompt = buildTradePrompt(trade, 'Skin fade with a sharp lineup.');
   assert.match(prompt, /Barbers/);
-  assert.match(prompt, /DM BOOK/);
+  assert.match(prompt, /Book your next cut/);
+  assert.match(prompt, /#SkinFade/);
   assert.match(prompt, /lawn/i);
   assert.match(prompt, /never invent a price/i);
+});
+
+test('call to action lines are different for each trade', () => {
+  const sentences = SERVICE_TRADES.map((trade) => {
+    const resolved = resolveServiceTrade({ tradeId: trade.id });
+    return resolved?.ctaSentence || '';
+  });
+  assert.equal(new Set(sentences).size, sentences.length);
+  const barber = resolveServiceTrade({ tradeId: 'barbers' });
+  const roofer = resolveServiceTrade({ tradeId: 'roofing' });
+  const pool = resolveServiceTrade({ tradeId: 'pool-service' });
+  const baker = resolveServiceTrade({ tradeId: 'bakers' });
+  assert.match(barber.ctaSentence, /Book your next cut/);
+  assert.match(roofer.ctaSentence, /free roof inspection/);
+  assert.match(pool.ctaSentence, /weekly pool route/);
+  assert.match(baker.ctaSentence, /Order for your next event/);
+});
+
+test('hashtags follow the job, and a metal roof does not get shingle tags', () => {
+  const metal = generateTradePost({
+    tradeId: 'roofing',
+    job: 'Standing-seam metal roof on a modern house. No asphalt. Photo from the driveway, no people.',
+  });
+  assert.ok(metal);
+  assert.equal(metal.hashtags.some((tag) => /shingle/i.test(tag)), false);
+  assert.equal(metal.hashtags.some((tag) => tag === '#MetalRoof'), true);
+
+  const shingles = generateTradePost({
+    tradeId: 'roofing',
+    job: 'Architectural shingles on a one-story ranch. New ridge cap and straight courses.',
+  });
+  assert.ok(shingles);
+  assert.equal(shingles.hashtags.some((tag) => tag === '#Shingles'), true);
+  assert.equal(shingles.hashtags.some((tag) => tag === '#MetalRoof'), false);
+});
+
+test('a free-text trade builds hashtags from its name', () => {
+  const post = generateTradePost({
+    tradeId: 'other',
+    tradeOther: 'Chimney sweep',
+    businessType: 'Chimney sweep',
+    job: 'Brick chimney after a sweep. The crown is brushed off and the flue cap is back on.',
+  });
+  assert.ok(post);
+  assert.equal(post.hashtags.includes('#ChimneySweep'), true);
+  assert.equal(post.hashtags.includes('#LocalChimneySweep'), true);
+  assert.equal(post.hashtags.includes('#LocalService'), false);
+  assert.match(post.caption, /Chimney sweep/);
+  assert.match(post.cta, /INFO/);
 });

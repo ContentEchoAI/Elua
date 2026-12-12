@@ -91,7 +91,7 @@ export const SERVICE_TRADES: ServiceTrade[] = [
     voice: 'Talk about courses, the ridge, and the shingles. Ask for a quote.',
     bridge: 'Roofing like this is the courses, the ridge, and shingles that sit tight.',
     dmReply: 'Thanks for the message. Is this a repair, a replacement, or a look at a leak?',
-    hashtags: ['#Roofing', '#Roofer', '#LocalRoofer', '#Shingles', '#RoofReplacement', '#BeforeAndAfter', '#SupportLocal', '#RoofPros', '#NewRoof'],
+    hashtags: ['#Roofing', '#Roofer', '#LocalRoofer', '#RoofWork', '#BeforeAndAfter', '#SupportLocal', '#RoofPros'],
   },
   {
     id: 'gutters',
@@ -481,7 +481,7 @@ export const SERVICE_TRADES: ServiceTrade[] = [
     voice: 'Talk about the chair, the fade, the lineup, and the beard. Invite them to book. Do not mention lawns, nails, lashes, or cars.',
     bridge: 'That chair cut is the kind of barber work people save.',
     dmReply: 'Thanks for the message. What cut do you want, and should the beard be shaped too?',
-    hashtags: ['#Barber', '#BarberShop', '#SkinFade', '#FreshCut', '#LocalBarber', '#MensCut', '#Lineup', '#SupportLocal', '#BeforeAndAfter'],
+    hashtags: ['#Barber', '#BarberShop', '#FreshCut', '#LocalBarber', '#MensCut', '#SupportLocal', '#BeforeAndAfter'],
   },
   {
     id: 'hair-stylists',

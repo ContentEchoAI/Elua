@@ -6,7 +6,7 @@ import { PageShell } from '../_components/SiteChrome';
 
 const title = 'Pricing | Website refresh for local businesses | Elua';
 const description =
-  'Monthly plans for social media posts for service businesses, plus a website refresh for local businesses. Elua Pro is $19/month. Cancel anytime.';
+  'Monthly plans for social media posts for any service business, plus a website refresh for local businesses. Elua Pro is $19/month. Cancel anytime.';
 
 export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
@@ -121,9 +121,10 @@ export default function PricingPage() {
           Plans for local service businesses
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#F6F1E7]/80 sm:text-lg">
-          Social media posts for service businesses, and a website refresh for
-          local businesses. Monthly plans are listed first. Cancel anytime on
-          every monthly plan.
+          Social media posts for any service business, from home trades and
+          beauty to auto, pets, and events, and a website refresh for local
+          businesses. Monthly plans are listed first. Cancel anytime on every
+          monthly plan.
         </p>
       </header>
 
@@ -148,9 +149,10 @@ export default function PricingPage() {
                 {PRICING.pro.name}
               </h3>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
-                The self-serve app. Turn job photos into ready-to-post social
-                content: a caption, call to action, DM reply, and hashtags.
-                You review it. Nothing posts without your approval.
+                The self-serve app for any service trade. Turn job photos into
+                ready-to-post social content: a caption, call to action, DM
+                reply, and hashtags. You review it. Nothing posts without your
+                approval.
               </p>
               <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
                 <li>Unlimited generations each month.</li>
