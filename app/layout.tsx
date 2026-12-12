@@ -2,15 +2,19 @@ import { Analytics } from '@vercel/analytics/react';
 import type { Metadata } from 'next';
 import './globals.css';
 
+const title = 'Elua — Social media posts for service businesses';
+const description =
+  'Social media posts for service businesses, written from your job photos. See monthly plans, or a website refresh for local businesses. First post is free.';
+
+const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.eluaapp.com'),
-  title: 'Elua — Turn your business photos into ready-to-post content',
-  description:
-    'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for landscapers, detailers, nail techs, and cleaning businesses. First post free. Nothing posts without your approval.',
+  title,
+  description,
   openGraph: {
-    title: 'Elua — Turn your business photos into ready-to-post content',
-    description:
-      'Upload a photo from a job. Get the caption, CTA, DM reply, and hashtags — done.',
+    title,
+    description,
     url: 'https://www.eluaapp.com/',
     siteName: 'Elua',
     images: [
@@ -18,18 +22,20 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Elua — photo-to-post workspace for service businesses',
+        alt: 'Elua — social media posts for service businesses',
       },
     ],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Elua — Turn your business photos into ready-to-post content',
-    description:
-      'Upload a photo from a job. Get the caption, CTA, DM reply, and hashtags — done.',
+    title,
+    description,
     images: ['/og-image.png'],
   },
+  ...(googleSiteVerification
+    ? { verification: { google: googleSiteVerification } }
+    : {}),
 };
 
 export default function RootLayout({

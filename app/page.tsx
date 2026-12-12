@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
-import { SiteFooter } from './_components/SiteChrome';
+import { SiteFooter, SiteHeader } from './_components/SiteChrome';
 
 export const metadata: Metadata = pageMetadata(
-  'Elua — Turn your business photos into ready-to-post content',
-  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for landscapers, detailers, nail techs, and cleaning businesses. First post free. Nothing posts without your approval.',
+  'Elua — Social media posts for service businesses',
+  'Social media posts for service businesses, written from your job photos. See monthly plans, or a website refresh for local businesses. First post is free.',
   '/'
 );
 
@@ -18,7 +17,7 @@ const jsonLd = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   description:
-    'Elua turns photos of your work into ready-to-post Instagram and Facebook content for landscapers, auto detailers, nail techs, and cleaning businesses: caption, call to action, DM reply, hashtags, and posting direction. Connect your account; nothing posts without your approval. Spanish supported.',
+    'Social media posts for service businesses. Elua turns job photos into ready-to-post Instagram and Facebook content for landscapers, cleaners, contractors, and other local businesses. Nothing posts without your approval.',
   image: `${SITE_URL}/og-image.png`,
   inLanguage: ['en', 'es'],
   publisher: { '@type': 'Organization', name: 'Elua', url: `${SITE_URL}/` },
@@ -81,47 +80,7 @@ export default function LandingPage() {
       <div className="pointer-events-none absolute right-[-20rem] top-52 h-96 w-96 rounded-full bg-[#1A6B7D]/20 blur-[160px]" />
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Image
-              src="/elua-favicon.png"
-              alt="Elua"
-              width={44}
-              height={44}
-              className="rounded-2xl"
-              priority
-            />
-            <div>
-              <p className="font-serif text-base font-semibold leading-none sm:text-lg">
-                elua
-              </p>
-              <p className="mt-1 text-xs text-[#F6F1E7]/50">
-                Photo-to-post workspace
-              </p>
-            </div>
-          </div>
-
-          <nav className="flex items-center gap-4 text-xs font-semibold sm:gap-6">
-            <Link
-              href="/pricing"
-              className="hidden text-[#F6F1E7]/70 transition hover:text-[#F6F1E7] sm:inline"
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/about"
-              className="hidden text-[#F6F1E7]/70 transition hover:text-[#F6F1E7] sm:inline"
-            >
-              About
-            </Link>
-            <Link
-              href="/workspace"
-              className="rounded-full border border-[#F6F1E7]/15 bg-white/5 px-4 py-2 text-[#F6F1E7] transition hover:border-[#F6F1E7]/40"
-            >
-              Open Workspace
-            </Link>
-          </nav>
-        </header>
+        <SiteHeader />
 
         <section className="flex flex-1 items-center py-16 sm:py-20">
           <div className="max-w-5xl">
@@ -149,6 +108,12 @@ export default function LandingPage() {
                 className="rounded-2xl bg-[#F2705B] px-6 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
               >
                 Make My Post — Free
+              </Link>
+              <Link
+                href="/pricing"
+                className="rounded-2xl border border-[#F6F1E7]/20 bg-white/5 px-6 py-4 text-center text-sm font-bold text-[#F6F1E7] transition hover:border-[#F6F1E7]/40"
+              >
+                See pricing
               </Link>
             </div>
 
@@ -376,18 +341,23 @@ export default function LandingPage() {
         <section className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">
           <div className="mb-8 max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-wide text-[#F2705B]">
-              Pricing, in brief
+              Pricing
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Start free. Upgrade when posting becomes a habit.
+              Monthly plans first.
             </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/70 sm:text-base">
+              Elua Pro is $19/month. Done-for-you social is $297, $497, or $797
+              a month. Website care is $49/month. Cancel anytime. One-time
+              options include a $99 starter pack and a website refresh from $500.
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              ['Try it', '$0', '1 free post, no account, no card.'],
-              ['Free account', '$0', '5 more posts, one time (not each month).'],
-              ['Pro', '$19/month', 'Unlimited generations. Connect Instagram or Facebook; Elua still publishes only with your approval.'],
+              ['Elua Pro', '$19/month', 'Self-serve. Turn job photos into ready-to-post social content.'],
+              ['Done-for-you', '$297–$797/month', 'Social posts handled for you.'],
+              ['Website care', '$49/month', 'Hosting, small text and photo edits, and keeping the site up to date.'],
             ].map(([name, price, body]) => (
               <div
                 key={name}
@@ -400,11 +370,16 @@ export default function LandingPage() {
             ))}
           </div>
 
+          <p className="mt-4 text-sm leading-relaxed text-[#F6F1E7]/65">
+            You can still make 1 post free with no account, and 5 more one-time
+            posts with a free account, before Pro.
+          </p>
+
           <Link
             href="/pricing"
-            className="mt-5 inline-flex text-sm font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+            className="mt-5 inline-flex rounded-2xl bg-[#F2705B] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
           >
-            See full pricing
+            See pricing
           </Link>
         </section>
 
@@ -441,6 +416,12 @@ export default function LandingPage() {
             1 free post now, no account needed. 5 more one-time posts with a free
             account. No credit card. Nothing posts without your approval.
           </p>
+          <Link
+            href="/pricing"
+            className="mt-4 inline-flex text-sm font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+          >
+            See pricing
+          </Link>
         </section>
 
         <SiteFooter />

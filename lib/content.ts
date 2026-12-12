@@ -61,7 +61,7 @@ export function pageMetadata(
           url: '/og-image.png',
           width: 1200,
           height: 630,
-          alt: 'Elua — photo-to-post workspace for service businesses',
+          alt: 'Elua — social media posts for service businesses',
         },
       ],
     },

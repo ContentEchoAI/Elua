@@ -5,7 +5,7 @@ import { TRADES } from '@/lib/content';
 
 export function SiteHeader() {
   return (
-    <header className="flex items-center justify-between gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-3">
       <Link href="/" className="flex items-center gap-3">
         <Image
           src="/elua-favicon.png"
@@ -19,14 +19,16 @@ export function SiteHeader() {
           <p className="font-serif text-base font-semibold leading-none sm:text-lg">
             elua
           </p>
-          <p className="mt-1 text-xs text-[#F6F1E7]/50">Photo-to-post workspace</p>
+          <p className="mt-1 hidden text-xs text-[#F6F1E7]/50 sm:block">
+            Photo-to-post workspace
+          </p>
         </div>
       </Link>
 
-      <nav className="flex items-center gap-4 text-xs font-semibold sm:gap-6">
+      <nav className="flex items-center gap-3 text-xs font-semibold sm:gap-6">
         <Link
           href="/pricing"
-          className="hidden text-[#F6F1E7]/70 transition hover:text-[#F6F1E7] sm:inline"
+          className="text-[#F6F1E7]/70 transition hover:text-[#F6F1E7]"
         >
           Pricing
         </Link>
