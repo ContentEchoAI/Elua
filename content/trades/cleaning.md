@@ -7,7 +7,7 @@ description: Turn a before-and-after photo into a ready-to-post caption, CTA, DM
 
 Your work is the proof, and your phone already has the photos. Upload a before-and-after of the kitchen, the move-out, or the office, and Elua writes the caption, the booking call to action, a reply for "do you have availability?" messages, and the hashtags. You approve it. You can connect Instagram or Facebook, and Elua publishes only with your approval. Nothing posts without you.
 
-Made for house cleaners, maid services, move-in/move-out and Airbnb turnover cleaners, office and commercial cleaners, and pressure-wash and window crews. English and Spanish.
+Made for house cleaners, maid services, move-in/move-out and Airbnb turnover cleaners, office and commercial cleaners, and pressure-wash and window crews. Closer pages: [house cleaning](/for/house-cleaning), [carpet cleaning](/for/carpet-cleaning), [window cleaning](/for/window-cleaning), and [pressure washing](/for/pressure-washing). English and Spanish.
 
 **[Make My Post — Free](/workspace)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.

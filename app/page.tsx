@@ -294,6 +294,14 @@ export default function LandingPage() {
           <p className="mt-8 text-base font-medium text-[#F6F1E7]/90 sm:text-lg">
             Any business that does work worth showing off.
           </p>
+          <p className="mt-3 text-sm">
+            <Link
+              href="/for"
+              className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+            >
+              See posts for roofers, plumbers, cleaners, and other trades
+            </Link>
+          </p>
         </section>
 
         <section className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">

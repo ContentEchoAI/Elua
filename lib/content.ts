@@ -32,11 +32,197 @@ export function loadContent(relativePath: string): PageContent {
 }
 
 export const TRADES = [
-  { slug: 'landscaping', label: 'Landscapers' },
-  { slug: 'auto-detailing', label: 'Auto detailers' },
-  { slug: 'nails-and-salons', label: 'Nail techs & salons' },
-  { slug: 'cleaning', label: 'Cleaning businesses' },
+  {
+    slug: 'landscaping',
+    label: 'Landscapers',
+    group: 'Yard and outdoor',
+    blurb: 'Cleanups, mulch, edging, and the yard you just finished.',
+  },
+  {
+    slug: 'tree-service',
+    label: 'Tree service',
+    group: 'Yard and outdoor',
+    blurb: 'Trims, removals, and storm cleanup, from the tree in the photo.',
+  },
+  {
+    slug: 'pressure-washing',
+    label: 'Pressure washing',
+    group: 'Yard and outdoor',
+    blurb: 'Driveways, siding, and the lines that washed away.',
+  },
+  {
+    slug: 'pool-service',
+    label: 'Pool service',
+    group: 'Yard and outdoor',
+    blurb: 'Weekly routes, openings, and a pool that is ready to swim.',
+  },
+  {
+    slug: 'roofing',
+    label: 'Roofers',
+    group: 'Exterior and home',
+    blurb: 'Repairs, tear-offs, and a finished roof from the ground.',
+  },
+  {
+    slug: 'painting',
+    label: 'Painters',
+    group: 'Exterior and home',
+    blurb: 'A fresh coat, cut lines, and the color in the photo.',
+  },
+  {
+    slug: 'fencing',
+    label: 'Fencing',
+    group: 'Exterior and home',
+    blurb: 'Posts, panels, and a fence that runs straight.',
+  },
+  {
+    slug: 'window-cleaning',
+    label: 'Window cleaning',
+    group: 'Exterior and home',
+    blurb: 'Glass, frames, and the light coming back through.',
+  },
+  {
+    slug: 'plumbing',
+    label: 'Plumbers',
+    group: 'Trades and remodeling',
+    blurb: 'Fixtures, shutoffs, and a dry finish.',
+  },
+  {
+    slug: 'hvac',
+    label: 'HVAC',
+    group: 'Trades and remodeling',
+    blurb: 'Installs and service calls, without a promise about the power bill.',
+  },
+  {
+    slug: 'electrical',
+    label: 'Electricians',
+    group: 'Trades and remodeling',
+    blurb: 'Fixtures, plates, and a finished install.',
+  },
+  {
+    slug: 'remodeling',
+    label: 'Remodeling',
+    group: 'Trades and remodeling',
+    blurb: 'One finished room, the layout, and the finishes you can see.',
+  },
+  {
+    slug: 'flooring',
+    label: 'Flooring',
+    group: 'Trades and remodeling',
+    blurb: 'Planks, seams, and a floor that is ready to walk on.',
+  },
+  {
+    slug: 'cleaning',
+    label: 'Cleaning businesses',
+    group: 'Cleaning and home care',
+    blurb: 'Homes, move-outs, offices, and other cleaning work.',
+  },
+  {
+    slug: 'house-cleaning',
+    label: 'House cleaning',
+    group: 'Cleaning and home care',
+    blurb: 'Recurring cleans, deep cleans, and a home reset for guests.',
+  },
+  {
+    slug: 'carpet-cleaning',
+    label: 'Carpet cleaning',
+    group: 'Cleaning and home care',
+    blurb: 'The same lane, before and after, including stairs.',
+  },
+  {
+    slug: 'junk-removal',
+    label: 'Junk removal',
+    group: 'Cleaning and home care',
+    blurb: 'The garage, the basement, or the room you can see again.',
+  },
+  {
+    slug: 'pest-control',
+    label: 'Pest control',
+    group: 'Cleaning and home care',
+    blurb: 'A careful visit. The post does not claim the pests are gone.',
+  },
+  {
+    slug: 'auto-detailing',
+    label: 'Auto detailers',
+    group: 'Auto',
+    blurb: 'Interiors, paint, and a car that looks reset.',
+  },
+  {
+    slug: 'nails-and-salons',
+    label: 'Nail techs & salons',
+    group: 'Beauty',
+    blurb: 'A finished set, a booking note, and a reply for the DMs.',
+  },
+  {
+    slug: 'pet-grooming',
+    label: 'Pet groomers',
+    group: 'Pets',
+    blurb: 'The coat, the face, and the paws from the groom you just finished.',
+  },
 ] as const;
+
+export type TradePage = (typeof TRADES)[number];
+
+export function tradeGroups(): { group: string; trades: TradePage[] }[] {
+  const order: string[] = [];
+  for (const trade of TRADES) {
+    if (!order.includes(trade.group)) order.push(trade.group);
+  }
+  return order.map((group) => ({
+    group,
+    trades: TRADES.filter((trade) => trade.group === group),
+  }));
+}
+
+export type FaqEntry = { question: string; answer: string };
+
+/** Pulls the ## FAQ block used by trade pages into plain question/answer pairs. */
+export function extractFaq(body: string): FaqEntry[] {
+  const lines = body.split('\n');
+  const start = lines.findIndex((line) => line.trim() === '## FAQ');
+  if (start < 0) return [];
+
+  const entries: FaqEntry[] = [];
+  let i = start + 1;
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (line.startsWith('## ')) break;
+    const question = line.match(/^\*\*(.+)\*\*$/);
+    if (!question) {
+      i++;
+      continue;
+    }
+    const answer: string[] = [];
+    i++;
+    while (i < lines.length) {
+      const next = lines[i].trim();
+      if (!next) {
+        if (answer.length) break;
+        i++;
+        continue;
+      }
+      if (next.startsWith('## ') || /^\*\*(.+)\*\*$/.test(next)) break;
+      answer.push(next);
+      i++;
+    }
+    if (answer.length) {
+      entries.push({
+        question: question[1].trim(),
+        answer: faqPlainText(answer.join(' ')),
+      });
+    }
+  }
+  return entries;
+}
+
+function faqPlainText(value: string): string {
+  return value
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export const SITE_URL = 'https://www.eluaapp.com';
 

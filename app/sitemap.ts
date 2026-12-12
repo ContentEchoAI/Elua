@@ -5,6 +5,7 @@ const paths = [
   '',
   '/workspace',
   '/pricing',
+  '/for',
   ...TRADES.map((t) => `/for/${t.slug}`),
   '/about',
   '/contact',
@@ -27,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         ? 1
         : p === '/pricing'
           ? 0.9
-          : p === '/workspace'
+          : p === '/workspace' || p === '/for'
             ? 0.8
             : p.startsWith('/for/')
               ? 0.7
