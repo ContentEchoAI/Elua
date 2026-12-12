@@ -52,7 +52,7 @@ export const PRICING = {
       points: [
         'DM reply scripts for price, availability, and quote questions.',
         'A starter set of those scripts, plus monthly updates.',
-        'A monthly check-in: a 15-minute call or a message summary.',
+        'A written monthly check-in: a short summary of what we posted and what\'s next.',
         '1 seasonal or promo post a month.',
         ...doneForYouSharedPoints,
       ],
@@ -67,7 +67,7 @@ export const PRICING = {
       points: [
         'Priority turnaround.',
         'DM reply scripts, plus drafted replies to new DMs for your approval.',
-        'A monthly check-in call, plus a short "what worked" note.',
+        'A written monthly check-in, plus a short "what worked" note.',
         '2 seasonal or promo posts a month.',
         'Wording for a review-request message.',
         ...doneForYouSharedPoints,
