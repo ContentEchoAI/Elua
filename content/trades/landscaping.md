@@ -7,7 +7,7 @@ description: Snap a photo of your finished job and get a ready-to-post caption, 
 
 You're out on a job all day. The last thing you want to do at night is stare at a blank caption box. Upload a photo of the yard you just finished and Elua writes the caption, the call to action, a reply for the DMs and comments you'll get, and the hashtags. You read it, change anything you like, and approve it. You can connect Instagram or Facebook, and Elua publishes only with your approval. Nothing posts until you say so.
 
-Built for lawn care crews, landscape designers, mowing and maintenance companies, hardscape and patio installers, and tree and garden services. It works in English and Spanish.
+Built for lawn care crews, landscape designers, mowing and maintenance companies, hardscape and patio installers, and tree and garden services. Tree crews can also read the [tree service](/for/tree-service) page. It works in English and Spanish.
 
 **[Make My Post — Free](/workspace)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.

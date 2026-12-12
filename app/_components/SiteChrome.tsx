@@ -74,17 +74,15 @@ export function SiteFooter() {
           </p>
           <ul className="space-y-1.5">
             <li>
+              <Link href="/for" className={link}>
+                All trades
+              </Link>
+            </li>
+            <li>
               <Link href="/#trades" className={link}>
                 Every service business
               </Link>
             </li>
-            {TRADES.map((t) => (
-              <li key={t.slug}>
-                <Link href={`/for/${t.slug}`} className={link}>
-                  {t.label}
-                </Link>
-              </li>
-            ))}
           </ul>
         </div>
         <div>
@@ -96,6 +94,21 @@ export function SiteFooter() {
             <li><Link href="/terms" className={link}>Terms</Link></li>
           </ul>
         </div>
+      </div>
+
+      <div className="mt-8">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+          Trades
+        </p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+          {TRADES.map((t) => (
+            <li key={t.slug}>
+              <Link href={`/for/${t.slug}`} className={link}>
+                {t.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <p className="mt-8 text-xs text-[#F6F1E7]/50">
