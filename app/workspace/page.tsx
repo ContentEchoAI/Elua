@@ -22,6 +22,8 @@ import {
   useUser,
 } from '@clerk/nextjs';
 import { PRO_CHECKOUT_PATH } from '@/lib/pricing';
+import { TradePicker } from '../_components/TradePicker';
+import { resolveServiceTrade } from '@/lib/tradePost';
 
 let proSignUpPrompted = false;
 let proCheckoutStarted = false;
@@ -134,6 +136,8 @@ type SavedGeneration = {
 
 type BusinessProfile = {
   businessType: string;
+  tradeId: string;
+  tradeOther: string;
   services: string;
   idealClient: string;
   mainCta: string;
@@ -180,11 +184,36 @@ type MetaStatus = {
 
 const emptyBusinessProfile: BusinessProfile = {
   businessType: '',
+  tradeId: '',
+  tradeOther: '',
   services: '',
   idealClient: '',
   mainCta: '',
   notes: '',
 };
+
+function profileTradeFields(
+  tradeId: string,
+  tradeOther: string,
+  businessType: string
+): Pick<BusinessProfile, 'tradeId' | 'tradeOther' | 'businessType'> {
+  const resolved = resolveServiceTrade({ tradeId, tradeOther, businessType });
+  if (!resolved) {
+    return { tradeId: '', tradeOther: '', businessType };
+  }
+  if (resolved.id === 'other') {
+    return {
+      tradeId: 'other',
+      tradeOther: resolved.label,
+      businessType: businessType || resolved.label,
+    };
+  }
+  return {
+    tradeId: resolved.id,
+    tradeOther: '',
+    businessType: businessType || resolved.label,
+  };
+}
 
 type ApprovedPost = {
   id: string;
@@ -769,11 +798,23 @@ function getPlatformDisplayName(value?: string) {
         try {
           const parsedProfile = JSON.parse(savedBusinessProfile) as Partial<BusinessProfile>;
 
+          const savedType =
+            typeof parsedProfile.businessType === 'string'
+              ? parsedProfile.businessType
+              : '';
+          const savedTradeId =
+            typeof parsedProfile.tradeId === 'string' ? parsedProfile.tradeId : '';
+          const savedTradeOther =
+            typeof parsedProfile.tradeOther === 'string'
+              ? parsedProfile.tradeOther
+              : '';
+          const tradeFields = profileTradeFields(
+            savedTradeId,
+            savedTradeOther,
+            savedType
+          );
           setBusinessProfile({
-            businessType:
-              typeof parsedProfile.businessType === 'string'
-                ? parsedProfile.businessType
-                : '',
+            ...tradeFields,
             services:
               typeof parsedProfile.services === 'string'
                 ? parsedProfile.services
@@ -810,6 +851,18 @@ function getPlatformDisplayName(value?: string) {
         })
         .catch(() => {});
 
+
+      const requestedTrade = params.get('trade');
+      if (requestedTrade) {
+        const tradeFields = profileTradeFields(requestedTrade, '', '');
+        if (tradeFields.tradeId) {
+          setBusinessProfile((current) => ({
+            ...current,
+            ...tradeFields,
+          }));
+          setShowBusinessProfile(true);
+        }
+      }
 
       const billingStatus = params.get('billing');
       if (billingStatus === 'not_found' || billingStatus === 'error') {
@@ -1259,6 +1312,26 @@ function getPlatformDisplayName(value?: string) {
         },
       ]);
       setContent((current) => current || demo.prompt);
+      const demoTradeId =
+        demo.id === 'demo-yard'
+          ? 'landscaping'
+          : demo.id === 'demo-carwash'
+            ? 'auto-detailing'
+            : demo.id === 'demo-nails'
+              ? 'nails-and-salons'
+              : demo.id === 'demo-cleaning'
+                ? 'house-cleaning'
+                : '';
+      if (demoTradeId) {
+        setBusinessProfile((current) =>
+          current.tradeId
+            ? current
+            : {
+                ...current,
+                ...profileTradeFields(demoTradeId, '', ''),
+              }
+        );
+      }
       logEvent('demo_photo', { trade: demo.id });
     } catch (error) {
       console.warn('Demo photo load warning:', error);
@@ -2710,7 +2783,7 @@ function getPlatformDisplayName(value?: string) {
           <div className="max-w-4xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#1E3238] bg-[#101D20] px-3 py-1.5 text-xs text-[#C6CFCB] sm:px-4 sm:py-2 sm:text-sm">
               <span className="text-[#F2705B]">✦</span>
-              AI Posting Assistant for Small Service Businesses
+              AI posting assistant for every service trade
             </div>
 
             <h1 className="max-w-4xl text-[2.1rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
@@ -2802,8 +2875,10 @@ function getPlatformDisplayName(value?: string) {
                 onClick={() => {
                   const guess = results.profile_guess;
                   if (!guess) return;
+                  const guessedType = guess.businessType || '';
                   setBusinessProfile({
-                    businessType: guess.businessType || '',
+                    ...profileTradeFields('', '', guessedType),
+                    businessType: guessedType,
                     services: guess.services || '',
                     idealClient: guess.idealClient || '',
                     mainCta: guess.mainCta || '',
@@ -2820,6 +2895,20 @@ function getPlatformDisplayName(value?: string) {
         <div className="grid w-full min-w-0 items-stretch gap-4 lg:grid-cols-[0.95fr_1.2fr] lg:gap-8">
           <div className="order-1 min-w-0">
             <div className="rounded-3xl border border-[#1E3238] bg-[#101D20]/90 p-4 sm:p-6">
+              <div className="mb-4">
+                <TradePicker
+                  tradeId={businessProfile.tradeId}
+                  tradeOther={businessProfile.tradeOther}
+                  onChange={(next) =>
+                    setBusinessProfile((current) => ({
+                      ...current,
+                      tradeId: next.tradeId,
+                      tradeOther: next.tradeOther,
+                      businessType: next.businessType || current.businessType,
+                    }))
+                  }
+                />
+              </div>
               <div className="mb-4">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-[#A8B5B2]">
@@ -2968,19 +3057,9 @@ function getPlatformDisplayName(value?: string) {
 
                 {showBusinessProfile && (
                   <div className="mt-4 space-y-3">
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-[#A8B5B2]">
-                        Business type
-                      </label>
-                      <input
-                        value={businessProfile.businessType}
-                        onChange={(e) =>
-                          updateBusinessProfile('businessType', e.target.value)
-                        }
-                        placeholder="Example: mobile detailer, lash artist, cleaner, realtor"
-                        className="w-full rounded-xl border border-[#27404A] bg-[#0B1518] px-3 py-2 text-sm text-[#EDF1EF] outline-none placeholder:text-[#8A9A98] focus:border-[#F2705B]"
-                      />
-                    </div>
+                    <p className="text-xs leading-relaxed text-[#A8B5B2]">
+                      Trade: {businessProfile.businessType || 'Choose your trade above.'}
+                    </p>
 
                     <div>
                       <label className="mb-1 block text-xs font-medium text-[#A8B5B2]">
@@ -2991,7 +3070,7 @@ function getPlatformDisplayName(value?: string) {
                         onChange={(e) =>
                           updateBusinessProfile('services', e.target.value)
                         }
-                        placeholder="Example: interior details, lash refills, house cleaning, seller consultations"
+                        placeholder="Example: weekly mowing, skin fades, brake jobs, bridal bouquets"
                         className="w-full rounded-xl border border-[#27404A] bg-[#0B1518] px-3 py-2 text-sm text-[#EDF1EF] outline-none placeholder:text-[#8A9A98] focus:border-[#F2705B]"
                       />
                     </div>
@@ -3394,7 +3473,7 @@ function getPlatformDisplayName(value?: string) {
                                 (image) => image.sourceType === 'video_frame'
                               ))
                             ? 'Suggest simple audio mood, pacing, and on-screen text. Do not name copyrighted songs.'
-                            : 'Use 3-8 relevant hashtags for this platform.'
+                            : 'Use 5 to 15 relevant hashtags for this trade.'
                           : 'Film the clearest visual that shows the problem, process, or result behind this campaign.'
                       )}
                     </p>

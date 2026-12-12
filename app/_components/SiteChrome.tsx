@@ -73,6 +73,11 @@ export function SiteFooter() {
             Made for
           </p>
           <ul className="space-y-1.5">
+            <li>
+              <Link href="/#trades" className={link}>
+                Every service business
+              </Link>
+            </li>
             {TRADES.map((t) => (
               <li key={t.slug}>
                 <Link href={`/for/${t.slug}`} className={link}>
