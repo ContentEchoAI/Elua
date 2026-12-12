@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
+import { tradesByCategory } from '@/lib/serviceTrades';
 import { SiteFooter, SiteHeader } from './_components/SiteChrome';
 
 export const metadata: Metadata = pageMetadata(
-  'Elua — Social media posts for service businesses',
-  'Social media posts for service businesses, written from your job photos. See monthly plans, or a website refresh for local businesses. First post is free.',
+  'Elua — Social media posts for any service business',
+  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for any service business. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.',
   '/'
 );
 
@@ -17,7 +18,7 @@ const jsonLd = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   description:
-    'Social media posts for service businesses. Elua turns job photos into ready-to-post Instagram and Facebook content for landscapers, cleaners, contractors, and other local businesses. Nothing posts without your approval.',
+    'Elua turns photos of your work into ready-to-post Instagram and Facebook content for any service business: caption, call to action, DM reply, hashtags, and posting direction. See monthly plans, or a website refresh for local businesses. Nothing posts without your approval. Spanish supported.',
   image: `${SITE_URL}/og-image.png`,
   inLanguage: ['en', 'es'],
   publisher: { '@type': 'Organization', name: 'Elua', url: `${SITE_URL}/` },
@@ -85,7 +86,7 @@ export default function LandingPage() {
         <section className="flex flex-1 items-center py-16 sm:py-20">
           <div className="max-w-5xl">
             <div className="mb-5 inline-flex rounded-full border border-[#F6F1E7]/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#F6F1E7]/80">
-              For landscapers, auto detailers, nail techs, and cleaning businesses
+              For every service business
             </div>
 
             <h1 className="max-w-5xl font-serif text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
@@ -213,9 +214,10 @@ export default function LandingPage() {
               <strong className="font-semibold text-[#F6F1E7]">
                 EXAMPLE — not a real customer result.
               </strong>{' '}
-              A made-up job to show what Elua writes. Your post will come from
-              your own photo and business details. We don&apos;t promise leads,
-              bookings, or followers.
+              A made-up yard job, so you can see the pieces. The same caption,
+              call to action, DM reply, and hashtags are written for whatever
+              trade you pick. Your post comes from your own photo. We don&apos;t
+              promise leads, bookings, or followers.
             </p>
           </div>
 
@@ -235,11 +237,11 @@ export default function LandingPage() {
               ],
               [
                 'DM / comment reply',
-                'Hi [Name]! Thanks for asking. If you send your address or a couple of photos, I can give you a free estimate, usually within a day. Are you looking for a one-time cleanup or regular mowing?',
+                'Thanks for asking. If you send your address or a couple of photos, I can give you an estimate, usually within a day. Are you looking for a one-time cleanup or regular mowing?',
               ],
               [
                 'Hashtags',
-                '#landscaping #lawncare #yardmakeover #curbappeal #[yourtown]landscaper',
+                '#landscaping #lawncare #yardmakeover #curbappeal #locallandscaper',
               ],
             ].map(([label, text]) => (
               <div
@@ -255,40 +257,43 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">
-          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-[#F2705B]">
-                Built for service businesses
-              </p>
-              <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-                Better marketing without spending hours on content.
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/65 sm:text-base">
-                Elua is made for business owners who need consistent content,
-                but do not have time to plan posts, write captions, think of CTAs,
-                and figure out what to say to leads.
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                ['landscaping', 'Landscapers and lawn care', 'Cleanups, mulching, patios, weekly mowing'],
-                ['auto-detailing', 'Auto detailers', 'Paint correction, ceramic coatings, interior resets'],
-                ['nails-and-salons', 'Nail techs and salons', 'New sets, open slots, booking posts'],
-                ['cleaning', 'Cleaning businesses', 'Deep cleans, move-outs, kitchens and baths'],
-              ].map(([slug, title, body]) => (
-                <Link
-                  key={slug}
-                  href={`/for/${slug}`}
-                  className="rounded-xl border border-[#F6F1E7]/10 bg-white/5 px-4 py-3 transition hover:border-[#F6F1E7]/40"
-                >
-                  <p className="text-sm font-semibold text-[#F6F1E7]">{title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#F6F1E7]/60">{body}</p>
-                </Link>
-              ))}
-            </div>
+        <section id="trades" className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">
+          <div className="mb-8 max-w-3xl">
+            <p className="text-sm font-semibold uppercase tracking-wide text-[#F2705B]">
+              Built for service businesses
+            </p>
+            <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              If the work shows up in a photo, Elua can write the post.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/65 sm:text-base">
+              Pick your trade in the workspace. Elua uses that trade&apos;s
+              language, a fitting call to action, and local-friendly hashtags.
+            </p>
           </div>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            {tradesByCategory().map((group) => (
+              <div key={group.category}>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                  {group.category}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {group.trades.map((trade) => (
+                    <Link
+                      key={trade.id}
+                      href={`/workspace?trade=${trade.id}`}
+                      className="rounded-full border border-[#F6F1E7]/15 bg-white/5 px-3 py-1.5 text-sm text-[#F6F1E7]/85 transition hover:border-[#F2705B]/70 hover:text-[#F6F1E7]"
+                    >
+                      {trade.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 text-base font-medium text-[#F6F1E7]/90 sm:text-lg">
+            Any business that does work worth showing off.
+          </p>
         </section>
 
         <section className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">
@@ -392,7 +397,7 @@ export default function LandingPage() {
               ['Do I need an account?', 'Not for the first post. Create a free account when you want 5 more, one time. No credit card.'],
               ['Will Elua post to my Instagram or Facebook for me?', 'Only if you connect your account and approve the post. Nothing posts without your approval.'],
               ['What happens to my photos?', "They're only used to make your post. They're sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we store a copy so it can be published to Instagram or Facebook."],
-              ['Does it work for trades other than the four you named?', "Those are the ones we wrote for first. If your work is a service business and you have photos of the job, try it — the first post is free."],
+              ['Does Elua work for my trade?', 'Yes. Pick your trade in the workspace, or type it under Other if it is not on the list. Elua writes the caption, call to action, DM reply, and hashtags in that trade\'s language.'],
             ].map(([q, a]) => (
               <div key={q}>
                 <dt className="text-base font-semibold">{q}</dt>

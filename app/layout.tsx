@@ -2,9 +2,9 @@ import { Analytics } from '@vercel/analytics/react';
 import type { Metadata } from 'next';
 import './globals.css';
 
-const title = 'Elua — Social media posts for service businesses';
+const title = 'Elua — Social media posts for any service business';
 const description =
-  'Social media posts for service businesses, written from your job photos. See monthly plans, or a website refresh for local businesses. First post is free.';
+  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for any service business. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.';
 
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 

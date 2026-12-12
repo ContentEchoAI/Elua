@@ -11,6 +11,11 @@ import {
   filterGroundedMediaHashtags,
   getSingleUploadedPhotoShotOrder,
 } from '@/lib/mediaPostQuality';
+import {
+  applyTradeToGeneratedPost,
+  buildTradePrompt,
+  resolveServiceTradeFromProfile,
+} from '@/lib/tradePost';
 
 type StructuredReelScene = {
   visual?: string;
@@ -57,6 +62,8 @@ type ProductionPlan = {
 
 type BusinessProfile = {
   businessType?: string;
+  tradeId?: string;
+  tradeOther?: string;
   services?: string;
   idealClient?: string;
   mainCta?: string;
@@ -240,6 +247,8 @@ function formatBusinessProfileForPrompt(value: unknown) {
 
   const lines = [
     ['Business type', profile.businessType],
+    ['Trade id', profile.tradeId],
+    ['Other trade', profile.tradeOther],
     ['Main services', profile.services],
     ['Ideal client', profile.idealClient],
     ['Main CTA', profile.mainCta],
@@ -3260,6 +3269,8 @@ ${structuredContentEntries.join(',\n')}
 
     const lowercaseContent = content.toLowerCase();
     const businessProfilePrompt = formatBusinessProfileForPrompt(businessProfile);
+    const tradeSelection = resolveServiceTradeFromProfile(businessProfile);
+    const tradePrompt = buildTradePrompt(tradeSelection, content);
     const recentCampaignsPrompt = formatRecentCampaignsForPrompt(recentCampaigns);
     const freshCampaignInstruction = formatFreshCampaignInstruction({
       content,
@@ -3288,6 +3299,7 @@ Rules for uploaded visuals:
 - If the selected platform is Instagram Reel, TikTok Script, or YouTube Shorts, make the output video-friendly with an opening hook, on-screen text, visual pacing, and a clear CTA.
 
 TRADE-SPECIFIC LANGUAGE (what to ask for, not what to claim):
+${tradeSelection ? `The selected trade is ${tradeSelection.label}. Write only in that trade's language. The examples below are for their own trades. Ignore any example that is not ${tradeSelection.label}.` : 'If the user did not name a trade, infer it from their words. Do not assume the business is landscaping, detailing, nails, or cleaning.'}
 - For cleaning captions, prefer quote-request language: room details, home size, service area, quote request, and which rooms need attention. If a cleaning video shows vacuuming, tidying, wiping, organizing, or a room reset, call it home cleaning, living room cleaning, room reset, or cleaning in progress unless the user specifically says carpet cleaning, upholstery cleaning, deep cleaning, move-out cleaning, or another specialty service.
 - For landscaping/lawn care captions, use yard-specific quote language: yard size, front yard/backyard/full yard, service requested, problem spots, service area, and preferred timing. Do not use cleaning-specific terms like rooms, home size, standard clean, deep clean, or move-out clean for landscaping.
 - For mobile detailing captions, use car-specific quote language: vehicle type, interior/exterior/maintenance interest, service area, and preferred timing. Do not ask for photos unless the user provided that as part of their process.
@@ -3301,7 +3313,7 @@ VIDEO VS PHOTO OUTPUT FORMAT:
 - Do not make voiceover the default. Most users should be able to make the post without speaking, showing their face, or recording new audio. Default video direction should use uploaded visuals, simple text overlays, natural sound, salon/shop/workspace audio if relevant, or light background music. Only suggest voiceover if the user specifically asks for voiceover, talking, narration, or spoken lines.
 - Do not invent a business contact screen, booking screen, website screen, logo screen, or end card unless the user uploaded it or provided that asset. Use a simple final text overlay instead.
 - For Instagram Carousel, Facebook Post, LinkedIn Post, or other photo/text outputs, do not use video language such as text overlay, audio, spoken lines, clip flow, beat, final frame, or CTA screen. Use photo order, caption, hashtags, and reply only. production_plan.shot_order should describe the photo, clip, or visual order. production_plan.what_to_film should say what uploaded visual to use first, not ask the user to film extra footage unless extra footage is optional.
-- production_plan.hashtags is REQUIRED: an array of 3-6 short hashtag strings, each starting with #. Never put sentences, questions, or instructions in the hashtags field.
+- production_plan.hashtags is REQUIRED: an array of 5-15 short hashtag strings, each starting with #, with no spaces and no duplicates. Never put sentences, questions, or instructions in the hashtags field. Use the selected trade's hashtags when a trade is provided.
 - The post title/concept must be a short COMPLETE phrase - never cut off mid-sentence.
 - CTA keyword should usually be one simple word such as DESIGN, QUOTE, BOOK, MENU, STYLE, FIT, START, CHECK, GUIDE, or CLEAN. Do not write CTA keywords as "DM DESIGN"; use "DESIGN" or a clear sentence separately.
 
@@ -3383,7 +3395,9 @@ Rules for prompt-only Make My Post:
       );
 
     const clothingEcommerceContextRules =
-      isClothingOrEcommercePrompt && !hasSpecificClothingProductDetails
+      !tradeSelection &&
+      isClothingOrEcommercePrompt &&
+      !hasSpecificClothingProductDetails
         ? `
 IMPORTANT VAGUE CLOTHING/ECOMMERCE CONTEXT:
 The user did not provide the exact product, material, fit, colorways, production process, launch date, inventory, discount, bundle, preorder terms, drop-update perk, sizing guide, or fulfillment details.
@@ -3411,7 +3425,7 @@ For this generation:
       );
 
     const cateringContextRules =
-      isCateringPrompt && !hasSpecificCateringDetails
+      !tradeSelection && isCateringPrompt && !hasSpecificCateringDetails
         ? `
 IMPORTANT VAGUE CATERING/RESTAURANT CONTEXT:
 The user did not provide exact menu items, dietary options, delivery terms, pickup terms, guest-count ranges, booking deadlines, freshness claims, staffing/setup services, subscription offers, or package details.
@@ -3437,7 +3451,9 @@ For this generation:
       );
 
     const lashContextRules =
-      isLashPrompt && !hasSpecificLashBusinessDetails
+      (!tradeSelection || tradeSelection.id === 'lash-and-brow') &&
+      isLashPrompt &&
+      !hasSpecificLashBusinessDetails
         ? `
 IMPORTANT VAGUE LASH ARTIST CONTEXT:
 The user did not provide refill policy, exact timing windows, lash style menu, prices, availability, booking policy, retention claims, aftercare policy, natural lash claims, or service recommendation rules.
@@ -3746,6 +3762,7 @@ USER INPUT:
 Content idea: ${content}
 Business profile:
 ${businessProfilePrompt}
+${tradePrompt}
 Recent saved campaigns:
 ${recentCampaignsPrompt}
 Freshness instruction:
@@ -3791,8 +3808,9 @@ Rules:
     const chosenAngle =
       postAngles[Math.floor(Math.random() * postAngles.length)];
     const ctaKeywords = ['BOOK', 'QUOTE', 'INFO', 'START', 'DETAILS', 'DESIGN'];
-    const chosenCtaKeyword =
-      ctaKeywords[Math.floor(Math.random() * ctaKeywords.length)];
+    const chosenCtaKeyword = tradeSelection
+      ? tradeSelection.ctaKeyword
+      : ctaKeywords[Math.floor(Math.random() * ctaKeywords.length)];
     const replyStyles = [
       'PREFERENCE QUESTION: warmly ask which style or option they are leaning toward.',
       'LOGISTICS FIRST: warmly ask for the one practical detail needed to give a price or time (size, area, date, or current state). No more than one question.',
@@ -3938,6 +3956,7 @@ USER INPUT:
 Content idea: ${content}
 Business profile:
 ${businessProfilePrompt}
+${tradePrompt}
 Recent saved campaigns:
 ${recentCampaignsPrompt}
 Freshness instruction:
@@ -4527,8 +4546,9 @@ Final silent check:
         messages: [
           {
             role: 'system',
-            content:
-              'You are Elua, a focused business-growth strategist, content creator, and monetization planner. Always return valid JSON only.',
+            content: tradeSelection
+              ? `You are Elua, a focused business-growth strategist for service businesses. The selected trade is ${tradeSelection.label}. Write captions, calls to action, DM replies, and hashtags only in that trade's language. Never invent prices, guarantees, reviews, or placeholders. Always return valid JSON only.`
+              : 'You are Elua, a focused business-growth strategist, content creator, and monetization planner. Always return valid JSON only.',
           },
           {
             role: 'user',
@@ -4734,9 +4754,11 @@ Final silent check:
       const allowDeepClean = /\bdeep\s+clean|deep\s+cleaning\b/i.test(
         providedContext
       );
-      const allowCarpetCleaning = /\bcarpet\s+clean|carpet\s+cleaning|rug\s+clean|rug\s+cleaning\b/i.test(
-        providedContext
-      );
+      const allowCarpetCleaning =
+        tradeSelection?.id === 'carpet-cleaning' ||
+        /\bcarpet\s+clean|carpet\s+cleaning|rug\s+clean|rug\s+cleaning\b/i.test(
+          providedContext
+        );
 
       const cleanedCaption = cleanUnsupportedCleaningClaims(
         parsed.production_plan?.caption,
@@ -4823,7 +4845,7 @@ Final silent check:
       };
     }
 
-    if (mode === 'make_my_post' && !hasUploadedImages) {
+    if (mode === 'make_my_post' && !hasUploadedImages && !tradeSelection) {
       const promptOnlyOverride = getPromptOnlyReadyPostOverride(content, normalizedFallbackVariationIndex, recentCampaignsPrompt);
 
       if (promptOnlyOverride) {
@@ -4862,7 +4884,7 @@ Final silent check:
       parsed = cleanGeneratedValue(parsed);
     }
 
-    if (mode === 'make_my_post' && !hasUploadedImages) {
+    if (mode === 'make_my_post' && !hasUploadedImages && !tradeSelection) {
       const promptOnlyDisplayOverride = getPromptOnlyReadyPostOverride(content, normalizedFallbackVariationIndex);
 
       if (promptOnlyDisplayOverride) {
@@ -5114,6 +5136,10 @@ Final silent check:
           ? { on_screen_text: groundedStaticPostTags }
           : {}),
       };
+    }
+
+    if (mode === 'make_my_post') {
+      parsed = applyTradeToGeneratedPost(parsed, businessProfile, content);
     }
 
     return NextResponse.json(parsed);
