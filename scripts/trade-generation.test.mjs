@@ -339,3 +339,13 @@ Free estimate, same-day service.` },
     assert.equal(/free/i.test(post.caption), false, `${trade.id} CTA says free`);
   }
 });
+
+test('text cleanup does not turn perfect or the best into the word clear', () => {
+  const source = fs.readFileSync(
+    new URL('../app/api/generate/route.ts', import.meta.url),
+    'utf8'
+  );
+  assert.equal(source.includes("[/perfect/gi, 'clear']"), false);
+  assert.equal(source.includes("[/the best/gi, 'a clear option']"), false);
+  assert.match(source, /\[\/perfectly\/g, 'well'\]/);
+});
