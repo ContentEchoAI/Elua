@@ -527,9 +527,11 @@ export function hashtagsFor(
 ): string[] {
   const context = `${job} ${trade.label}`;
   const base = trade.id === 'other' ? otherBaseTags(trade.label) : trade.hashtags;
-  const fromJob = JOB_HASHTAGS.filter(
-    (rule) => rule.trades.includes(trade.id) && rule.when.test(job)
-  ).map((rule) => rule.tag);
+  const fromJob = JOB_HASHTAGS.filter((rule) => {
+    if (!rule.trades.includes(trade.id)) return false;
+    if (rule.tag === '#Shingles') return jobMentionsShingles(job);
+    return rule.when.test(job);
+  }).map((rule) => rule.tag);
   const fromWords = trade.id === 'other' ? jobWordTags(job, trade.label) : [];
   const model = modelTags
     .map((tag) => (tag.startsWith('#') ? tag : `#${tag}`))
@@ -588,9 +590,18 @@ function jobWordTags(job: string, label: string): string[] {
   return tags;
 }
 
+function jobMentionsShingles(job: string): boolean {
+  if (!/\bshingles?\b/i.test(job)) return false;
+  const withoutNegation = job.replace(
+    /\b(?:no|not|without|non-?)\s+shingles?\b/gi,
+    ' '
+  );
+  return /\bshingles?\b/i.test(withoutNegation);
+}
+
 function jobIsNonShingleRoof(job: string): boolean {
   const nonShingle = /\b(metal|standing[- ]seam|tile roof|clay tile|flat roof|tpo|epdm|membrane)\b/i;
-  return nonShingle.test(job) && !/\bshingles?\b/i.test(job);
+  return nonShingle.test(job) && !jobMentionsShingles(job);
 }
 
 const JUNK_HASHTAG_WORDS = new Set([
@@ -623,6 +634,7 @@ function isJunkHashtag(tag: string): boolean {
 function tagSupported(tag: string, context: string): boolean {
   if (!/^#[A-Za-z0-9]+$/.test(tag)) return false;
   const compact = tag.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (compact === 'shingles' && !jobMentionsShingles(context)) return false;
   return !GATED_HASHTAGS.some(
     (rule) => rule.match.test(compact) && !rule.support.test(context)
   );
