@@ -343,6 +343,10 @@ const BANNED_PHRASES = [
   'it\'s not just',
   'whether you\'re',
   'at the end of the day',
+  'looking sharp',
+  'always like seeing',
+  'always feels good',
+  'i always like',
 ];
 
 export function bannedPhraseHits(text: string): string[] {
@@ -370,7 +374,21 @@ export function polishOwnerText(text: string): string {
     const joined = remaining.join('').replace(/\s+,/g, ',').trim();
     if (joined) kept.push(joined);
   }
-  return kept.join('\n\n').trim();
+  return balanceKeywordMarks(kept.join('\n\n').trim());
+}
+
+export function balanceKeywordMarks(text: string): string {
+  return text.replace(/'([A-Z]{3,12})(?!')/g, "'$1'");
+}
+
+export function isStockCloser(sentence: string): boolean {
+  const flat = sentence
+    .toLowerCase()
+    .replace(/[^a-z0-9' ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (/\b(looking sharp|always like seeing|always feels good|i always like)\b/.test(flat)) return true;
+  return /^(?:need|want)(?: a)? quote(?: for your [a-z]+)?$/.test(flat);
 }
 
 const VISIBLE_DROP =
@@ -425,7 +443,9 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     'No tips, no maintenance advice. No promises. Do not use: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, drag down, without extra hassle.',
     'At most two emoji. Zero is fine. Do not describe the picture from the outside ("in this photo").',
     'Claim the work is finished only when the vision status is done or the note says it is done. If the status is in progress, say you are in the middle of it. If the photo is unclear or does not match the note, write an honest post from the note, like "On site today," and do not invent a finished result.',
-    'Say we or I at least once. No warnings about what could go wrong later. Do not say looking sharp, grabs your attention, perfect, spotless, or from every angle.',
+    'Say we or I at least once. No warnings about what could go wrong later. Do not say looking sharp, grabs your attention, perfect, spotless, from every angle, I always like seeing, or always feels good.',
+    'Do not end on a bare "Need a QUOTE?" or "Want a QUOTE?". Put the keyword in a full sentence, and close the quote mark.',
+    'If the note says the photo may not show the cleaning, do not call the room tidy, organized, or clean.',
     'Return valid JSON only.',
   ].join(' ');
 
@@ -508,11 +528,15 @@ export function voiceIssues(caption: string, job: string): string[] {
     issues.push('Say we or I at least once.');
   }
   if (
-    /\b(all season|packed|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|in the mix|classic touch)\b/i.test(
+    /\b(all season|packed|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|always feels good|in the mix|classic touch)\b/i.test(
       caption
-    )
+    ) ||
+    /(?:^|[.!?]\s*)(?:need|want) a quote\??[.!]?\s*$/i.test(caption)
   ) {
-    issues.push('Cut the stock phrase and use a detail from the note instead.');
+    issues.push('Cut the stock closer. Do not end on "Need a QUOTE?" or "looking sharp." Write a full sentence that uses the keyword, with the quote mark closed.');
+  }
+  if (/'[A-Z]{3,12}(?!')/.test(caption)) {
+    issues.push('Close the quote mark around the keyword.');
   }
   if (
     isWeakPhotoJob(job) &&
@@ -542,7 +566,9 @@ export function buildCritiqueMessages(input: {
       'If status is not done, delete any sentence that says installed, finished, cleaned, repaired, or wrapped up.',
       'If matches_note is no, start from the note, as in "On site today," and do not describe the photo as the finished job or as your shop.',
       'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result. Do not call a tidy room, a shiny car, or an empty salon the finished job.',
-      'The caption needs we or I, two to four sentences, and no warning about what could go wrong later. Cut looking sharp, grabs your attention, perfect, spotless, and from every angle.',
+      'The caption needs we or I, two to four sentences, and no warning about what could go wrong later. Cut looking sharp, grabs your attention, perfect, spotless, from every angle, I always like seeing, and always feels good.',
+      'Do not end on "Need a QUOTE?" or "Want a QUOTE?". Vary the ask. Close the quote mark around the keyword.',
+      'If the note says the photo may not show the cleaning, do not call the kitchen tidy, organized, or clean.',
     ].join(' '),
     user: [
       'Trade: ' + input.tradeLabel,

@@ -10,9 +10,11 @@ import {
   resolveServiceTrade,
 } from '../lib/tradePost.ts';
 
+import { formatTradeExamples } from '../lib/tradeExamples.ts';
 import {
   auditCaptionBodyText,
   auditDmText,
+  balanceKeywordMarks,
   buildTradeWriterMessages,
   dedupeRepeatedText,
   stripCtaLine,
@@ -650,6 +652,47 @@ test('writer prompt tells the model to describe the photo before it writes', () 
   assert.match(messages.user, /On-screen text/);
   assert.match(messages.user, /No tips, no maintenance advice/);
   assert.match(messages.user, /No promises/);
+});
+
+test('stock closers and a broken quote mark do not survive', () => {
+  const post = generateTradePost({
+    tradeId: 'landscaping',
+    job: 'Front lawn is cut. The grass is even in front of the house, with a large tree in the yard.',
+    draft: {
+      caption:
+        "Fresh cut on this front lawn, and the big tree stands out. I always like seeing a tidy yard. Want your yard looking sharp? Message me 'QUOTE.",
+      dmReply: 'Thanks for the message. Is this the front, the back, or both?',
+    },
+  });
+  assert.ok(post);
+  assert.equal(post.meta.captionSource, 'model');
+  assert.doesNotMatch(post.caption, /looking sharp|always like|QUOTE\.(?!'')/i);
+  assert.match(post.caption, /QUOTE/);
+  assert.equal(balanceKeywordMarks("Message me 'QUOTE."), "Message me 'QUOTE'.");
+});
+
+test('a weak cleaning photo is not called tidy', () => {
+  const post = generateTradePost({
+    tradeId: 'house-cleaning',
+    job: 'Kitchen photo. Not sure it shows the cleaning.',
+    draft: {
+      caption:
+        'On site today. This kitchen looks tidy and organized. You cannot see the cleaning in this photo. DM us \'QUOTE\' with the rooms.',
+      dmReply: 'Thanks for the message. Which rooms need the most work?',
+    },
+  });
+  assert.ok(post);
+  assert.doesNotMatch(post.caption, /tidy|organized/i);
+  assert.match(post.caption, /cannot see the cleaning|On site today/i);
+});
+
+test('trades without a sample still get first-person guidance', () => {
+  const barber = formatTradeExamples('barbers');
+  const painter = formatTradeExamples('painting');
+  assert.match(barber, /first person/i);
+  assert.match(barber, /Need a QUOTE/i);
+  assert.doesNotMatch(barber, /Caption:/);
+  assert.match(painter, /Caption:/);
 });
 
 test('a photo-only upload instruction is not pasted as the caption', () => {
