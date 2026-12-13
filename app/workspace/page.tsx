@@ -22,6 +22,7 @@ import {
   useUser,
 } from '@clerk/nextjs';
 import { PRO_CHECKOUT_PATH } from '@/lib/pricing';
+import { ChannelVersions } from '../_components/ChannelVersions';
 import { TradePicker } from '../_components/TradePicker';
 import { resolveServiceTrade } from '@/lib/tradePost';
 
@@ -60,6 +61,11 @@ type ProductionPlan = {
   cta?: string;
   dm_reply?: string;
   follow_up_message?: string;
+  channel_posts?: {
+    google_business?: string;
+    nextdoor?: string;
+    tiktok?: string;
+  };
 };
 
 type Monetization = {
@@ -2792,7 +2798,8 @@ function getPlatformDisplayName(value?: string) {
 
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A8B5B2] sm:mt-5 sm:text-lg">
               Upload business photos or short clips. Elua creates the caption, CTA,
-              follow-up reply, hashtags, and posting direction.
+              follow-up reply, hashtags, and posting direction, plus versions to
+              paste on Google Business Profile, Nextdoor, and TikTok.
             </p>
           </div>
 
@@ -2933,7 +2940,7 @@ function getPlatformDisplayName(value?: string) {
                           Upload photos or short clips from your business
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-[#A8B5B2] sm:text-sm">
-                          Add up to 6 photos or short clip frames. Elua will choose the strongest visuals, write the caption, CTA, DM reply, hashtags, and posting direction.
+                          Add up to 6 photos or short clip frames. Elua will choose the strongest visuals, write the caption, CTA, DM reply, hashtags, and posting direction, plus Google Business Profile, Nextdoor, and TikTok versions.
                         </p>
                       </div>
 
@@ -3592,6 +3599,12 @@ function getPlatformDisplayName(value?: string) {
                   </div>
                 </div>
 
+                <ChannelVersions
+                  posts={results.production_plan?.channel_posts}
+                  copiedItem={copiedItem}
+                  onCopy={copyToClipboard}
+                />
+
                 {isMakeMyPostMode && (
                   <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                     <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -3742,7 +3755,7 @@ function getPlatformDisplayName(value?: string) {
                       {generationMode === 'viral_hooks'
                         ? 'Generate 10 attention-grabbing hooks with angles, explanations, and a strongest-hook pick.'
                         : isMakeMyPostMode
-                          ? 'Add your business photos or short clips above, then Elua will write the caption, CTA, DM reply, hashtags, and posting direction.'
+                          ? 'Add your business photos or short clips above, then Elua will write the caption, CTA, DM reply, hashtags, posting direction, and versions for Google Business Profile, Nextdoor, and TikTok.'
                           : 'Get strategy, ready-to-post content, hooks, CTAs, and a simple path to leads, bookings, or sales.'}
                     </p>
 

@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from './_components/SiteChrome';
 
 export const metadata: Metadata = pageMetadata(
   'Elua — Social media posts for any service business',
-  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for any service business. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.',
+  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags, plus ready-to-paste versions for Google Business Profile, Nextdoor, and TikTok. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.',
   '/'
 );
 
@@ -18,7 +18,7 @@ const jsonLd = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   description:
-    'Elua turns photos of your work into ready-to-post Instagram and Facebook content for any service business: caption, call to action, DM reply, hashtags, and posting direction. See monthly plans, or a website refresh for local businesses. Nothing posts without your approval. Spanish supported.',
+    'Elua turns photos of your work into ready-to-post Instagram and Facebook content for any service business: caption, call to action, DM reply, hashtags, posting direction, and paste-ready versions for Google Business Profile, Nextdoor, and TikTok. See monthly plans, or a website refresh for local businesses. Nothing posts without your approval. Spanish supported.',
   image: `${SITE_URL}/og-image.png`,
   inLanguage: ['en', 'es'],
   publisher: { '@type': 'Organization', name: 'Elua', url: `${SITE_URL}/` },
@@ -96,7 +96,7 @@ export default function LandingPage() {
             <Wave className="mt-6 h-3 w-40" />
 
             <p className="mt-6 max-w-3xl text-lg leading-relaxed text-[#F6F1E7]/80 sm:text-xl">
-              Elua writes the caption, call to action, DM reply, and hashtags. You approve it. Nothing posts without you.
+              Elua writes the caption, call to action, DM reply, and hashtags, plus versions you can paste on Google Business Profile, Nextdoor, and TikTok. You approve it. Nothing posts without you.
             </p>
 
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/55 sm:text-base">
@@ -159,6 +159,7 @@ export default function LandingPage() {
               'Reply message for DMs or comments',
               'Relevant hashtags',
               'Posting direction',
+              'Ready-to-paste versions for Google Business Profile, Nextdoor, and TikTok',
               'Saved campaign to reuse later',
             ].map((item) => (
               <div
@@ -186,7 +187,7 @@ export default function LandingPage() {
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ['Upload a photo', 'A photo of the finished job, or a before-and-after. Up to 6 photos or short clips.'],
-              ['Elua writes the post', 'Caption, CTA, DM reply, hashtags, and posting direction, in English or Spanish.'],
+              ['Elua writes the post', 'Caption, CTA, DM reply, hashtags, and posting direction, plus ready-to-paste versions for Google Business Profile, Nextdoor, and TikTok, in English or Spanish.'],
               ['You review it', 'Change anything you like.'],
               ['You approve it', "Nothing is posted until you do. If you've connected Instagram or Facebook, Elua can publish it to the account you chose."],
             ].map(([title, body], i) => (
@@ -215,7 +216,7 @@ export default function LandingPage() {
                 EXAMPLE — not a real customer result.
               </strong>{' '}
               A made-up yard job, so you can see the pieces. The same caption,
-              call to action, DM reply, and hashtags are written for whatever
+              call to action, DM reply, hashtags, and paste-ready versions are written for whatever
               trade you pick. Your post comes from your own photo. We don&apos;t
               promise leads, bookings, or followers.
             </p>
@@ -405,7 +406,7 @@ export default function LandingPage() {
               ['Do I need an account?', 'Not for the first post. Create a free account when you want 5 more, one time. No credit card.'],
               ['Will Elua post to my Instagram or Facebook for me?', 'Only if you connect your account and approve the post. Nothing posts without your approval.'],
               ['What happens to my photos?', "They're only used to make your post. They're sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we store a copy so it can be published to Instagram or Facebook."],
-              ['Does Elua work for my trade?', 'Yes. Pick your trade in the workspace, or type it under Other if it is not on the list. Elua writes the caption, call to action, DM reply, and hashtags in that trade\'s language.'],
+              ['Does Elua work for my trade?', 'Yes. Pick your trade in the workspace, or type it under Other if it is not on the list. Elua writes the caption, call to action, DM reply, hashtags, and paste-ready Google Business Profile, Nextdoor, and TikTok versions in that trade\'s language.'],
             ].map(([q, a]) => (
               <div key={q}>
                 <dt className="text-base font-semibold">{q}</dt>

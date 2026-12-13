@@ -22,6 +22,11 @@ import {
   type TradePost,
   type TradePostDraft,
 } from '@/lib/tradePost';
+import {
+  channelPostsToApi,
+  finalizeChannelPosts,
+  normalizeChannelPosts,
+} from '@/lib/channelPosts';
 import { buildTradeWriterMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
 
 type TradeWriterImage = { dataUrl?: string };
@@ -68,7 +73,7 @@ async function callTradeWriterModel(params: {
         { role: 'user', content: userContent },
       ],
       temperature: 0.5,
-      max_completion_tokens: 900,
+      max_completion_tokens: 1600,
       response_format: { type: 'json_object' },
     }),
   });
@@ -84,11 +89,18 @@ async function callTradeWriterModel(params: {
       caption?: unknown;
       dm_reply?: unknown;
       follow_up?: unknown;
+      google_business?: unknown;
+      nextdoor?: unknown;
+      tiktok?: unknown;
     };
     return {
       caption: typeof parsedDraft.caption === 'string' ? parsedDraft.caption : '',
       dmReply: typeof parsedDraft.dm_reply === 'string' ? parsedDraft.dm_reply : '',
       followUp: typeof parsedDraft.follow_up === 'string' ? parsedDraft.follow_up : '',
+      googleBusiness:
+        typeof parsedDraft.google_business === 'string' ? parsedDraft.google_business : '',
+      nextdoor: typeof parsedDraft.nextdoor === 'string' ? parsedDraft.nextdoor : '',
+      tiktok: typeof parsedDraft.tiktok === 'string' ? parsedDraft.tiktok : '',
     };
   } catch (error) {
     console.error('Trade writer JSON error:', error);
@@ -133,6 +145,17 @@ function tradeTemplateResponse(
   for (const platform of platforms) {
     content[platform] = post.caption;
   }
+  const channelPosts = post.channelPosts
+    ? channelPostsToApi(post.channelPosts)
+    : channelPostsToApi(
+        finalizeChannelPosts(undefined, {
+          caption: post.caption,
+          cta: post.cta,
+          tradeLabel: post.tradeLabel,
+          hashtags: post.hashtags,
+          context: job,
+        })
+      );
 
   return {
     mode: 'make_my_post',
@@ -150,6 +173,7 @@ function tradeTemplateResponse(
       cta: post.cta,
       dm_reply: post.dmReply,
       hashtags: post.hashtags,
+      channel_posts: channelPosts,
     },
     monetization: { cta_strategy: post.cta },
   };
@@ -196,6 +220,11 @@ type ProductionPlan = {
   cta?: string;
   dm_reply?: string;
   follow_up_message?: string;
+  channel_posts?: {
+    google_business?: string;
+    nextdoor?: string;
+    tiktok?: string;
+  };
 };
 
 type BusinessProfile = {
@@ -513,6 +542,7 @@ function normalizeProductionPlan(value: unknown) {
 
   const plan = value as Record<string, unknown>;
 
+  const channelPosts = normalizeChannelPosts(plan.channel_posts);
   const normalized = {
     format: normalizeString(plan.format),
     concept: normalizeString(plan.concept),
@@ -526,6 +556,7 @@ function normalizeProductionPlan(value: unknown) {
     cta: normalizeString(plan.cta),
     dm_reply: normalizeString(plan.dm_reply),
     follow_up_message: normalizeString(plan.follow_up_message),
+    ...(channelPosts ? { channel_posts: channelPostsToApi(channelPosts) } : {}),
   };
 
   const hasValue =
@@ -540,7 +571,8 @@ function normalizeProductionPlan(value: unknown) {
     normalized.caption ||
     normalized.cta ||
     normalized.dm_reply ||
-    normalized.follow_up_message;
+    normalized.follow_up_message ||
+    Boolean(channelPosts);
 
   return hasValue ? normalized : undefined;
 }
@@ -3994,7 +4026,7 @@ Turn the user's real business photo description, service photo idea, before/afte
 Important:
 - If the user describes uploaded photos, visible work, a before/after, a client result, a room, a car, lashes, nails, hair, a studio, food, landscaping, or any real asset, build the post around that asset.
 - When photos are provided, study them closely and build the caption around what is actually visible in them. Do not say you analyzed an image unless images are actually provided.
-- If the user writes their description, Post Details, or Business Profile in a language other than English, write the caption, CTA, dm_reply, and on-screen text in that same language. Match the language the owner uses; do not translate back to English.
+- If the user writes their description, Post Details, or Business Profile in a language other than English, write the caption, CTA, dm_reply, on-screen text, and channel_posts in that same language. Match the language the owner uses; do not translate back to English. Spanish in, Spanish out.
 - Make the output practical enough that a tired solo business owner can copy it and post today.
 - Do not create a long to-do list. Prefer one best post, one caption, one CTA, one follow-up reply, and one simple next step.
 - production_plan.format should usually be Instagram Carousel, Instagram Reel, Facebook Post, or Photo Post depending on the selected platform.
@@ -4049,7 +4081,7 @@ Important:
 - For nail CTAs, prefer "DM DESIGN", "DM NAILS", or "Comment DESIGN." Do not say "get a quote" unless the user says they use quotes for nail work.
 - For nail DM replies, sound like a real message: "Thank you! Are you thinking colorful like this, or something softer for your next set?" or "Thanks! Do you want something detailed like this or a simpler version?"
 - For beauty captions, avoid claiming uniqueness or superiority. Only describe what is visible and invite a simple next step.
-- For Make My Post mode, the result should feel like: photo order, caption, CTA, DM reply, and hashtags.
+- For Make My Post mode, the result should feel like: photo order, caption, CTA, DM reply, hashtags, and paste-ready Google Business Profile, Nextdoor, and TikTok versions.
 - For Make My Post mode, production_plan.on_screen_text must contain only 3-8 relevant hashtags as separate strings.
 - Do not put carousel slide text, hook text, or post text in production_plan.on_screen_text for Make My Post mode.
 - Hashtags should match the selected platform and visible content. Prefer natural niche hashtags like #nailinspo, #naildesign, #springnails, #nailtech, #nailart instead of broad spammy hashtags.
@@ -4219,7 +4251,12 @@ ${contentJsonShape}
     "hashtags": ["#example1", "#example2", "#example3"],
     "cta": "",
     "dm_reply": "",
-    "follow_up_message": ""
+    "follow_up_message": "",
+    "channel_posts": {
+      "google_business": "",
+      "nextdoor": "",
+      "tiktok": ""
+    }
   },
   "monetization": {
     "offer_ideas": ["", "", ""],
@@ -4325,6 +4362,11 @@ Make This Post / Production Plan rules:
 - production_plan.cta should use a short, natural keyword when possible. Prefer service-specific CTAs such as "DM QUOTE", "Comment QUOTE", "DM LASHES", "DM REFILL", "DM NAILS", "DM DESIGN", "Comment NAILS", "DM COLOR", or "DM CONSULT" over generic or long resource names.
 - production_plan.dm_reply must be a copy-ready first reply to someone who comments, DMs, or asks for the resource.
 - production_plan.follow_up_message must be a copy-ready next message after the first reply.
+- production_plan.channel_posts is REQUIRED on every result. These are extra paste-ready versions of the same post. Do not describe how to publish them.
+- channel_posts.google_business is a Google Business Profile update. Plain text, no hashtags, no emoji strings. Short: usually under 180 words, and never over 300 words or 1,500 characters. If the job facts are only a sentence or two, stay shorter. Do not pad. Use the trade and the city or area only when the user provided them. Do not invent a city, neighborhood, or service area. End with one clear call to action that matches a Google button: Call, Book, or Learn more. Do not tell people to DM a keyword.
+- channel_posts.nextdoor is a neighborly Nextdoor post. Conversational, not salesy, no hashtags. Mention the neighborhood or area only if the user named it, and only in a generic way. Invite neighbors to reach out. Do not invent community details, names, or events.
+- channel_posts.tiktok is a short hook line for a video or slideshow of this job, then 3 to 5 hashtags in the same text block. The hashtags must fit the job. Do not invent trends or results.
+- All three channel_posts must follow the same honesty rules as the caption: only restate facts from the job, the photos, and the user's words. No invented results, prices, reviews, guarantees, or claims. Write them in the same language as the caption. If the user wrote in Spanish, write all three in Spanish. If they wrote in English, write all three in English.
 - For Reels, TikToks, and Shorts, include pacing, timing, transition moment, and audio direction.
 - For carousels or static posts, make shot_order and on_screen_text describe slide/layout direction.
 - Do not invent operational claims, exact availability, guarantees, trending song names, discounts, bundles, consultations, packages, priority booking, or service details the user did not provide.
@@ -5346,12 +5388,51 @@ Final silent check:
             followUp:
               typeof oldPlan.follow_up_message === 'string' ? oldPlan.follow_up_message : '',
             hashtags: Array.isArray(oldPlan.hashtags) ? oldPlan.hashtags : [],
+            googleBusiness:
+              typeof oldPlan.channel_posts?.google_business === 'string'
+                ? oldPlan.channel_posts.google_business
+                : '',
+            nextdoor:
+              typeof oldPlan.channel_posts?.nextdoor === 'string'
+                ? oldPlan.channel_posts.nextdoor
+                : '',
+            tiktok:
+              typeof oldPlan.channel_posts?.tiktok === 'string'
+                ? oldPlan.channel_posts.tiktok
+                : '',
           },
         });
       }
       parsed = tradePost
         ? applyTradePostToResponse(parsed, tradePost)
         : applyTradeToGeneratedPost(parsed, businessProfile, content);
+    }
+
+    if (mode !== 'viral_hooks') {
+      const finalCaption =
+        typeof parsed.production_plan?.caption === 'string'
+          ? parsed.production_plan.caption
+          : '';
+      const finalHashtags = Array.isArray(parsed.production_plan?.hashtags)
+        ? parsed.production_plan.hashtags.filter(
+            (tag): tag is string => typeof tag === 'string'
+          )
+        : [];
+      parsed.production_plan = {
+        ...(parsed.production_plan || {}),
+        channel_posts: channelPostsToApi(
+          finalizeChannelPosts(parsed.production_plan?.channel_posts, {
+            caption: finalCaption,
+            cta:
+              parsed.production_plan?.cta ||
+              parsed.monetization?.cta_strategy ||
+              '',
+            tradeLabel: tradeSelection?.label || '',
+            hashtags: finalHashtags,
+            context: `${content}\n${businessProfilePrompt}`,
+          })
+        ),
+      };
     }
 
     markGuestUsed();

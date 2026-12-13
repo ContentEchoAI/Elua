@@ -19,7 +19,7 @@ const faq = [
   {
     question: 'What does Elua write from a job photo?',
     answer:
-      'A caption, a call to action, a DM or comment reply, hashtags, and a short note on how to post it. You approve the post before anything goes out.',
+      'A caption, a call to action, a DM or comment reply, hashtags, a short note on how to post it, and ready-to-paste versions for Google Business Profile, Nextdoor, and TikTok. You approve the post before anything goes out.',
   },
   {
     question: 'Is the first post free?',
@@ -61,7 +61,8 @@ export default function TradesHubPage() {
         <p className="mt-4 text-base leading-relaxed text-[#F6F1E7]/80 sm:text-lg">
           Upload a photo of the job you just finished. Elua writes the caption,
           the call to action, a reply for the DMs and comments, and the
-          hashtags. You approve it. Nothing posts without you.
+          hashtags, plus versions you can paste on Google Business Profile,
+          Nextdoor, and TikTok. You approve it. Nothing posts without you.
         </p>
         <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/65 sm:text-base">
           Each page below is written for one kind of work, with an example post

@@ -4,7 +4,7 @@ import './globals.css';
 
 const title = 'Elua — Social media posts for any service business';
 const description =
-  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags for any service business. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.';
+  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags, plus ready-to-paste versions for Google Business Profile, Nextdoor, and TikTok. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.';
 
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 

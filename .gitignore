@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# Clerk keyless dev instance (contains a secret key)
+.clerk/
+
 # vercel
 .vercel
 
@@ -50,3 +53,6 @@ lead-finder/real-leads.csv
 # Builder Bot generated reports
 builder-bot/reports/
 lead-finder/outreach-queue.json
+
+# clerk configuration (can include secrets)
+/.clerk/
