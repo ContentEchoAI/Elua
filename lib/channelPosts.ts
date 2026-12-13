@@ -155,7 +155,7 @@ function hasGbpButton(text: string, language: 'en' | 'es') {
       text
     );
   }
-  return /\b(call|book|learn more)\b/i.test(text);
+  return /\b(call|book|learn more|message|dm|quote)\b/i.test(text);
 }
 
 export function stripHashtags(text: string) {

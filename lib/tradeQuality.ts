@@ -510,8 +510,9 @@ export function buildCritiqueMessages(input: {
     system: [
       'You are the owner rereading a post before you publish it. Revise it. Return JSON only.',
       'Accuracy: no price, years in business, guarantee, review, certification, or city that the note did not give. Do not claim finished work the vision status does not support.',
-      'Voice: first person, active, short, like a busy local posting their own job. Not passive. Not the same three-sentence formula every time.',
+      'Voice: first person, we or I, active, short, like a busy local posting their own job. A neighbor should be proud to post it with no edits. Not passive. Not the same three-sentence formula every time. Cut slogan words such as transform, elevate, hassle, and game changer.',
       'Hook: the first line should make a neighbor stop. CTA: natural, and it uses the keyword.',
+      'google_business must end in the same voice and include Call, Book, or Learn more in that last sentence. Do not add a second canned paragraph.',
       'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result.',
     ].join(' '),
     user: [
