@@ -81,6 +81,14 @@ function stripHardSentences(
           if (/\[[^\]]+\]/.test(sentence)) return false;
           if (!allowDone && DONE_CLAIM.test(sentence) && !DONE_CLAIM.test(job)) return false;
           if (
+            isWeakPhotoJob(job) &&
+            /\b(packed|lineup|line of|in the mix|spotless|fresh ingredients|organized and stocked|all season)\b/i.test(
+              sentence
+            )
+          ) {
+            return false;
+          }
+          if (
             dropUngrounded &&
             sharedWordCount(sentence, source) === 0 &&
             !(keywordRe && keywordRe.test(sentence))
@@ -722,7 +730,11 @@ function captionHasCta(caption: string, sentence: string): boolean {
 function ensureCta(caption: string, trade: ResolvedTrade): string {
   if (captionHasCta(caption, trade.ctaSentence)) return caption;
   if (new RegExp('\\b' + trade.ctaKeyword + '\\b', 'i').test(caption)) return caption;
-  return `${caption.trim()}\n\n${trade.ctaSentence}`;
+  const closer =
+    trade.ctaKeyword === 'BOOK'
+      ? 'Book with us and tell us what you want.'
+      : `DM us '${trade.ctaKeyword}' and tell us what you need.`;
+  return `${caption.trim()} ${closer}`;
 }
 
 export function hashtagsFor(

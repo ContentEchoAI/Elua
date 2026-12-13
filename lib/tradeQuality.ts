@@ -508,7 +508,7 @@ export function voiceIssues(caption: string, job: string): string[] {
     issues.push('Say we or I at least once.');
   }
   if (
-    /\b(all season|packed tonight|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|in the mix)\b/i.test(
+    /\b(all season|packed|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|in the mix|classic touch)\b/i.test(
       caption
     )
   ) {
