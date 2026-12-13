@@ -222,7 +222,9 @@ function writerModelFor(req: Request) {
   ) {
     return override;
   }
-  return openAiModel();
+  // The trade writer and the critique pass use gpt-4.1. The older draft
+  // call stays on openAiModel() so a post does not pay 4.1 rates twice.
+  return 'gpt-4.1';
 }
 
 function tradeTemplateResponse(
@@ -5476,7 +5478,7 @@ Final silent check:
     }
 
     const writerUsage = emptyUse();
-    let writerModel = openAiModel();
+    let writerModel = 'gpt-4.1';
     if (mode === 'make_my_post') {
       let tradePost: TradePost | null = null;
       if (tradeSelection) {
