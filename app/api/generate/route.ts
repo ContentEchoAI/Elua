@@ -27,7 +27,7 @@ import {
   finalizeChannelPosts,
   normalizeChannelPosts,
 } from '@/lib/channelPosts';
-import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob } from '@/lib/tradeQuality';
+import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob, voiceIssues } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 
 type TradeWriterImage = { dataUrl?: string };
@@ -205,8 +205,37 @@ async function callTradeWriterModel(params: {
     usage: params.usage,
   });
   const next = draftFromJson(revised);
-  if (!next?.caption) return { ...first, visible: visionBrief };
-  return { ...next, visible: next.visible || visionBrief };
+  const chosen = next?.caption ? next : first;
+  if (!chosen?.caption) return chosen;
+  const thin = voiceIssues(chosen.caption, params.job);
+  if (thin.length === 0) return { ...chosen, visible: chosen.visible || visionBrief };
+  const again = buildCritiqueMessages({
+    tradeLabel: params.trade.label,
+    job: params.job,
+    visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    draft: JSON.stringify({
+      caption: chosen.caption,
+      dm_reply: chosen.dmReply,
+      follow_up: chosen.followUp,
+      google_business: chosen.googleBusiness,
+      nextdoor: chosen.nextdoor,
+      tiktok: chosen.tiktok,
+      on_screen_text: chosen.onScreen,
+    }),
+  });
+  const fixed = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: again.system + ' Fix these: ' + thin.join(' '),
+    user: again.user,
+    temperature: 0.4,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  const last = draftFromJson(fixed);
+  if (!last?.caption) return { ...chosen, visible: chosen.visible || visionBrief };
+  return { ...last, visible: last.visible || visionBrief };
 }
 
 function openAiModel() {

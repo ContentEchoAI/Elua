@@ -500,6 +500,31 @@ export function buildVisionMessages(job: string): { system: string; user: string
   };
 }
 
+export function voiceIssues(caption: string, job: string): string[] {
+  const issues: string[] = [];
+  const sentences = caption.split(/[.!?]+/).map((part) => part.trim()).filter((part) => part.length > 12);
+  if (sentences.length < 3) issues.push('Too short. Write 3 or 4 short sentences with one concrete detail.');
+  if (!/\b(we|i|i'm|i’m|we're|we’re|my|our|us)\b/i.test(caption)) {
+    issues.push('Say we or I at least once.');
+  }
+  if (
+    /\b(all season|packed tonight|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|in the mix)\b/i.test(
+      caption
+    )
+  ) {
+    issues.push('Cut the stock phrase and use a detail from the note instead.');
+  }
+  if (
+    isWeakPhotoJob(job) &&
+    !/\b(on site|can(?:not|'t)|hard to|not sure|no\b|isn(?:'|’)t|is not|don(?:'|’)t see)\b/i.test(caption)
+  ) {
+    issues.push(
+      'The note says this photo may not show the work. Start with "On site today." Do not invent a full garage, a finished clean, or a result.'
+    );
+  }
+  return issues;
+}
+
 export function buildCritiqueMessages(input: {
   tradeLabel: string;
   job: string;
