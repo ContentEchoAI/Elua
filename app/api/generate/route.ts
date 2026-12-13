@@ -27,32 +27,34 @@ import {
   finalizeChannelPosts,
   normalizeChannelPosts,
 } from '@/lib/channelPosts';
-import { buildTradeWriterMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
+import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 
 type TradeWriterImage = { dataUrl?: string };
 
-async function callTradeWriterModel(params: {
+type TokenUse = { prompt: number; completion: number; calls: number };
+
+function emptyUse(): TokenUse {
+  return { prompt: 0, completion: 0, calls: 0 };
+}
+
+function addUse(total: TokenUse, data: { usage?: { prompt_tokens?: number; completion_tokens?: number } }) {
+  total.prompt += data.usage?.prompt_tokens || 0;
+  total.completion += data.usage?.completion_tokens || 0;
+  total.calls += 1;
+}
+
+async function chatJson(params: {
   apiKey: string;
-  trade: ResolvedTrade;
-  job: string;
-  ownerContext: string;
-  images: TradeWriterImage[];
-  feedback: string[];
-  previous?: { caption?: string; dmReply?: string };
-}): Promise<TradePostDraft | null> {
-  const messages = buildTradeWriterMessages({
-    tradeLabel: params.trade.label,
-    voice: params.trade.voice,
-    job: params.job,
-    ownerContext: params.ownerContext,
-    dmExample: params.trade.dmReply,
-    hasPhotos: params.images.length > 0,
-    examples: formatTradeExamples(params.trade.id),
-    feedback: params.feedback,
-    previous: params.previous,
-  });
-  const imageParts = params.images
+  model: string;
+  system: string;
+  user: string;
+  images?: TradeWriterImage[];
+  temperature: number;
+  maxTokens: number;
+  usage: TokenUse;
+}): Promise<Record<string, unknown> | null> {
+  const imageParts = (params.images || [])
     .filter((image) => typeof image.dataUrl === 'string' && image.dataUrl)
     .map((image) => ({
       type: 'image_url',
@@ -60,8 +62,8 @@ async function callTradeWriterModel(params: {
     }));
   const userContent =
     imageParts.length > 0
-      ? [{ type: 'text', text: messages.user }, ...imageParts]
-      : messages.user;
+      ? [{ type: 'text', text: params.user }, ...imageParts]
+      : params.user;
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -69,13 +71,13 @@ async function callTradeWriterModel(params: {
       Authorization: 'Bearer ' + params.apiKey,
     },
     body: JSON.stringify({
-      model: openAiModel(),
+      model: params.model,
       messages: [
-        { role: 'system', content: messages.system },
+        { role: 'system', content: params.system },
         { role: 'user', content: userContent },
       ],
-      temperature: 0.6,
-      max_completion_tokens: 2200,
+      temperature: params.temperature,
+      max_completion_tokens: params.maxTokens,
       response_format: { type: 'json_object' },
     }),
   });
@@ -84,40 +86,143 @@ async function callTradeWriterModel(params: {
     return null;
   }
   const data = await response.json();
+  addUse(params.usage, data);
   const text = data.choices?.[0]?.message?.content;
   if (!text) return null;
   try {
-    const parsedDraft = JSON.parse(text) as {
-      caption?: unknown;
-      dm_reply?: unknown;
-      follow_up?: unknown;
-      google_business?: unknown;
-      nextdoor?: unknown;
-      tiktok?: unknown;
-      visible?: unknown;
-      on_screen_text?: unknown;
-    };
-    return {
-      caption: typeof parsedDraft.caption === 'string' ? parsedDraft.caption : '',
-      dmReply: typeof parsedDraft.dm_reply === 'string' ? parsedDraft.dm_reply : '',
-      followUp: typeof parsedDraft.follow_up === 'string' ? parsedDraft.follow_up : '',
-      googleBusiness:
-        typeof parsedDraft.google_business === 'string' ? parsedDraft.google_business : '',
-      nextdoor: typeof parsedDraft.nextdoor === 'string' ? parsedDraft.nextdoor : '',
-      tiktok: typeof parsedDraft.tiktok === 'string' ? parsedDraft.tiktok : '',
-      visible: typeof parsedDraft.visible === 'string' ? parsedDraft.visible : '',
-      onScreen:
-        typeof parsedDraft.on_screen_text === 'string' ? parsedDraft.on_screen_text : '',
-    };
+    return JSON.parse(text) as Record<string, unknown>;
   } catch (error) {
     console.error('Trade writer JSON error:', error);
     return null;
   }
 }
 
+function draftFromJson(parsed: Record<string, unknown> | null): TradePostDraft | null {
+  if (!parsed) return null;
+  return {
+    caption: typeof parsed.caption === 'string' ? parsed.caption : '',
+    dmReply: typeof parsed.dm_reply === 'string' ? parsed.dm_reply : '',
+    followUp: typeof parsed.follow_up === 'string' ? parsed.follow_up : '',
+    googleBusiness: typeof parsed.google_business === 'string' ? parsed.google_business : '',
+    nextdoor: typeof parsed.nextdoor === 'string' ? parsed.nextdoor : '',
+    tiktok: typeof parsed.tiktok === 'string' ? parsed.tiktok : '',
+    visible: typeof parsed.visible === 'string' ? parsed.visible : '',
+    onScreen: typeof parsed.on_screen_text === 'string' ? parsed.on_screen_text : '',
+  };
+}
+
+function visionBriefFrom(parsed: Record<string, unknown> | null): string {
+  if (!parsed) return '';
+  const status = typeof parsed.status === 'string' ? parsed.status : 'unclear';
+  const visible = typeof parsed.visible === 'string' ? parsed.visible : '';
+  const completed = typeof parsed.completed_work === 'string' ? parsed.completed_work : '';
+  const avoid = typeof parsed.do_not_claim === 'string' ? parsed.do_not_claim : '';
+  const matches = parsed.matches_note === false ? 'no' : 'yes';
+  return [
+    'status: ' + status,
+    'matches_note: ' + matches,
+    'visible: ' + visible,
+    'completed_work: ' + completed,
+    'do_not_claim: ' + avoid,
+  ].join('\n');
+}
+
+async function callTradeWriterModel(params: {
+  apiKey: string;
+  model: string;
+  trade: ResolvedTrade;
+  job: string;
+  ownerContext: string;
+  images: TradeWriterImage[];
+  feedback: string[];
+  previous?: { caption?: string; dmReply?: string };
+  usage: TokenUse;
+  visionBrief?: string;
+  visionReady?: boolean;
+}): Promise<TradePostDraft | null> {
+  let visionBrief = params.visionBrief || '';
+  if (!params.visionReady && !visionBrief && params.images.length > 0) {
+    const vision = buildVisionMessages(params.job);
+    const seen = await chatJson({
+      apiKey: params.apiKey,
+      model: params.model,
+      system: vision.system,
+      user: vision.user,
+      images: params.images,
+      temperature: 0.2,
+      maxTokens: 500,
+      usage: params.usage,
+    });
+    visionBrief = visionBriefFrom(seen);
+  }
+  const messages = buildTradeWriterMessages({
+    tradeLabel: params.trade.label,
+    voice: params.trade.voice,
+    job: params.job,
+    ownerContext: params.ownerContext,
+    dmExample: params.trade.dmReply,
+    hasPhotos: params.images.length > 0,
+    examples: formatTradeExamples(params.trade.id),
+    visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    feedback: params.feedback,
+    previous: params.previous,
+  });
+  const written = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: messages.system,
+    user: messages.user,
+    images: params.images,
+    temperature: 0.7,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  const first = draftFromJson(written);
+  if (!first?.caption) return first;
+  const critique = buildCritiqueMessages({
+    tradeLabel: params.trade.label,
+    job: params.job,
+    visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    draft: JSON.stringify({
+      caption: first.caption,
+      dm_reply: first.dmReply,
+      follow_up: first.followUp,
+      google_business: first.googleBusiness,
+      nextdoor: first.nextdoor,
+      tiktok: first.tiktok,
+      on_screen_text: first.onScreen,
+    }),
+  });
+  const revised = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: critique.system,
+    user: critique.user,
+    temperature: 0.4,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  const next = draftFromJson(revised);
+  if (!next?.caption) return { ...first, visible: visionBrief };
+  return { ...next, visible: next.visible || visionBrief };
+}
+
 function openAiModel() {
   const configured = process.env.OPENAI_MODEL?.trim();
   return configured || 'gpt-4.1-mini';
+}
+
+function writerModelFor(req: Request) {
+  const override = req.headers.get('x-elua-writer-model')?.trim() || '';
+  if (
+    process.env.VERCEL_ENV === 'preview' &&
+    /^(gpt-4\.1-mini|gpt-4\.1|gpt-4o|gpt-4o-mini)$/.test(override)
+  ) {
+    return override;
+  }
+  return openAiModel();
 }
 
 function tradeTemplateResponse(
@@ -5370,12 +5475,30 @@ Final silent check:
       };
     }
 
+    const writerUsage = emptyUse();
+    let writerModel = openAiModel();
     if (mode === 'make_my_post') {
       let tradePost: TradePost | null = null;
       if (tradeSelection) {
         const oldPlan = parsed.production_plan || {};
+        writerModel = writerModelFor(req);
+        let visionBrief = '';
+        if (normalizedUploadedImages.length > 0) {
+          const vision = buildVisionMessages(content);
+          const seen = await chatJson({
+            apiKey,
+            model: writerModel,
+            system: vision.system,
+            user: vision.user,
+            images: normalizedUploadedImages,
+            temperature: 0.2,
+            maxTokens: 500,
+            usage: writerUsage,
+          });
+          visionBrief = visionBriefFrom(seen);
+        }
         tradePost = await writeTradePost({
-          maxAttempts: 3,
+          maxAttempts: 2,
           tradeId: tradeSelection.id,
           tradeOther: tradeSelection.id === 'other' ? tradeSelection.label : '',
           businessType: tradeSelection.label,
@@ -5383,12 +5506,16 @@ Final silent check:
           writer: ({ feedback, previous }) =>
             callTradeWriterModel({
               apiKey,
+              model: writerModel,
               trade: tradeSelection,
               job: content,
               ownerContext: businessProfilePrompt,
               images: normalizedUploadedImages,
               feedback,
               previous,
+              usage: writerUsage,
+              visionBrief,
+              visionReady: true,
             }),
           fallbackDraft: {
             caption: typeof oldPlan.caption === 'string' ? oldPlan.caption : '',
@@ -5444,6 +5571,14 @@ Final silent check:
     }
 
     markGuestUsed();
+    if (writerUsage.calls > 0) {
+      (parsed as { writer_usage?: unknown }).writer_usage = {
+        model: writerModel,
+        prompt_tokens: writerUsage.prompt,
+        completion_tokens: writerUsage.completion,
+        calls: writerUsage.calls,
+      };
+    }
     return NextResponse.json(parsed);
   } catch (error) {
     console.error('Generate route error:', error);

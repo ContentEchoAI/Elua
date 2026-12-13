@@ -1,6 +1,5 @@
-// Gold-standard posts for the selected trade. The model should match the
-// shape (hook, visible work, why a customer cares, then a plain CTA) and
-// never copy the facts onto a different photo.
+// Gold posts in the owner's voice. The model should sound like the person
+// who did the job, and never copy these facts onto a different photo.
 
 export type TradeExample = {
   caption: string;
@@ -14,331 +13,331 @@ const EXAMPLES: Record<string, TradeExample[]> = {
   landscaping: [
     {
       caption:
-        'The front walk had disappeared under the beds. Dark mulch is in, the hedges are cut level, and the lawn is striped. That is the difference between a house that looks let go and one you are fine pulling up to.',
+        "That front lawn finally looks like someone lives here. 🌿 We cut it even, worked around the big tree, and you can see the house again. Want the same for your yard? DM us 'QUOTE' and tell us if it's the front, the back, or both.",
       dm: 'Thanks for the message. Is this the front, the back, or both, and is the lawn part of it?',
-      gbp: 'The front beds had grown over the walk. Dark mulch, level hedges, and a striped lawn. Learn more if your front yard is getting away from you.',
+      gbp: "We cut the front lawn even and worked around the big tree. You can see the house again. Learn more if your yard is ready for a reset.",
       nextdoor:
-        'The front beds on this house had swallowed the walk. Mulch is in, hedges are level, and the lawn is striped. Send a message if your front yard is heading the same way.',
+        "On this one we cut the front lawn even around the big tree. Message us if yours needs the same.",
       tiktok:
-        'The walk had disappeared.\n\nOn-screen text: The walk was gone\n\n#Landscaping #LocalLandscaper #Mulch',
+        "The lawn finally looks like someone lives here.\n\nOn-screen text: Even cut, big tree\n\n#Landscaping #LocalLandscaper #YardWork",
     },
     {
       caption:
-        'You could not see the bed edges from the curb. They are cut back now, with fresh mulch and a clean mow line. It reads as a finished yard instead of a weekend that never happened.',
+        "Mulch is in and the hedges are level. We spent the morning on the front beds so the walk shows again. DM us 'QUOTE' with a photo of the yard.",
       dm: 'Thanks for reaching out. About how big is the yard, and is it the front, the back, or both?',
-      gbp: 'Bed edges were gone from the curb. They are cut back, mulched, and the mow line is clean. Learn more if you want the front to look finished.',
+      gbp: 'Dark mulch is in and the hedges are level. The front walk shows again. Learn more if the beds have gotten away from you.',
       nextdoor:
-        'This front yard had lost its bed edges. They are cut and mulched now. Message me if yours is in the same spot.',
+        'We mulched the front beds and cut the hedges level on this house. Message us if your walk is disappearing.',
       tiktok:
-        'You could not see the bed edges.\n\nOn-screen text: The edges were gone\n\n#Landscaping #LocalLandscaper #YardWork',
+        'Mulch is in. Hedges are level.\n\nOn-screen text: The walk shows again\n\n#Landscaping #LocalLandscaper #Mulch',
     },
   ],
   'house-cleaning': [
     {
       caption:
-        'The kitchen counters were buried. They are clear, the sink is scrubbed, and the floor is mopped. You can actually cook in there tonight.',
+        "We're still in the kitchen, and the counters are already clear. Sink's scrubbed, floor's next. Need the house usable again? DM us 'QUOTE' and tell us which rooms.",
       dm: 'Thanks for the message. Which rooms need the most work, and is this a one-time clean?',
-      gbp: 'Kitchen counters were buried. They are clear, the sink is scrubbed, and the floor is mopped. Book if you want the kitchen usable again.',
+      gbp: "We're mid-clean in this kitchen. Counters are clear and the sink is scrubbed. Book if you want the house usable again.",
       nextdoor:
-        'This kitchen had stuff on every counter. Counters are clear, sink is scrubbed, floor is mopped. Send a message if you want a room reset like that.',
+        "We're in this kitchen today. Counters are clear, sink is scrubbed. Message us if you want a room reset.",
       tiktok:
-        'The counters were buried.\n\nOn-screen text: Counters were buried\n\n#HouseCleaning #LocalCleaning #KitchenReset',
+        "Still in the kitchen. Counters are clear.\n\nOn-screen text: Counters are clear\n\n#HouseCleaning #LocalCleaning #KitchenReset",
     },
     {
       caption:
-        'Before, the sink and the stove were the same job. Now the counters are wiped, the sink is empty, and the floor is done. It is a kitchen again, not a landing pad.',
+        "Yellow sponge, white shutters, and we're not leaving the trim half done. DM us 'QUOTE' if you want the windows on your list.",
       dm: 'Thanks for reaching out. How many bedrooms and baths, and which room is the worst?',
-      gbp: 'The sink and the stove were both piled up. Counters are wiped and the floor is done. Learn more if the kitchen has gotten away from you.',
+      gbp: "We're wiping the shutters and the window trim. Learn more if the windows are the part you've been avoiding.",
       nextdoor:
-        'This kitchen had no clear counter. It is wiped down and the floor is mopped. Message me if you want the same reset.',
+        "Wiping shutters and window trim at this house today. Message us if you want that on the list.",
       tiktok:
-        'No clear counter left.\n\nOn-screen text: No counter left\n\n#HouseCleaning #HomeCleaning #KitchenClean',
+        "Not leaving the trim half done.\n\nOn-screen text: Shutters and trim\n\n#HouseCleaning #HomeCleaning #WindowTrim",
     },
   ],
   'auto-detailing': [
     {
       caption:
-        'The black paint looked chalky in the driveway. Interior is reset and the paint has a gloss again. It looks like the car you meant to be driving.',
+        "Gloss is back on this black paint. Exterior only, shot from the rear, and it looks like a different car. DM us 'QUOTE' with the vehicle and whether you want inside, outside, or both.",
       dm: 'Thanks for the message. What vehicle is it, and do you want the interior, the exterior, or both?',
-      gbp: 'Black paint had gone chalky. Interior reset and the gloss is back. Learn more if your car needs the same.',
+      gbp: 'Gloss is back on this black paint. Exterior only. Learn more and tell us the vehicle.',
       nextdoor:
-        'This black sedan was chalky in the driveway. Interior is reset and the paint has a gloss. Send a message with the vehicle if you want the same.',
+        "We brought the gloss back on this black paint. Exterior only. Message us the vehicle if you want the same.",
       tiktok:
-        'The paint had gone chalky.\n\nOn-screen text: Paint had gone chalky\n\n#AutoDetailing #CarDetailing #LocalDetailer',
+        "Gloss is back on the black paint.\n\nOn-screen text: Gloss is back\n\n#AutoDetailing #CarDetailing #LocalDetailer",
     },
     {
       caption:
-        'The seats had a weekend in them. They are vacuumed, the console is wiped, and the paint is washed. It is a nicer drive home.',
+        "On site with this one and the garage light is not doing us any favors. We'll still get the exterior right. DM us 'QUOTE' and tell us the vehicle.",
       dm: 'Thanks for reaching out. Is this a car or a truck, and is the inside the main issue?',
-      gbp: 'Seats had a weekend in them. Vacuumed, console wiped, paint washed. Learn more if the inside is the problem.',
+      gbp: "We're on site for an exterior detail. Learn more and send the vehicle.",
       nextdoor:
-        'This car had a weekend sitting in the seats. They are cleaned and the outside is washed. Message me the vehicle if you want it done.',
+        "On site for an exterior detail today. Message us the vehicle if you want a look.",
       tiktok:
-        'The seats had a weekend in them.\n\nOn-screen text: Weekend still in the seats\n\n#AutoDetailing #CarDetailing #InteriorDetail',
+        "On site. Exterior is the job.\n\nOn-screen text: Exterior only\n\n#AutoDetailing #CarDetailing #MobileDetail",
     },
   ],
   roofing: [
     {
       caption:
-        'The ridge on this ranch was the tired part. New ridge cap, straight courses, architectural shingles. From the driveway it finally looks like one roof.',
+        "These gray shingles are telling on themselves. Cracked tabs, curled edges, and we're looking at it before anyone guesses. DM us 'INSPECT' and tell us what's going on with your roof.",
       dm: 'Thanks for the message. Is this a repair, a replacement, or a leak you want looked at?',
-      gbp: 'The ridge on this ranch was worn out. New ridge cap and straight courses of architectural shingles. Learn more if your roof is the thing you keep looking at.',
+      gbp: 'Gray shingles, cracked tabs, curled edges. We looked before calling it done. Learn more if your roof looks like this.',
       nextdoor:
-        'This ranch had a tired ridge. New cap and straight shingle courses. Send a message if you want someone to look at yours.',
+        "Gray shingles on this one, with cracked and curled tabs. Message us if you want someone to look.",
       tiktok:
-        'The ridge was the tired part.\n\nOn-screen text: The ridge was tired\n\n#Roofing #LocalRoofer #Shingles',
+        "The tabs are cracked and curled.\n\nOn-screen text: Cracked and curled tabs\n\n#Roofing #LocalRoofer #Shingles",
     },
     {
       caption:
-        'You could see the uneven courses from the street. They are straight now, with a new ridge. It is the part of the house people notice before the front door.',
+        "On site today. The photo from the ground doesn't show the roof well, so we're not calling this one finished. DM us 'INSPECT' if you want a real look.",
       dm: 'Thanks for reaching out. What is going on, a leak, missing pieces, or a full replacement?',
-      gbp: 'Uneven courses were visible from the street. They are straight, with a new ridge. Learn more if the roof is what you see first.',
+      gbp: "We're on site. This shot from the ground doesn't show the roof, so we're not calling it finished. Learn more if you want it looked at.",
       nextdoor:
-        'The courses on this roof were uneven from the street. They are straight now. Message me if you want yours looked at.',
+        "On site today. The ground photo doesn't show the roof, so we're not guessing. Message us if you want an inspection.",
       tiktok:
-        'You could see it from the street.\n\nOn-screen text: Uneven from the street\n\n#Roofing #Roofer #LocalRoofer',
+        "On site. Not calling it finished.\n\nOn-screen text: Not calling it finished\n\n#Roofing #Roofer #LocalRoofer",
     },
   ],
   plumbing: [
     {
       caption:
-        'The old kitchen faucet had a drip you could hear. Pull-down is in, shutoffs are new, and the cabinet is dry. You can stand at the sink without thinking about it.',
+        "Chrome tub filler, cross handles, hose on the side, white tub. That's the fixture we're here for. DM us 'CALL' if yours is leaking or you want it swapped.",
       dm: 'Thanks for the message. Is this a leak, a faucet, or a clog?',
-      gbp: 'The kitchen faucet dripped. New pull-down, new shutoffs, dry cabinet. Call if the sink is the thing you keep ignoring.',
+      gbp: "Chrome tub filler with cross handles and a hose, on a white tub. Call if the fixture is the thing you've been ignoring.",
       nextdoor:
-        'This kitchen faucet dripped enough to hear. New pull-down is in and the cabinet is dry. Send a message if yours is doing the same.',
+        "We're at this tub today. Chrome filler, cross handles, hose on the side. Message us if yours needs a look.",
       tiktok:
-        'You could hear the drip.\n\nOn-screen text: You could hear the drip\n\n#Plumbing #LocalPlumber #Faucet',
+        "Chrome filler, cross handles, white tub.\n\nOn-screen text: Chrome tub filler\n\n#Plumbing #LocalPlumber #Faucet",
     },
     {
       caption:
-        'The shutoff under the sink was stuck and the supply line was stained. Both are new, and the cabinet floor is dry. That is the part you do not want to find on a Saturday.',
+        "On site in the bathroom and this photo doesn't tell us which fixture you mean. We'll sort that in the DM. DM us 'CALL' and say leak, faucet, or clog.",
       dm: 'Thanks for reaching out. Is water going somewhere it should not, or is this a fixture you want swapped?',
-      gbp: 'Stuck shutoff and a stained supply line under the sink. Both are new and the cabinet is dry. Call if you have been avoiding that cabinet.',
+      gbp: "We're on site in the bathroom. Call and tell us if it's a leak, a faucet, or a clog.",
       nextdoor:
-        'Under this sink the shutoff was stuck. It is new and the cabinet is dry. Message me if you have been putting off looking under yours.',
+        "On site in a bathroom today. Message us and say whether it's a leak, a faucet, or a clog.",
       tiktok:
-        'The shutoff was stuck.\n\nOn-screen text: Shutoff was stuck\n\n#Plumbing #Plumber #LocalPlumber',
+        "On site. Tell us which fixture.\n\nOn-screen text: On site today\n\n#Plumbing #Plumber #LocalPlumber",
     },
   ],
   electrical: [
     {
       caption:
-        'The old panel cover was rusty and the breakers were a guess. New panel is in, the cover is on, and the labels are written. You can find the right breaker without a flashlight.',
+        "Cover's off. You can see the breakers, the wires, and the control dial, and we're leaving it that way until it's right. DM us 'CALL' and tell us what electrical work you need.",
       dm: 'Thanks for reaching out. Is this a panel, a fixture, or something that stopped working?',
-      gbp: 'Rusty panel, unlabeled breakers. New panel, cover on, labels written. Call if you cannot tell which breaker is which.',
+      gbp: "Cover is off. Breakers, wires, and a control dial are visible. Call and tell us what you need.",
       nextdoor:
-        'This panel cover was rusty and nothing was labeled. New panel is in and the labels are written. Send a message if yours looks like the before.',
+        "Cover's off on this panel. Breakers, wires, and a control dial. Message us if you want it looked at.",
       tiktok:
-        'Nothing was labeled.\n\nOn-screen text: Nothing was labeled\n\n#Electrical #LocalElectrician #PanelUpgrade',
+        "Cover's off. Breakers and wires.\n\nOn-screen text: Cover is off\n\n#Electrical #LocalElectrician #Panel",
     },
     {
       caption:
-        'The switch plate was cracked and the box was open. Plate is on and the device sits flush. Small thing, until you walk past it every day.',
+        "On site with the drill out, and this shot doesn't show the electrical work. We'll talk through it instead of guessing. DM us 'CALL' and tell us what's dead.",
       dm: 'Thanks for the message. Is it one device, or a list of things that quit?',
-      gbp: 'Cracked plate, open box. The device sits flush now. Call if you have a switch or an outlet you have been avoiding.',
+      gbp: "We're on site. This photo doesn't show the electrical work, so we're not inventing a finish. Call and tell us what's out.",
       nextdoor:
-        'This switch plate was cracked and the box was open. It is closed up now. Message me if you have one like it.',
+        "On site today. The photo doesn't show the electrical work. Message us and tell us what's out.",
       tiktok:
-        'The box was sitting open.\n\nOn-screen text: The box was open\n\n#Electrical #Electrician #LocalElectrician',
+        "On site. Not guessing the finish.\n\nOn-screen text: On site today\n\n#Electrical #Electrician #LocalElectrician",
     },
   ],
   hvac: [
     {
       caption:
-        'The old condenser was sitting crooked beside the house. New one is on a pad, the line set is covered, and the disconnect is mounted. It looks like it belongs there.',
+        "This window unit has gray dust on the coils and a white case. We're looking at it, not pretending it's new. DM us 'CALL' if the HVAC is out or you want the unit checked.",
       dm: 'Thanks for reaching out. Is the system not cooling, not heating, or is this a new install?',
-      gbp: 'The condenser was crooked beside the house. New unit on a pad, line set covered, disconnect mounted. Call if the outdoor unit is the thing you keep looking at.',
+      gbp: "Window unit. Gray dust on the coils, white case. Call if you want it checked.",
       nextdoor:
-        'This condenser was leaning beside the house. New one is on a pad with the line set covered. Send a message if yours is struggling or looks done.',
+        "We're looking at this window unit. Coils are gray with dust, case is white. Message us if yours needs a look.",
       tiktok:
-        'It was sitting crooked.\n\nOn-screen text: Sitting crooked\n\n#HVAC #LocalHVAC #CoolingInstall',
+        "Dust on the coils. White case.\n\nOn-screen text: Dust on the coils\n\n#HVAC #LocalHVAC #WindowUnit",
     },
     {
       caption:
-        'The line set was bare and the pad had sunk. Both are corrected on this cooling install. The outdoor unit is no longer the messy part of the side yard.',
+        "On site today and the photo doesn't show the unit. We'll go off what you tell us. DM us 'CALL' and say if it's cooling, heating, or a new system.",
       dm: 'Thanks for the message. Is the house not cooling, or are you replacing the outdoor unit?',
-      gbp: 'Bare line set and a sunk pad. Covered line set and a level pad on this cooling install. Call if the outdoor unit needs a look.',
+      gbp: "We're on site. This photo doesn't show the unit. Call and tell us if it's cooling, heating, or a replacement.",
       nextdoor:
-        'The line set on this house was bare and the pad had sunk. It is covered and level now. Message me if your outdoor unit looks rough.',
+        "On site today. The photo doesn't show the unit, so we're not calling anything fixed. Message us what's going on.",
       tiktok:
-        'The pad had sunk.\n\nOn-screen text: The pad had sunk\n\n#HVAC #AirConditioning #LocalHVAC',
+        "On site. Photo doesn't show the unit.\n\nOn-screen text: On site today\n\n#HVAC #AirConditioning #LocalHVAC",
     },
   ],
   painting: [
     {
       caption:
-        'The living room walls had scuffs at switch height. Warm white is on, and the cut lines are tight around the trim. The room looks calm instead of tired.',
+        "Halfway there and already loving this blue. 🎨 Fresh coat going on over tired white walls, and the room feels brighter already. Thinking about a color change? DM us 'QUOTE' with the rooms you want done.",
       dm: 'Thanks for the message. Is this one room, a few rooms, or the outside of the house?',
-      gbp: 'Scuffs at switch height in the living room. Warm white is on, with tight cut lines at the trim. Learn more if the walls are what date the room.',
+      gbp: "We're rolling light blue over white. You can see the wet edge. Learn more and tell us which rooms.",
       nextdoor:
-        'This living room had scuffs all along the switches. Warm white, tight lines at the trim. Send a message if a room in your house looks the same.',
+        "Halfway through a light blue coat over white walls. Message us the rooms if you want a color change.",
       tiktok:
-        'Scuffs at switch height.\n\nOn-screen text: Scuffs at the switches\n\n#Painting #LocalPainter #InteriorPainting',
+        "Already loving this blue.\n\nOn-screen text: Fresh coat going on\n\n#Painting #LocalPainter #InteriorPainting",
     },
     {
       caption:
-        'The trim and the wall were the same dingy color. The wall is a clean warm white and the cut line is sharp. It is the fastest way a room starts to look cared for.',
+        "On site today. This photo is lumber and a hard hat, not the paint, so we're not posting a finished room we didn't do. DM us 'QUOTE' and tell us which rooms.",
       dm: 'Thanks for reaching out. Which rooms, and are the ceilings part of it?',
-      gbp: 'Trim and wall had gone the same dingy color. Warm white wall, sharp cut line. Learn more if a room needs a fresh coat.',
+      gbp: "We're on site. This photo doesn't show the paint, so we're not calling a room finished. Learn more and tell us the rooms.",
       nextdoor:
-        'The wall and the trim in this room had gone the same color. Wall is warm white and the line at the trim is sharp. Message me if you want a room done.',
+        "On site today. The photo doesn't show the paint. Message us which rooms you want done.",
       tiktok:
-        'Wall and trim were the same color.\n\nOn-screen text: Same dingy color\n\n#Painting #HousePainting #LocalPainter',
+        "On site. Not a finished room.\n\nOn-screen text: On site today\n\n#Painting #HousePainting #LocalPainter",
     },
   ],
   'pressure-washing': [
     {
       caption:
-        'The driveway had a dark water line you could see from the street. It is gone, and the concrete reads even. That line is what makes a house look older than it is.',
+        "Clean circle in the middle of the dirty lines. Surface cleaner is on the driveway and we're not done until the rest matches. DM us 'QUOTE' and tell us if it's a driveway, a walk, or siding.",
       dm: 'Thanks for the message. Is this a driveway, a walk, siding, or something else?',
-      gbp: 'A dark water line showed from the street. The concrete driveway is even now. Learn more if the driveway is the first thing people see.',
+      gbp: "Surface cleaner on a concrete driveway. Clean circle in the middle of the dirty water lines. Learn more and tell us the surface.",
       nextdoor:
-        'This driveway had a dark line you could see from the street. It is washed off. Send a message if yours has the same line.',
+        "We're on this concrete driveway with a surface cleaner. Clean circle showing already. Message us what you want washed.",
       tiktok:
-        'You could see the line from the street.\n\nOn-screen text: The line showed from the street\n\n#PressureWashing #LocalPressureWashing #DrivewayWash',
+        "Clean circle, dirty lines still around it.\n\nOn-screen text: Clean circle showing\n\n#PressureWashing #LocalPressureWashing #DrivewayWash",
     },
     {
       caption:
-        'The front walk was darker than the steps. Both are washed and the concrete matches. Small thing, until you look at the front of the house.',
+        "On site, and this photo is grass, not the surface we came to wash. We'll still take the job. DM us 'QUOTE' with what you want cleaned.",
       dm: 'Thanks for reaching out. How much concrete, and is siding part of it?',
-      gbp: 'The walk was darker than the steps. Both are washed and they match. Learn more if the front concrete looks stained.',
+      gbp: "We're on site. This photo doesn't show the surface. Learn more and tell us what you want washed.",
       nextdoor:
-        'The walk and the steps did not match. They are both washed now. Message me if your front walk looks tired.',
+        "On site today. The photo doesn't show the surface. Message us if you want a driveway, a walk, or siding washed.",
       tiktok:
-        'The walk was darker than the steps.\n\nOn-screen text: Walk darker than the steps\n\n#PressureWashing #PowerWashing #LocalPressureWashing',
+        "On site. Tell us the surface.\n\nOn-screen text: On site today\n\n#PressureWashing #PowerWashing #LocalPressureWashing",
     },
   ],
   'nails-and-salons': [
     {
       caption:
-        'Short almond, soft pink, thin chrome tip. One accent nail carries a few gold flecks. It is the kind of set you can wear to work and still notice when you reach for your keys.',
+        "Short square, and I can't stop looking at the mix. Gloss black on most, tortoise shell on two. Book your next set.",
       dm: 'Thanks for the message. Do you want this length again, or shorter next time?',
-      gbp: 'Short almond nails in soft pink with a thin chrome tip and one gold-fleck accent. Book if you want a set you can actually wear.',
+      gbp: 'Short square nails. Gloss black on some, tortoise shell on two. Book if you want a set like this.',
       nextdoor:
-        'Short almond set, soft pink, thin chrome tip, one accent nail with gold flecks. Send a message if you want something you can wear every day.',
+        "Short square set today. Gloss black, and tortoise on two. Message us if you want the next set.",
       tiktok:
-        'Short almond, soft pink, chrome tip.\n\nOn-screen text: Short almond, chrome tip\n\n#NailSalon #NailTech #LocalNails',
+        "Short square. Black and tortoise.\n\nOn-screen text: Short square set\n\n#NailSalon #NailTech #LocalNails",
     },
     {
       caption:
-        'The last set had grown out at the cuticle. This one is a clean short square in a milky pink. It looks done, not halfway through the month.',
+        "On site in the salon and this photo is empty chairs, not the set. Tell us the shape you want and we'll book it. Book your next set.",
       dm: 'Thanks for reaching out. Do you want the same shape, or something shorter?',
-      gbp: 'Grown-out cuticle, now a short square in milky pink. Book if you want the set to look finished again.',
+      gbp: "We're at the salon. This photo doesn't show a set. Book and tell us the shape you want.",
       nextdoor:
-        'This set had grown out at the cuticle. It is a short square in milky pink now. Message me if you want a set that looks finished.',
+        "At the salon today. The photo doesn't show the set. Message us the shape you want.",
       tiktok:
-        'Grown out at the cuticle.\n\nOn-screen text: Grown out at the cuticle\n\n#NailSalon #NailTech #Manicure',
+        "Empty chairs. Tell us the shape.\n\nOn-screen text: Tell us the shape\n\n#NailSalon #NailTech #Manicure",
     },
   ],
   'hair-stylists': [
     {
       caption:
-        'The ends were a different color than the roots she actually lives with. Lived-in balayage, blunt cut, hair falling past the shoulders. It looks like her hair, just finished.',
+        "Long, past the shoulders, brown with lighter ends, loose waves. She can put it down and go. Book your next color or cut.",
       dm: 'Thanks for reaching out. Are you thinking color, a cut, or both?',
-      gbp: 'Ends did not match the roots. Lived-in balayage and a blunt cut, past the shoulders. Book if you want color that looks like it belongs on you.',
+      gbp: 'Long hair past the shoulders, brown with lighter ends, loose waves. Book your next color or cut.',
       nextdoor:
-        'The ends on this one did not match the roots. Balayage and a blunt cut, past the shoulders. Send a message if you want color or a cut.',
+        "Long hair, brown with lighter ends, loose waves. Message us if you want color, a cut, or both.",
       tiktok:
-        'The ends did not match the roots.\n\nOn-screen text: Ends did not match\n\n#HairStylist #LocalStylist #HairColor',
+        "Lighter ends, loose waves.\n\nOn-screen text: Long, lighter ends\n\n#HairStylist #LocalStylist #HairColor",
     },
     {
       caption:
-        'Too much hair around the face, and the length had no shape. The cut is blunt and the color is soft. She can put it down and leave.',
+        "Salon chairs are empty in this one, so I'm not posting a cut I didn't do. Come sit and we'll figure out the shape. Book your next color or cut.",
       dm: 'Thanks for the message. Is the cut the main thing, or do you want color too?',
-      gbp: 'No shape at the length, too much hair at the face. Blunt cut, soft color. Book if you want a haircut you do not have to fight.',
+      gbp: "The chairs are empty in this photo, so this isn't a finished cut. Book and tell us if you want color, a cut, or both.",
       nextdoor:
-        'This cut had no shape and too much hair at the face. It is blunt now, with a soft color. Message me if you want a cut or color.',
+        "No client in the chair in this photo. Message us if you want color or a cut.",
       tiktok:
-        'No shape at the length.\n\nOn-screen text: No shape at the length\n\n#HairStylist #Hairstylist #Haircut',
+        "Empty chair. Not a finished cut.\n\nOn-screen text: Not a finished cut\n\n#HairStylist #Hairstylist #Haircut",
     },
   ],
   'pest-control': [
     {
       caption:
-        'They were seeing them along the back door. I walked the foundation and treated the entry points. That is the outside path. I am not saying the house is clear.',
+        "Walked the outside of the house today. Foundation line and the eaves are in the shot. I'm not saying the house is clear. DM us 'QUOTE' and tell us what you're seeing.",
       dm: 'Thanks for the message. What are you seeing, and is it inside, outside, or both?',
-      gbp: 'Activity along the back door. Foundation walk and entry points treated. Call if you are seeing the same thing and want it checked.',
+      gbp: "We walked the foundation and the eaves. I'm not saying the house is clear. Call and tell us what you're seeing.",
       nextdoor:
-        'This house was seeing pests along the back door. I treated the entry points along the foundation. Send a message and tell me what you are seeing. I am not saying the house is clear.',
+        "Walked the outside of this house. Foundation and eaves. I'm not saying it's clear. Message us what you're seeing.",
       tiktok:
-        'Along the back door.\n\nOn-screen text: Along the back door\n\n#PestControl #LocalPestControl #PestService',
+        "Walked the foundation and the eaves.\n\nOn-screen text: Not saying it's clear\n\n#PestControl #LocalPestControl #PestService",
     },
     {
       caption:
-        'The eaves and the foundation line were the spots to treat. That is where they travel. I am not saying the house is clear.',
+        "On site, and this photo doesn't show what we treated. We'll go off what you found. DM us 'QUOTE' and tell us inside, outside, or both.",
       dm: 'Thanks for reaching out. Inside, outside, or both, and what are you finding?',
-      gbp: 'Treated the eaves and the foundation line, where pests travel. Call and tell me what you are seeing.',
+      gbp: "We're on site. This photo doesn't show the treatment, and I'm not saying anything is gone. Call and tell us what you found.",
       nextdoor:
-        'Treated the eaves and the foundation on this one. That is the path they use. Message me what you are seeing. I am not saying they are gone.',
+        "On site today. The photo doesn't show the treatment. Message us what you're finding. I'm not saying the house is clear.",
       tiktok:
-        'The foundation line was the path.\n\nOn-screen text: Foundation was the path\n\n#PestControl #Exterminator #LocalPestControl',
+        "On site. Not saying it's clear.\n\nOn-screen text: Not saying it's clear\n\n#PestControl #Exterminator #LocalPestControl",
     },
   ],
   handyman: [
     {
       caption:
-        'There was a hole in the drywall right where the door handle hits. Patched and painted to the wall. You stop seeing it every time you walk in.',
+        "Drill's on the dusty subfloor, scraps everywhere. That's the middle of the job, not the after photo. DM us 'CALL' and tell us what's on the list.",
       dm: 'Thanks for the message. Is this one item, or a list?',
-      gbp: 'Drywall hole where the door handle hits. Patched and painted to the wall. Call if you have a punch list sitting there.',
+      gbp: "Drill on a dusty subfloor, scraps around it. We're in the middle of the list. Call and tell us the first item.",
       nextdoor:
-        'The door handle had punched a hole in this wall. It is patched and painted. Send a message if you have one repair or a whole list.',
+        "Mid-job today. Drill on the subfloor, scraps around it. Message us what's on your list.",
       tiktok:
-        'The handle had punched a hole.\n\nOn-screen text: Handle punched a hole\n\n#Handyman #LocalHandyman #HomeRepair',
+        "Mid-job. Drill's still out.\n\nOn-screen text: Drill's still out\n\n#Handyman #LocalHandyman #HomeRepair",
     },
     {
       caption:
-        'The loose hinge had the door dragging. It is tight and the door swings clear. One of those fixes you feel every time you close it.',
+        "On site and this photo doesn't show the repair. Send the list anyway. DM us 'CALL' and start with the first thing.",
       dm: 'Thanks for reaching out. What is the first thing on the list?',
-      gbp: 'Loose hinge, door was dragging. Hinge is tight and the door swings clear. Call if you have a door or a punch-list item.',
+      gbp: "We're on site. This photo doesn't show the repair. Call and tell us the first item.",
       nextdoor:
-        'This door was dragging on a loose hinge. It swings clear now. Message me if you have a small repair that has been waiting.',
+        "On site today. The photo doesn't show the repair. Message us the first thing on the list.",
       tiktok:
-        'The door was dragging.\n\nOn-screen text: The door was dragging\n\n#Handyman #HomeRepair #LocalHandyman',
+        "On site. Send the list.\n\nOn-screen text: Send the list\n\n#Handyman #HomeRepair #LocalHandyman",
     },
   ],
   'pool-service': [
     {
       caption:
-        'The water had gone dull and the basket was packed. Skimmed, basket emptied, water is clear. It looks like a pool you would get in.',
+        "Water's bright and you can see the bottom. Deck, loungers, and the umbrella are all in the frame. DM us 'QUOTE' and tell us if you want a weekly stop or a one-time cleanup.",
       dm: 'Thanks for reaching out. Is this a weekly route or a one-time cleanup?',
-      gbp: 'Dull water and a packed basket. Skimmed, basket emptied, water is clear. Learn more if the pool does not look swimmable.',
+      gbp: "The water is bright and clear. Deck, loungers, and an umbrella are in the frame. Learn more if you want a weekly stop.",
       nextdoor:
-        'This pool had gone dull and the basket was full. It is skimmed and the water is clear. Send a message if yours needs a visit or a weekly stop.',
+        "Stopped at this pool today. Water is bright and clear. Message us if you want a weekly visit or a cleanup.",
       tiktok:
-        'The water had gone dull.\n\nOn-screen text: Water had gone dull\n\n#PoolService #PoolCleaning #LocalPoolService',
+        "Water's bright. You can see the bottom.\n\nOn-screen text: Water is bright\n\n#PoolService #PoolCleaning #LocalPoolService",
     },
     {
       caption:
-        'Leaves were sitting on the steps. They are out, the basket is empty, and the water is clear enough to see the floor. That is the whole point of having the pool.',
+        "On site for a pool stop, and this photo is a kitchen, not the water. We're not posting a clear pool we didn't service. DM us 'QUOTE' and tell us about yours.",
       dm: 'Thanks for the message. Weekly route, or a one-time cleanup after a storm?',
-      gbp: 'Leaves on the steps. They are out, the basket is empty, and you can see the floor. Learn more if the pool needs a cleanup.',
+      gbp: "We're on a pool stop. This photo doesn't show the water, so we're not calling it done. Learn more and tell us about your pool.",
       nextdoor:
-        'Leaves were on the steps of this pool. Basket is empty and you can see the floor. Message me if you want a cleanup or a weekly stop.',
+        "On site for a pool stop. The photo doesn't show the pool. Message us if you want a visit.",
       tiktok:
-        'Leaves on the steps.\n\nOn-screen text: Leaves on the steps\n\n#PoolService #LocalPoolService #PoolCleaning',
+        "On site. Photo isn't the pool.\n\nOn-screen text: On site today\n\n#PoolService #LocalPoolService #PoolCleaning",
     },
   ],
   moving: [
     {
       caption:
-        'The truck is at the curb and the first room is wrapped. Boxes are stacked, furniture is padded. Moving day is less chaotic when the truck is already loaded in order.',
+        "Tape gun's out and this box is getting sealed before it goes anywhere. One room at a time. DM us 'QUOTE' with your moving date.",
       dm: 'Thanks for reaching out. What is the move date, and is this a local move?',
-      gbp: 'Truck at the curb, first room wrapped, boxes stacked. Learn more if you have a move date and want it loaded in order.',
+      gbp: "We're taping a cardboard box shut. Learn more and tell us the moving date.",
       nextdoor:
-        'Truck is at the curb and the furniture is wrapped. Boxes are stacked in the first room. Send a message with your date if you need a local move.',
+        "Taping boxes at this one today. Message us your date if you need a local move.",
       tiktok:
-        'Truck is at the curb.\n\nOn-screen text: Truck at the curb\n\n#Moving #LocalMovers #MovingDay',
+        "Tape gun's out. Box is getting sealed.\n\nOn-screen text: Sealing this box\n\n#Moving #LocalMovers #MovingDay",
     },
     {
       caption:
-        'The couch was the piece everyone dreads. It is wrapped and it is on the truck, not stuck in the stairwell. That is the part of moving day that usually goes wrong.',
+        "On site for a move and the photo is a kitchen, not the truck. We'll still pack it right. DM us 'QUOTE' and tell us the date.",
       dm: 'Thanks for the message. What is the date, and are there stairs?',
-      gbp: 'The couch is wrapped and on the truck, not stuck in the stairwell. Learn more if you have a move date.',
+      gbp: "We're on a move today. This photo doesn't show the load, so we're not calling it packed. Learn more and send the date.",
       nextdoor:
-        'The couch on this move is wrapped and on the truck. Send a message with your date if you need movers.',
+        "On site for a move. The photo doesn't show the boxes. Message us your date.",
       tiktok:
-        'The couch was the hard piece.\n\nOn-screen text: The couch was the hard one\n\n#Moving #Movers #LocalMovers',
+        "On site for the move.\n\nOn-screen text: On site today\n\n#Moving #Movers #LocalMovers",
     },
   ],
 };
@@ -353,7 +352,7 @@ export function formatTradeExamples(tradeId: string): string {
   return examples
     .map((example, index) => {
       return [
-        'Example ' + (index + 1) + ' for this trade only. Do not copy its facts. Copy the shape: a first line about the problem or the result you can see, then the concrete work, then one plain sentence about why a customer cares, with no price and no guarantee.',
+        'Example ' + (index + 1) + ' for this trade only. Do not copy its facts. Match the voice: the owner, first person, short and specific. Vary the shape. Do not repeat problem, then description, then benefit.',
         'Caption: ' + example.caption,
         'DM: ' + example.dm,
         'Google: ' + example.gbp,

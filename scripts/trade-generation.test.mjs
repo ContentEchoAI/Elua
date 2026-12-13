@@ -587,7 +587,8 @@ test('a weak photo does not invent the job or a pride line', () => {
   const job = 'Quick photo from the truck. Hard to tell what is in the frame.';
   const post = generateTradePost({ tradeId: 'roofing', job });
   assert.ok(post);
-  assert.match(post.caption, /does not show the work/i);
+  assert.match(post.caption, /On site today/i);
+  assert.match(post.caption, /hard to tell/i);
   assert.doesNotMatch(post.caption, /proud|shingle|elevate|transform your/i);
   assert.match(post.dmReply, /\?/);
   assert.match(post.channelPosts.tiktok, /On-screen text:/);

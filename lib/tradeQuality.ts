@@ -357,7 +357,11 @@ export function bannedPhraseHits(text: string): string[] {
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 
 export function polishOwnerText(text: string): string {
-  let out = dedupeRepeatedText(text).replace(EMOJI, '').replace(/[ \t]{2,}/g, ' ');
+  let emojiCount = 0;
+  let out = dedupeRepeatedText(text).replace(EMOJI, (mark) => {
+    emojiCount += 1;
+    return emojiCount <= 2 ? mark : '';
+  }).replace(/[ \t]{2,}/g, ' ');
   out = out.replace(/\s*[—–]\s*/g, ', ');
   const kept: string[] = [];
   for (const paragraph of out.split(/\n+/)) {
@@ -407,22 +411,20 @@ export type TradeWriterInput = {
   dmExample: string;
   hasPhotos: boolean;
   examples?: string;
+  visionBrief?: string;
+  ctaKeyword?: string;
   feedback?: string[];
   previous?: { caption?: string; dmReply?: string };
 };
 
 export function buildTradeWriterMessages(input: TradeWriterInput): { system: string; user: string } {
   const system = [
-    'You write the social post a local service owner will publish under their own name.',
-    'Write like a sharp local marketer who used to swing a hammer: plain words, short sentences, no emoji, no em dashes, no slogan.',
-    'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a measurement you cannot see.',
-    'A caption that only repeats the owner note is a failure. The first line has to stop a scroll: the customer problem or the result that is visible. Then say the concrete work. Then one plain sentence about why a customer cares (how the place looks from the curb, comfort, time, not wanting to deal with it), without a number, a promise, or a city.',
-    'Do not say you replaced, installed, polished, cleaned, repaired, or serviced something unless the owner note uses that verb. If the photo still shows the problem, describe the problem. Cracked shingles are not a replacement. Dusty coils are not a cleaning. A glossy car on the road is not a polish you just did.',
-    'If the note already describes a finished result, the hook is that result. Do not invent a before. Do not call the lawn overgrown, the paint dull, or the surface uneven unless the note says so. Do not write "in this shot" or "in this photo".',
-    'The first sentence must name something you can point at in this photo. Do not open with a general sentence that uses the word can, such as "a lawn that is left too long can" or "when you want".',
-    'If the note says the photo is hard to tell or does not show the work, the caption is one sentence: the photo does not show the work. Do not add a second sentence about a job you cannot see.',
-    'Banned phrases, even reworded: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, unlock, one-stop, state of the art, passionate about, don\'t miss out, drag down.',
-    'If the photo is dark, blurry, or does not show the work, say that in the first line and do not invent the job.',
+    'You are the owner posting your own job. First person, we or I. Active voice. Short punchy sentences. A little personality and local warmth.',
+    'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a location.',
+    'Vary the shape. Do not write problem sentence, then description sentence, then benefit sentence every time. Sometimes you are mid-job. Sometimes you brag about one detail. Sometimes you ask a question and then tell them to DM.',
+    'No tips, no maintenance advice. No promises. Do not use: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, drag down, without extra hassle.',
+    'At most two emoji. Zero is fine. Do not describe the picture from the outside ("in this photo").',
+    'Claim the work is finished only when the vision status is done or the note says it is done. If the status is in progress, say you are in the middle of it. If the photo is unclear or does not match the note, write an honest post from the note, like "On site today," and do not invent a finished result.',
     'Return valid JSON only.',
   ].join(' ');
 
@@ -436,21 +438,21 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     lines.push('Owner details (background only, do not copy claims from it that the job does not support):');
     lines.push(input.ownerContext.trim());
   }
-  if (input.hasPhotos) {
-    lines.push('Photos of the finished work are attached.');
-    lines.push('Look at the photo before you write. In "visible", name only what you can point at: material, color, what is finished, what is still messy, and the setting. 2 to 4 short sentences. If the work is unclear, write "The photo does not show the work clearly." Do not put marketing in visible.');
+  if (input.visionBrief && input.visionBrief.trim()) {
+    lines.push('Vision notes. Trust these over a guess:');
+    lines.push(input.visionBrief.trim());
+  } else if (input.hasPhotos) {
+    lines.push('Photos are attached. In "visible", list only what you can point at, and say if the work looks done, in progress, or unclear.');
   } else {
     lines.push('No photo is attached. Leave "visible" as an empty string. Do not invent what a photo would show.');
   }
   lines.push('');
   lines.push('CAPTION rules:');
-  lines.push('- 3 short sentences, about 180 to 450 characters. Not a question. Not a restatement of the note.');
-  lines.push('- Sentence 1 is the hook: the problem or the visible result, in words a customer would feel. Do not open by listing the tasks.');
-  lines.push('- Sentence 2 is the concrete work, using the note and what is visible in the photo: materials, colors, what changed. No tips, no maintenance advice, no "your X deserves", no "imagine".');
-  lines.push('- Sentence 3 is why it matters, said generically: curb appeal, comfort, time, or not having to think about it. Do not turn that into a measured claim.');
-  lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add brands, prices, years, cities, certifications, reviews, guarantees, or customer quotes that were not given.');
-  lines.push('- Do not use these words unless they are in the job or plainly visible: best, perfect, flawless, stunning, beautiful, professional, expert, premium, quality, fresh, durable, lasts, years, season, free, guarantee.');
-  lines.push('- No call to action in the caption, no "DM", no "book", no hashtags, no emojis, no prices, no reviews, no placeholders, no banned phrases. The app adds the call to action.');
+  lines.push('- First person. Active. 2 to 4 short sentences. Vary the shape. Do not use the same problem, description, benefit pattern every time.');
+  lines.push('- Put a natural call to action in the caption using the keyword ' + (input.ctaKeyword || 'QUOTE') + '. A question there is fine.');
+  lines.push('- No tips, no maintenance advice. No hashtags inside the caption. At most two emoji.');
+  lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add prices, years, cities, certifications, reviews, or guarantees.');
+  lines.push('- No promises.');
   lines.push('');
   lines.push('DM REPLY rules:');
   lines.push('- This is the owner\'s first reply to a customer who messaged about this post. 1 or 2 short sentences, friendly, useful.');
@@ -460,9 +462,9 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('FOLLOW_UP rules: one short next message after the customer answers, asking for the one detail you still need. Same no-promises rules.');
   lines.push('');
   lines.push('Also write three paste-ready versions. Same facts as the caption' + (input.hasPhotos ? ' and the photos' : '') + '. No new prices, reviews, guarantees, years, or cities. Do not invent a city.');
-  lines.push('- google_business: a Google Business Profile update a customer would read on Maps. Plain text, no hashtags, no emoji. Under 80 words. Lead with the same hook, not the trade name alone. End with one call to action that matches a Google button: Call, Book, or Learn more. Do not say DM.');
-  lines.push('- nextdoor: write like a neighbor posting work they just finished on the block. No hashtags, no slogan, no "Hey neighbors" if a plainer opening is better. Invite a message.');
-  lines.push('- tiktok: the scroll-stopping line only, then a line that starts with "On-screen text: " and is 6 words or fewer, then 3 to 5 hashtags for this job. No hashtag for a material the job does not mention.');
+  lines.push('- google_business: same voice, first person, no hashtags. Under 80 words. End with Call, Book, or Learn more. Do not say DM. Do not invent a city.');
+  lines.push('- nextdoor: talk like you live on the block. No hashtags. Invite a message. Do not invent a city.');
+  lines.push('- tiktok: one short spoken line, then a line that starts with "On-screen text: " and is 6 words or fewer, then 3 to 5 hashtags. No hashtag for a material the job does not mention.');
   lines.push('- Write every field in the same language as the job. A Spanish job stays in Spanish. An English job stays in English. Do not translate.');
   lines.push('');
   lines.push('How owners in this trade talk, and what customers ask about: ' + input.voice);
@@ -480,4 +482,45 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('Return JSON: {"visible": "...", "caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "...", "on_screen_text": "..."}');
   return { system, user: lines.join('\n') };
+}
+
+export function buildVisionMessages(job: string): { system: string; user: string } {
+  return {
+    system:
+      'You look at a job photo for a local service business. Return JSON only. No marketing.',
+    user: [
+      'Owner note: ' + job,
+      'Describe only what you can point at. Mark the work done, in_progress, or unclear.',
+      'completed_work is empty unless the note says the work is finished or the photo clearly shows it finished.',
+      'If the photo does not match the note, set matches_note to false and status to unclear.',
+      'Do not invent a price, a city, years, a guarantee, a certification, or a review.',
+      'Return JSON: {"status": "done"|"in_progress"|"unclear", "visible": "...", "matches_note": true|false, "completed_work": "...", "do_not_claim": "..."}',
+    ].join('\n'),
+  };
+}
+
+export function buildCritiqueMessages(input: {
+  tradeLabel: string;
+  job: string;
+  visionBrief: string;
+  ctaKeyword: string;
+  draft: string;
+}): { system: string; user: string } {
+  return {
+    system: [
+      'You are the owner rereading a post before you publish it. Revise it. Return JSON only.',
+      'Accuracy: no price, years in business, guarantee, review, certification, or city that the note did not give. Do not claim finished work the vision status does not support.',
+      'Voice: first person, active, short, like a busy local posting their own job. Not passive. Not the same three-sentence formula every time.',
+      'Hook: the first line should make a neighbor stop. CTA: natural, and it uses the keyword.',
+      'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result.',
+    ].join(' '),
+    user: [
+      'Trade: ' + input.tradeLabel,
+      'Note: ' + input.job,
+      'Keyword: ' + input.ctaKeyword,
+      input.visionBrief ? 'Vision:\n' + input.visionBrief : '',
+      'Draft JSON:\n' + input.draft,
+      'Return the revised JSON with the same keys: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text.',
+    ].filter(Boolean).join('\n'),
+  };
 }
