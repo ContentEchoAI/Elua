@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/react';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { InstallPrompt } from './_components/InstallPrompt';
 import './globals.css';
 
 const title = 'Elua — Social media posts for any service business';
@@ -8,10 +9,30 @@ const description =
 
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#092B33',
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.eluaapp.com'),
   title,
   description,
+  applicationName: 'Elua',
+  appleWebApp: {
+    capable: true,
+    title: 'Elua',
+    statusBarStyle: 'black',
+  },
+  // Next emits mobile-web-app-capable. iOS still reads the apple-prefixed tag.
+  other: {
+    'apple-mobile-web-app-capable': 'yes',
+  },
+  icons: {
+    icon: [{ url: '/icon.png', sizes: '512x512', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     title,
     description,
@@ -47,6 +68,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         {children}
+        <InstallPrompt />
         <Analytics />
       </body>
     </html>
