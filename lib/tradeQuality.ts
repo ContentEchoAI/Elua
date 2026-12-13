@@ -180,7 +180,53 @@ export function auditCaptionBodyText(
   for (const claim of ungroundedClaims(text, job)) {
     issues.push('invented detail: ' + claim);
   }
+  const ownerJob = job.split('\n')[0] || job;
+  if (restatesNote(text, ownerJob)) {
+    issues.push('caption restates the owner note instead of opening on the problem or the result');
+  }
+  const invented = inventedAction(text, ownerJob);
+  if (invented) issues.push('invented action: ' + invented);
+  if (isWeakPhotoJob(job) && !/hard to (?:tell|see)|does not show|do not show|not sure|can(?:not|'t) tell/i.test(text)) {
+    issues.push('weak photo caption invents the job');
+  }
   return issues;
+}
+
+const INVENTED_VERBS = ['replaced', 'installed', 'polished', 'repaired', 'serviced', 'cleaned'];
+
+export function inventedAction(caption: string, job: string): string {
+  const captionLow = caption.toLowerCase();
+  const jobLow = job.toLowerCase();
+  for (const verb of INVENTED_VERBS) {
+    if (!captionLow.includes(verb)) continue;
+    if (verb === 'cleaned' && /\b(clean|wip|wash|sponge|vacuum|mop)\b/i.test(job)) continue;
+    if (jobLow.includes(verb.slice(0, 5))) continue;
+    return verb;
+  }
+  return '';
+}
+
+export function restatesNote(caption: string, job: string): boolean {
+  const first = (caption.split(/[.!?]/)[0] || caption).trim();
+  const normalize = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const flatFirst = normalize(first);
+  const flatJob = normalize(job);
+  const flatLead = normalize((job.split(/[.!?]/)[0] || job).trim());
+  if (flatFirst.length >= 24 && (flatJob.includes(flatFirst) || (flatLead.length >= 24 && flatFirst.includes(flatLead)))) {
+    return true;
+  }
+  const meaningful = (value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((word) => word.length > 3 && !STOP_WORDS.has(word));
+  const firstWords = meaningful(first);
+  const jobWords = new Set(meaningful(job));
+  if (firstWords.length < 4) return false;
+  const hit = firstWords.filter((word) => jobWords.has(word) || jobWords.has(word.replace(/ed$/, 'ing')) || jobWords.has(word.replace(/ing$/, ''))).length;
+  return hit / firstWords.length >= 0.85;
 }
 
 const DM_PROMISE =
@@ -252,6 +298,11 @@ const BANNED_PHRASES = [
   'check this out',
   'don\'t miss out',
   'dont miss out',
+  'how can i assist',
+  'how can i help',
+  'drag down',
+  'without extra effort',
+  'without extra fuss',
   'look no further',
   'nestled',
   'not just a',
@@ -332,7 +383,8 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     'Write like a sharp local marketer who used to swing a hammer: plain words, short sentences, no emoji, no em dashes, no slogan.',
     'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a measurement you cannot see.',
     'A caption that only repeats the owner note is a failure. The first line has to stop a scroll: the customer problem or the result that is visible. Then say the concrete work. Then one plain sentence about why a customer cares (how the place looks from the curb, comfort, time, not wanting to deal with it), without a number, a promise, or a city.',
-    'Banned phrases, even reworded: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, unlock, one-stop, state of the art, passionate about, don\'t miss out.',
+    'Do not say you replaced, installed, polished, cleaned, repaired, or serviced something unless the owner note uses that verb. If the photo still shows the problem, describe the problem. Cracked shingles are not a replacement. Dusty coils are not a cleaning. A glossy car on the road is not a polish you just did. Do not invent a before, such as dull, overgrown, leaking, or uneven, unless the note or the photo shows it.',
+    'Banned phrases, even reworded: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, unlock, one-stop, state of the art, passionate about, don\'t miss out, drag down.',
     'If the photo is dark, blurry, or does not show the work, say that in the first line and do not invent the job.',
     'Return valid JSON only.',
   ].join(' ');

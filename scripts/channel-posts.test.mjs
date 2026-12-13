@@ -226,7 +226,7 @@ test('every trade post includes the three paste versions', () => {
     job: YARD,
     draft: {
       caption:
-        'Front yard spring cleanup with fresh dark mulch in the beds, hedges trimmed level, and a striped lawn.',
+        'The bed edges had disappeared. Fresh dark mulch is in the beds, the hedges are trimmed level, and the lawn is striped. The front reads finished from the curb.',
       dmReply: 'Thanks for reaching out. Is this the front yard, the backyard, or both?',
       googleBusiness:
         'Landscaping. Front yard spring cleanup with fresh dark mulch in the beds and hedges trimmed level. Learn more if you want this kind of work.',

@@ -408,8 +408,13 @@ test('caption body audit rejects ad copy, advice, questions, CTAs and off-job te
   const job = 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.';
   const mentions = ['hvac'];
   const good =
-    'We replaced the old AC condenser at a family home and put in a new high-efficiency cooling system.';
+    'The outdoor unit was the crooked thing beside the house. We replaced the old condenser with a high-efficiency cooling system. The side yard looks finished instead of leftover.';
   assert.deepEqual(auditCaptionBodyText(good, job, mentions), []);
+  const restated =
+    'We replaced the old AC condenser at a family home and put in a new high-efficiency cooling system.';
+  assert.ok(
+    auditCaptionBodyText(restated, job, mentions).some((issue) => /restates/.test(issue))
+  );
   const advice =
     'Take care of your outdoor unit. Keeping the line set insulated goes a long way for system life.';
   assert.ok(auditCaptionBodyText(advice, job, mentions).length > 0);
@@ -468,7 +473,7 @@ test('writer prompt centers the job and lists the facts-only rules', () => {
 const HVAC_JOB = 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.';
 const GOOD_DRAFT = {
   caption:
-    'We replaced the old AC condenser at a family home and installed a new high-efficiency cooling system.',
+    'The outdoor unit was the crooked thing beside the house. We replaced the old condenser with a high-efficiency cooling system. The side yard looks finished instead of leftover.',
   dmReply: 'Thanks for reaching out. Is the system not cooling, or are you thinking about a new install?',
   followUp: 'Got it. What size is the home, and how old is the current system?',
 };
@@ -493,7 +498,7 @@ test('writeTradePost retries once with the problems listed and keeps the good dr
   assert.ok(seen[1].length > 0);
   assert.equal(post.meta.captionSource, 'model');
   assert.equal(post.meta.dmSource, 'model');
-  assert.match(post.caption, /replaced the old AC condenser/i);
+    assert.match(post.caption, /replaced the old condenser/i);
   assert.equal(post.caption.endsWith(post.caption.split('\n\n').pop()), true);
   assert.equal(post.followUp, GOOD_DRAFT.followUp);
   assert.deepEqual(auditTradePost(post, HVAC_JOB), []);
@@ -530,7 +535,7 @@ test('a plain trade word is not required when the caption is clearly about the j
     tradeId: 'barbers',
     job,
     writer: async () => ({
-      caption: 'Fresh skin fade with a sharp lineup and a beard trim for a regular client today.',
+      caption: 'The lineup is the part people notice first. Fresh skin fade, sharp lineup, and a beard trim for a regular client.',
       dmReply: 'Thanks for the message. What cut are you after, and do you want the beard shaped too?',
     }),
   });
@@ -610,7 +615,7 @@ test('banned phrases are stripped and a photo detail is allowed when the visible
     job,
     draft: {
       visible: 'Gray concrete driveway. A dark water line runs along the left edge in the before half.',
-      caption: 'Pressure washed the concrete driveway. The dark water line along the left edge is gone.',
+      caption: 'The dark water line along the left edge is gone. The concrete driveway is pressure washed and even. That line is what ages the front of a house.',
       dmReply: 'Thanks for the message. Is this a driveway, a walk, or siding?',
       tiktok: 'Dark water line is gone.\n\nOn-screen text: Water line is gone\n\n#PressureWashing #Driveway',
     },
