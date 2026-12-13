@@ -425,6 +425,7 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     'No tips, no maintenance advice. No promises. Do not use: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, drag down, without extra hassle.',
     'At most two emoji. Zero is fine. Do not describe the picture from the outside ("in this photo").',
     'Claim the work is finished only when the vision status is done or the note says it is done. If the status is in progress, say you are in the middle of it. If the photo is unclear or does not match the note, write an honest post from the note, like "On site today," and do not invent a finished result.',
+    'Say we or I at least once. No warnings about what could go wrong later. Do not say looking sharp, grabs your attention, perfect, spotless, or from every angle.',
     'Return valid JSON only.',
   ].join(' ');
 
@@ -515,7 +516,8 @@ export function buildCritiqueMessages(input: {
       'google_business must end in the same voice and include Call, Book, or Learn more in that last sentence. Do not add a second canned paragraph.',
       'If status is not done, delete any sentence that says installed, finished, cleaned, repaired, or wrapped up.',
       'If matches_note is no, start from the note, as in "On site today," and do not describe the photo as the finished job or as your shop.',
-      'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result.',
+      'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result. Do not call a tidy room, a shiny car, or an empty salon the finished job.',
+      'The caption needs we or I, two to four sentences, and no warning about what could go wrong later. Cut looking sharp, grabs your attention, perfect, spotless, and from every angle.',
     ].join(' '),
     user: [
       'Trade: ' + input.tradeLabel,

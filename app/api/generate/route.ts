@@ -27,7 +27,7 @@ import {
   finalizeChannelPosts,
   normalizeChannelPosts,
 } from '@/lib/channelPosts';
-import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
+import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 
 type TradeWriterImage = { dataUrl?: string };
@@ -5499,6 +5499,13 @@ Final silent check:
             usage: writerUsage,
           });
           visionBrief = visionBriefFrom(seen);
+          if (isWeakPhotoJob(content)) {
+            visionBrief = visionBrief
+              .replace(/status:\s*\S+/, 'status: unclear')
+              .replace(/matches_note:\s*\S+/, 'matches_note: no');
+            visionBrief +=
+              '\nThe owner says this photo may not show the work. Do not describe a finished result.';
+          }
         }
         tradePost = await writeTradePost({
           maxAttempts: 2,
