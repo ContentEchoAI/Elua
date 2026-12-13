@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
-import { PRICING, SALES_EMAIL, salesMailto } from '@/lib/pricing';
+import { PRICING, SALES_EMAIL, doneForYouPriceCopy, salesMailto } from '@/lib/pricing';
 import { PageShell } from '../_components/SiteChrome';
 
+const doneForYouPrices = doneForYouPriceCopy();
 const title = 'Pricing | Website refresh for local businesses | Elua';
-const description =
-  'Monthly plans for social media posts for any service business, plus a website refresh for local businesses. Elua Pro is $19/month. Cancel anytime.';
+const description = `Monthly plans for social media posts for any service business, plus a website refresh for local businesses. Elua Pro is ${PRICING.pro.priceLabel}/month. Done-for-you social is ${doneForYouPrices.list} a month. Cancel anytime.`;
 
 export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
@@ -224,7 +224,7 @@ export default function PricingPage() {
                 <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/90">
                   {PRICING.doneForYouRole}
                 </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
                   {tier.summary}
                 </p>
                 <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
