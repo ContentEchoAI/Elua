@@ -194,10 +194,13 @@ export function auditCaptionBodyText(
   if (/\b(in this (?:shot|photo|image|picture)|this (?:shot|photo|image) shows)\b/i.test(text)) {
     issues.push('caption talks about the photo instead of the work');
   }
+  if (/\b(to address|worked with|took care of)\b/i.test(text) && !/\b(address|worked with|took care of)\b/i.test(ownerJob)) {
+    issues.push('invented repair');
+  }
   return issues;
 }
 
-const BEFORE_STATES = ['overgrown', 'uneven', 'dull', 'leaking', 'lifeless', 'vulnerable', 'worn down', 'worn-down'];
+const BEFORE_STATES = ['overgrown', 'uneven', 'dull', 'leaking', 'lifeless', 'vulnerable', 'worn down', 'worn-down', 'worn out', 'worn-out'];
 
 export function inventedBeforeState(caption: string, job: string): string {
   const captionLow = caption.toLowerCase();
