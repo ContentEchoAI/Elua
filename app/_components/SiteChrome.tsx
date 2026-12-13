@@ -55,6 +55,16 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-[#F6F1E7]/10 py-10 text-sm">
       <p className="font-serif text-lg font-semibold">elua</p>
       <p className="mt-1 text-[#F6F1E7]/50">Photo-to-post workspace</p>
+      <details className="mt-3 max-w-md">
+        <summary className={`${link} cursor-pointer`}>
+          Install on your phone
+        </summary>
+        <p className="mt-2 leading-relaxed text-[#F6F1E7]/70">
+          On iPhone, tap Share, then Add to Home Screen. On Android, tap
+          Install when Chrome offers it, or open the Chrome menu and tap
+          Install app.
+        </p>
+      </details>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-3">
         <div>
