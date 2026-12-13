@@ -72,7 +72,7 @@ const CLAIM_RULES: ClaimRule[] = [
   {
     label: 'benefit or result',
     pattern:
-      /\b(?:safer|safety|safe|healthier|healthy|protects?|protected|protecting|prevents?|prevented|preventing|stops?|stopped|helps? (?:to )?(?:stop|prevent|protect|keep|reduce|save|extend|improve|boost|lower)|extends?|longevity|long[- ]lasting|lasts?|durab\w+|efficien\w+|saves?|saving|boosts?|improves?|reduces?|curb appeal|home value|comfort\w*|comfy|cozy)\b/gi,
+      /\b(?:protects?|protected|protecting|prevents?|prevented|preventing|stops?|stopped|helps? (?:to )?(?:stop|prevent|protect|keep|reduce|save|extend|improve|boost|lower)|extends?|longevity|long[- ]lasting|lasts?|durab\w+|efficien\w+|saves?|saving|boosts?|improves?|reduces?|comfy|cozy)\b/gi,
   },
   {
     label: 'hype word',
@@ -123,7 +123,7 @@ export function ungroundedClaims(text: string, job: string): string[] {
 const CTA_IN_BODY =
   /\b(?:dm|comment|call (?:me|us)|text (?:me|us)|message (?:me|us)|link in bio|book (?:now|today|your|a|an|with)|order (?:now|today|your|yours)|get a quote|request a quote|reach out|contact (?:me|us))\b/i;
 const AD_OR_ADVICE =
-  /^(?:your|you|take care|keep|make sure|ready|looking for|need|imagine|picture|did you know|tip)\b|\b(?:deserves?|picture yourself|imagine|treat yourself|you(?:'|’)ll love|will love|make sure|remember to|don(?:'|’)t forget|you should|you need to|we recommend|tips?)\b/i;
+  /^(?:your|take care|keep|make sure|ready|looking for|need|imagine|picture|did you know|tip)\b|\b(?:deserves?|picture yourself|imagine|treat yourself|you(?:'|’)ll love|will love|make sure|remember to|don(?:'|’)t forget|you should|you need to|we recommend|tips?)\b/i;
 
 const COMMON_STEMS = new Set([
   'this', 'that', 'with', 'from', 'were', 'have', 'been', 'them', 'they', 'what',
@@ -157,12 +157,12 @@ export function auditCaptionBodyText(
   const issues: string[] = [];
   const text = body.trim();
   if (text.length < 40) issues.push('caption is too short');
-  if (text.length > 560) issues.push('caption is too long for Instagram');
+  if (text.length > 700) issues.push('caption is too long for Instagram');
   if (/\?/.test(text)) issues.push('caption asks a question instead of describing the job');
   if (CTA_IN_BODY.test(text)) issues.push('caption has its own call to action');
   if (/#\w/.test(text)) issues.push('hashtags inside the caption body');
   if (AD_OR_ADVICE.test(text)) issues.push('caption is ad copy or advice, not about the job done');
-  const needed = Math.min(2, jobWordCount(job));
+  const needed = Math.min(1, jobWordCount(job));
   const lowered = text.toLowerCase();
   const mentionsTrade = mentions.some((phrase) => lowered.includes(phrase.toLowerCase()));
   if (sharedWordCount(text, job) < needed && !mentionsTrade) {
@@ -179,18 +179,6 @@ export function auditCaptionBodyText(
   EMOJI.lastIndex = 0;
   for (const claim of ungroundedClaims(text, job)) {
     issues.push('invented detail: ' + claim);
-  }
-  const weak = isWeakPhotoJob(job) && /does not show|hard to tell|quick photo|too dark|too blurry/i.test(text);
-  if (!weak) {
-    const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
-    for (const sentence of sentences) {
-      const novel = novelDetails(sentence, job, mentions);
-      if (novel.length >= 2) {
-        issues.push(
-          'sentence adds details that are not in the job (' + novel.join(', ') + '): ' + sentence.trim()
-        );
-      }
-    }
   }
   return issues;
 }
@@ -333,24 +321,19 @@ export type TradeWriterInput = {
   ownerContext: string;
   dmExample: string;
   hasPhotos: boolean;
+  examples?: string;
   feedback?: string[];
   previous?: { caption?: string; dmReply?: string };
 };
 
 export function buildTradeWriterMessages(input: TradeWriterInput): { system: string; user: string } {
   const system = [
-    'You write social posts for the owner of a local service business. The owner will paste this under their own name.',
-    'Sound like a tradesperson texting a customer: short sentences, concrete nouns, no hype, no emoji, no em dashes.',
-    'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a result you cannot see.',
+    'You write the social post a local service owner will publish under their own name.',
+    'Write like a sharp local marketer who used to swing a hammer: plain words, short sentences, no emoji, no em dashes, no slogan.',
+    'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a measurement you cannot see.',
+    'A caption that only repeats the owner note is a failure. The first line has to stop a scroll: the customer problem or the result that is visible. Then say the concrete work. Then one plain sentence about why a customer cares (how the place looks from the curb, comfort, time, not wanting to deal with it), without a number, a promise, or a city.',
     'Banned phrases, even reworded: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, unlock, one-stop, state of the art, passionate about, don\'t miss out.',
-    'Voice examples (copy the rhythm, never the trade or the facts):',
-    'Landscaping caption: "Fresh dark mulch in the front beds, hedges cut level, lawn striped. The before side was grown over."',
-    'Landscaping DM: "Thanks for the message. Is this the front, the back, or both?"',
-    'Nail caption: "Short almond set, soft pink, thin chrome tip. One accent nail has a few gold flecks."',
-    'Nail DM: "Thanks for reaching out. Do you want this length again, or shorter next time?"',
-    'Roof caption: "Architectural shingles on this ranch. Straight courses and a new ridge cap."',
-    'Roof DM: "Thanks for the message. Is this a repair, a replacement, or a leak you want looked at?"',
-    'If the photo is dark, blurry, or does not show the work, say that in one plain sentence and do not invent the job.',
+    'If the photo is dark, blurry, or does not show the work, say that in the first line and do not invent the job.',
     'Return valid JSON only.',
   ].join(' ');
 
@@ -372,12 +355,13 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   }
   lines.push('');
   lines.push('CAPTION rules:');
-  lines.push('- 1 to 3 short sentences, about 80 to 320 characters, about THIS job. The first sentence is the hook: the most obvious finished detail, said like a text, not a question.');
-  lines.push('- Use the owner\'s words from the job and concrete things from "visible". Do not add a sentence just to fill space.');
-  lines.push('- Past tense. First person is fine ("we", "I"). No tips, no maintenance advice, no "your X deserves", no "imagine", no questions to the reader.');
-  lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add materials, tools, brands, numbers, time spans, places, results, benefits, health or safety claims, durability claims, seasons, or customer feelings that were not given.');
-  lines.push('- Do not use these words unless they are in the job or plainly visible: best, perfect, flawless, stunning, beautiful, professional, expert, premium, quality, fresh, safe, protect, durable, lasts, years, season, free, guarantee.');
-  lines.push('- No call to action, no "DM", no "book", no hashtags, no emojis, no prices, no reviews, no placeholders, no banned phrases.');
+  lines.push('- 3 short sentences, about 180 to 450 characters. Not a question. Not a restatement of the note.');
+  lines.push('- Sentence 1 is the hook: the problem or the visible result, in words a customer would feel. Do not open by listing the tasks.');
+  lines.push('- Sentence 2 is the concrete work, using the note and what is visible in the photo: materials, colors, what changed. No tips, no maintenance advice, no "your X deserves", no "imagine".');
+  lines.push('- Sentence 3 is why it matters, said generically: curb appeal, comfort, time, or not having to think about it. Do not turn that into a measured claim.');
+  lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add brands, prices, years, cities, certifications, reviews, guarantees, or customer quotes that were not given.');
+  lines.push('- Do not use these words unless they are in the job or plainly visible: best, perfect, flawless, stunning, beautiful, professional, expert, premium, quality, fresh, durable, lasts, years, season, free, guarantee.');
+  lines.push('- No call to action in the caption, no "DM", no "book", no hashtags, no emojis, no prices, no reviews, no placeholders, no banned phrases. The app adds the call to action.');
   lines.push('');
   lines.push('DM REPLY rules:');
   lines.push('- This is the owner\'s first reply to a customer who messaged about this post. 1 or 2 short sentences, friendly, useful.');
@@ -386,13 +370,17 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('FOLLOW_UP rules: one short next message after the customer answers, asking for the one detail you still need. Same no-promises rules.');
   lines.push('');
-  lines.push('Also write three paste-ready versions of this same post. They may only restate facts from the job' + (input.hasPhotos ? ' or the photos' : '') + '. No new results, prices, reviews, guarantees, or claims.');
-  lines.push('- google_business: short Google Business Profile update. Plain text, no hashtags, no emoji. Under 80 words, and never over 300 words or 1,500 characters. Mention the trade and the city only if the job names them. Do not invent a city. End with one call to action that matches a Google button: Call, Book, or Learn more. Do not say DM.');
-  lines.push('- nextdoor: a neighborly Nextdoor post. Conversational, like a neighbor, not a sales page, no hashtags. Mention the neighborhood or area only if the job names it. Invite neighbors to send a message.');
-  lines.push('- tiktok: one short hook line, then a line that starts with "On-screen text: " and is 6 words or fewer a person could read on the video, then 3 to 5 hashtags that fit this job. No hashtag for a material the job does not mention.');
+  lines.push('Also write three paste-ready versions. Same facts as the caption' + (input.hasPhotos ? ' and the photos' : '') + '. No new prices, reviews, guarantees, years, or cities. Do not invent a city.');
+  lines.push('- google_business: a Google Business Profile update a customer would read on Maps. Plain text, no hashtags, no emoji. Under 80 words. Lead with the same hook, not the trade name alone. End with one call to action that matches a Google button: Call, Book, or Learn more. Do not say DM.');
+  lines.push('- nextdoor: write like a neighbor posting work they just finished on the block. No hashtags, no slogan, no "Hey neighbors" if a plainer opening is better. Invite a message.');
+  lines.push('- tiktok: the scroll-stopping line only, then a line that starts with "On-screen text: " and is 6 words or fewer, then 3 to 5 hashtags for this job. No hashtag for a material the job does not mention.');
   lines.push('- Write every field in the same language as the job. A Spanish job stays in Spanish. An English job stays in English. Do not translate.');
   lines.push('');
   lines.push('How owners in this trade talk, and what customers ask about: ' + input.voice);
+  if (input.examples && input.examples.trim()) {
+    lines.push('');
+    lines.push(input.examples.trim());
+  }
   if (input.feedback && input.feedback.length > 0) {
     lines.push('');
     lines.push('Your previous draft was rejected for these problems. Fix every one of them:');

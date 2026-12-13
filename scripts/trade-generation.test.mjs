@@ -621,6 +621,14 @@ test('banned phrases are stripped and a photo detail is allowed when the visible
   assert.match(kept.channelPosts.tiktok, /On-screen text:/);
 });
 
+test('a marketer caption can use a visible result that the note did not spell out', () => {
+  const job = 'Front beds got fresh dark mulch, hedges cut level, lawn striped.';
+  const mentions = ['landscaping'];
+  const caption =
+    'The front walk had disappeared under the beds. Dark mulch is in, the hedges are level, and the lawn is striped. It is the difference between a house that looks let go and one you are fine pulling up to.';
+  assert.deepEqual(auditCaptionBodyText(caption, job + '\nThe walk was covered by the beds.', mentions), []);
+});
+
 test('writer prompt tells the model to describe the photo before it writes', () => {
   const messages = buildTradeWriterMessages({
     tradeLabel: 'Pressure washing',

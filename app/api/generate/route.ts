@@ -28,6 +28,7 @@ import {
   normalizeChannelPosts,
 } from '@/lib/channelPosts';
 import { buildTradeWriterMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
+import { formatTradeExamples } from '@/lib/tradeExamples';
 
 type TradeWriterImage = { dataUrl?: string };
 
@@ -47,6 +48,7 @@ async function callTradeWriterModel(params: {
     ownerContext: params.ownerContext,
     dmExample: params.trade.dmReply,
     hasPhotos: params.images.length > 0,
+    examples: formatTradeExamples(params.trade.id),
     feedback: params.feedback,
     previous: params.previous,
   });
@@ -72,8 +74,8 @@ async function callTradeWriterModel(params: {
         { role: 'system', content: messages.system },
         { role: 'user', content: userContent },
       ],
-      temperature: 0.4,
-      max_completion_tokens: 1600,
+      temperature: 0.6,
+      max_completion_tokens: 2200,
       response_format: { type: 'json_object' },
     }),
   });
