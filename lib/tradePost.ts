@@ -47,12 +47,50 @@ export function hardAccuracyIssues(text: string, job: string): string[] {
   return issues;
 }
 
-function stripHardSentences(text: string, job: string): string {
+const DONE_CLAIM =
+  /\b(installed|installing|just finished|finished up|finished setting|wrapped up|we(?:'re| are) cleaning|cleaned (?:it|them|this|the)|replaced|repaired|serviced)\b/i;
+
+function workIsDone(job: string, visible: string): boolean {
+  if (/status:\s*done\b/i.test(visible)) return true;
+  return /\b(done|finished|installed|replaced|repaired|cleaned|completed|is cut|we cut|mowed|sealed)\b/i.test(
+    job
+  );
+}
+
+function stripHardSentences(
+  text: string,
+  job: string,
+  visible = '',
+  keyword = '',
+  dropUngrounded = false
+): string {
+  const source = `${job}\n${visible}`;
+  const allowDone = workIsDone(job, visible);
+  const keywordRe = keyword ? new RegExp('\\b' + keyword + '\\b', 'i') : null;
   const parts = text.split(/\n+/);
   const kept = parts
     .map((part) => {
       const sentences = part.match(/[^.!?]+[.!?]*/g) || [part];
-      return sentences.filter((sentence) => hardAccuracyIssues(sentence, job).length === 0).join('').trim();
+      return sentences
+        .filter((sentence) => {
+          if (hardAccuracyIssues(sentence, job).length > 0) return false;
+          if (/\bfree\b/i.test(sentence) && !/\bfree\b/i.test(job)) return false;
+          if (/\b(same[- ]day|24\/7)\b/i.test(sentence) && !/\b(same[- ]day|24\/7)\b/i.test(job)) {
+            return false;
+          }
+          if (/\[[^\]]+\]/.test(sentence)) return false;
+          if (!allowDone && DONE_CLAIM.test(sentence) && !DONE_CLAIM.test(job)) return false;
+          if (
+            dropUngrounded &&
+            sharedWordCount(sentence, source) === 0 &&
+            !(keywordRe && keywordRe.test(sentence))
+          ) {
+            return false;
+          }
+          return true;
+        })
+        .join('')
+        .trim();
     })
     .filter(Boolean);
   return kept.join('\n\n').trim();
@@ -267,28 +305,17 @@ export function generateTradePost(
   const draftDm = polishOwnerText((draft?.dmReply || '').trim());
   const draftFollowUp = polishOwnerText((draft?.followUp || '').trim());
 
-  const cleanedCaption = draftCaption ? stripHardSentences(draftCaption, input.job) : '';
+  const cleanedCaption = draftCaption
+    ? stripHardSentences(draftCaption, input.job, draft?.visible || '', trade.ctaKeyword, true)
+    : '';
   const captionIssues: string[] = cleanedCaption
     ? hardAccuracyIssues(cleanedCaption, input.job)
     : ['no caption'];
   let caption = composed.caption;
   let captionSource: 'model' | 'template' = 'template';
   if (cleanedCaption && captionIssues.length === 0) {
-    const candidate = ensureCta(cleanedCaption, trade);
-    const full: TradePost = {
-      ...composed,
-      caption: candidate,
-      hashtags: hashtagsFor(trade, input.job, draft?.hashtags || []),
-    };
-    const fullIssues = auditTradePost(full, input.job).filter(
-      (issue) => !/^hashtag /.test(issue) && !/CTA is not/.test(issue)
-    );
-    if (fullIssues.length === 0) {
-      caption = candidate;
-      captionSource = 'model';
-    } else {
-      captionIssues.push(...fullIssues);
-    }
+    caption = ensureCta(cleanedCaption, trade);
+    captionSource = 'model';
   }
 
   const dmIssues = draftDm
@@ -301,7 +328,9 @@ export function generateTradePost(
     captionSource === 'model'
       ? hashtagsFor(trade, input.job, draft?.hashtags || [])
       : composed.hashtags;
-  const modelTiktok = withOnScreen(draft?.tiktok || '', draft?.onScreen || '');
+  const scrub = (value: string) =>
+    stripHardSentences(value, input.job, draft?.visible || '', trade.ctaKeyword);
+  const modelTiktok = withOnScreen(scrub(draft?.tiktok || ''), draft?.onScreen || '');
 
   return {
     ...composed,
@@ -312,8 +341,8 @@ export function generateTradePost(
     channelPosts: finalizeChannelPosts(
       captionSource === 'model'
         ? {
-            google_business: draft?.googleBusiness,
-            nextdoor: draft?.nextdoor,
+            google_business: scrub(draft?.googleBusiness || ''),
+            nextdoor: scrub(draft?.nextdoor || ''),
             tiktok: modelTiktok,
           }
         : undefined,

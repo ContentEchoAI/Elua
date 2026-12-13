@@ -491,8 +491,8 @@ export function buildVisionMessages(job: string): { system: string; user: string
     user: [
       'Owner note: ' + job,
       'Describe only what you can point at. Mark the work done, in_progress, or unclear.',
-      'completed_work is empty unless the note says the work is finished or the photo clearly shows it finished.',
-      'If the photo does not match the note, set matches_note to false and status to unclear.',
+      'completed_work is empty unless the note says the work is finished. A fixture that is simply there, a shiny car, a tidy room, or a full pool is not proof this business just finished the job. status is done only when the note says so, or the photo is an obvious finished result the note names.',
+      'If the photo does not match the note, set matches_note to false and status to unclear. Do not invent a crowd, a line of cars, or that the room is the shop.',
       'Do not invent a price, a city, years, a guarantee, a certification, or a review.',
       'Return JSON: {"status": "done"|"in_progress"|"unclear", "visible": "...", "matches_note": true|false, "completed_work": "...", "do_not_claim": "..."}',
     ].join('\n'),
@@ -513,6 +513,8 @@ export function buildCritiqueMessages(input: {
       'Voice: first person, we or I, active, short, like a busy local posting their own job. A neighbor should be proud to post it with no edits. Not passive. Not the same three-sentence formula every time. Cut slogan words such as transform, elevate, hassle, and game changer.',
       'Hook: the first line should make a neighbor stop. CTA: natural, and it uses the keyword.',
       'google_business must end in the same voice and include Call, Book, or Learn more in that last sentence. Do not add a second canned paragraph.',
+      'If status is not done, delete any sentence that says installed, finished, cleaned, repaired, or wrapped up.',
+      'If matches_note is no, start from the note, as in "On site today," and do not describe the photo as the finished job or as your shop.',
       'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result.',
     ].join(' '),
     user: [

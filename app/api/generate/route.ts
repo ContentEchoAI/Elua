@@ -3398,7 +3398,8 @@ export async function POST(req: Request) {
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   const ipDay = new Date().toISOString().slice(0, 10);
   const ipEntry = ipHits.get(clientIp);
-  if (ipEntry && ipEntry.day === ipDay && ipEntry.count >= 30) {
+  const dailyCap = process.env.VERCEL_ENV === 'preview' ? 400 : 30;
+  if (ipEntry && ipEntry.day === ipDay && ipEntry.count >= dailyCap) {
     return NextResponse.json(
       {
         error:
