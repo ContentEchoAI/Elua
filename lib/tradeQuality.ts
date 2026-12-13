@@ -86,7 +86,7 @@ const CLAIM_RULES: ClaimRule[] = [
   },
   {
     label: 'garbled word',
-    pattern: /\b(?:clearion|clearly|clear (?:cake|bouquet|for|option|booking|next))\b/gi,
+    pattern: /\b(?:clearion|clear (?:cake|bouquet|for|option|booking|next))\b/gi,
   },
   {
     label: 'number or amount',
@@ -172,16 +172,24 @@ export function auditCaptionBodyText(
     issues.push('caption does not use the details from the job');
   }
   if (hasRepeatedWords(text)) issues.push('repeated words');
+  const banned = bannedPhraseHits(text);
+  if (banned.length) issues.push('banned phrase: ' + banned[0]);
+  if ((text.match(/[—–]/g) || []).length > 0) issues.push('em dash in caption');
+  if (EMOJI.test(text)) issues.push('emoji in caption');
+  EMOJI.lastIndex = 0;
   for (const claim of ungroundedClaims(text, job)) {
     issues.push('invented detail: ' + claim);
   }
-  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
-  for (const sentence of sentences) {
-    const novel = novelDetails(sentence, job, mentions);
-    if (novel.length >= 2) {
-      issues.push(
-        'sentence adds details that are not in the job (' + novel.join(', ') + '): ' + sentence.trim()
-      );
+  const weak = isWeakPhotoJob(job) && /does not show|hard to tell|quick photo|too dark|too blurry/i.test(text);
+  if (!weak) {
+    const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+    for (const sentence of sentences) {
+      const novel = novelDetails(sentence, job, mentions);
+      if (novel.length >= 2) {
+        issues.push(
+          'sentence adds details that are not in the job (' + novel.join(', ') + '): ' + sentence.trim()
+        );
+      }
     }
   }
   return issues;
@@ -200,6 +208,8 @@ export function auditDmText(dm: string, job: string): string[] {
   if (/\[[^\]]{0,40}\]/.test(text)) issues.push('placeholder in DM reply');
   if (/#\w/.test(text)) issues.push('hashtags in DM reply');
   if (hasRepeatedWords(text)) issues.push('repeated words in DM reply');
+  const banned = bannedPhraseHits(text);
+  if (banned.length) issues.push('banned phrase in DM reply: ' + banned[0]);
   for (const claim of ungroundedClaims(text, job)) {
     issues.push('invented detail in DM reply: ' + claim);
   }
@@ -228,6 +238,94 @@ export function stripCtaLine(caption: string, ctaSentence: string, keyword: stri
   return kept.join('\n\n').trim();
 }
 
+const BANNED_PHRASES = [
+  'elevate your',
+  'elevate',
+  'transform your space',
+  'transform your',
+  'look no further',
+  'we take pride',
+  'take pride',
+  'proud of how',
+  'game changer',
+  'next level',
+  'unlock your',
+  'dive in',
+  'in today\'s world',
+  'your one-stop',
+  'state of the art',
+  'second to none',
+  'testament to',
+  'passionate about',
+  'dedicated to providing',
+  'commitment to excellence',
+  'goes a long way',
+  'worth every penny',
+  'check this out',
+  'don\'t miss out',
+  'dont miss out',
+  'look no further',
+  'nestled',
+  'not just a',
+  'it\'s not just',
+  'whether you\'re',
+  'at the end of the day',
+];
+
+export function bannedPhraseHits(text: string): string[] {
+  const lowered = text.toLowerCase();
+  const hits: string[] = [];
+  for (const phrase of BANNED_PHRASES) {
+    if (lowered.includes(phrase) && !hits.includes(phrase)) hits.push(phrase);
+  }
+  return hits;
+}
+
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
+
+export function polishOwnerText(text: string): string {
+  let out = dedupeRepeatedText(text).replace(EMOJI, '').replace(/[ \t]{2,}/g, ' ');
+  out = out.replace(/\s*[—–]\s*/g, ', ');
+  const kept: string[] = [];
+  for (const paragraph of out.split(/\n+/)) {
+    const sentences = paragraph.match(/[^.!?]+[.!?]*/g) || [paragraph];
+    const remaining = sentences.filter((sentence) => bannedPhraseHits(sentence).length === 0);
+    const joined = remaining.join('').replace(/\s+,/g, ',').trim();
+    if (joined) kept.push(joined);
+  }
+  return kept.join('\n\n').trim();
+}
+
+const VISIBLE_DROP =
+  /\b(?:guaranteed|guarantee|we promise|100\s*%|5[- ]stars?|five stars|licensed|insured|certified|bonded|\$\s?\d|\byears?\b|\bdecades?\b)\b/i;
+
+export function sanitizeVisibleNotes(text: string): string {
+  const cleaned = polishOwnerText(text);
+  if (!cleaned) return '';
+  const sentences = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
+  const kept = sentences
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !VISIBLE_DROP.test(sentence));
+  return kept.join(' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+}
+
+export function isGenericUploadJob(job: string): boolean {
+  return /create the best ready-to-post social media post/i.test(job);
+}
+
+export function isWeakPhotoJob(job: string): boolean {
+  return /\b(quick photo|hard to tell|can(?:not|'t) tell|too dark|too blurry|blurry photo|not a great photo|does not show the work|doesn't show the work)\b/i.test(
+    job
+  );
+}
+
+export function factText(job: string, visible?: string): string {
+  const notes = sanitizeVisibleNotes(visible || '');
+  if (isGenericUploadJob(job)) return notes || job;
+  if (!notes) return job;
+  return `${job}\n${notes}`;
+}
+
 export type TradeWriterInput = {
   tradeLabel: string;
   voice: string;
@@ -240,44 +338,61 @@ export type TradeWriterInput = {
 };
 
 export function buildTradeWriterMessages(input: TradeWriterInput): { system: string; user: string } {
-  const system =
-    'You write the caption and the first DM reply for one social post by the owner of a small service business. ' +
-    'Write the way a busy owner talks: plain words, short sentences, no hype. Return valid JSON only.';
+  const system = [
+    'You write social posts for the owner of a local service business. The owner will paste this under their own name.',
+    'Sound like a tradesperson texting a customer: short sentences, concrete nouns, no hype, no emoji, no em dashes.',
+    'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a result you cannot see.',
+    'Banned phrases, even reworded: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, unlock, one-stop, state of the art, passionate about, don\'t miss out.',
+    'Voice examples (copy the rhythm, never the trade or the facts):',
+    'Landscaping caption: "Fresh dark mulch in the front beds, hedges cut level, lawn striped. The before side was grown over."',
+    'Landscaping DM: "Thanks for the message. Is this the front, the back, or both?"',
+    'Nail caption: "Short almond set, soft pink, thin chrome tip. One accent nail has a few gold flecks."',
+    'Nail DM: "Thanks for reaching out. Do you want this length again, or shorter next time?"',
+    'Roof caption: "Architectural shingles on this ranch. Straight courses and a new ridge cap."',
+    'Roof DM: "Thanks for the message. Is this a repair, a replacement, or a leak you want looked at?"',
+    'If the photo is dark, blurry, or does not show the work, say that in one plain sentence and do not invent the job.',
+    'Return valid JSON only.',
+  ].join(' ');
+
   const lines: string[] = [];
   lines.push('Trade: ' + input.tradeLabel);
-  lines.push('Job the owner is posting about (this is the only source of facts): ' + input.job);
+  lines.push('Job the owner is posting about (this is the only source of facts, along with the photos): ' + input.job);
+  if (isGenericUploadJob(input.job)) {
+    lines.push('That job line is only an instruction to make a post. Ignore it. Write from the photo.');
+  }
   if (input.ownerContext.trim()) {
     lines.push('Owner details (background only, do not copy claims from it that the job does not support):');
     lines.push(input.ownerContext.trim());
   }
   if (input.hasPhotos) {
-    lines.push('Photos of the finished work are attached. You may describe what is clearly visible in them.');
+    lines.push('Photos of the finished work are attached.');
+    lines.push('Look at the photo before you write. In "visible", name only what you can point at: material, color, what is finished, what is still messy, and the setting. 2 to 4 short sentences. If the work is unclear, write "The photo does not show the work clearly." Do not put marketing in visible.');
+  } else {
+    lines.push('No photo is attached. Leave "visible" as an empty string. Do not invent what a photo would show.');
   }
   lines.push('');
   lines.push('CAPTION rules:');
-  lines.push('- 1 to 3 short sentences, 60 to 350 characters, about THIS exact job. The first sentence says what was done, in the owner\'s own words from the job. Add a second or third sentence ONLY if it restates another fact from the job. If the job is short, one sentence is enough. Never add a sentence to fill space.');
-  lines.push('- You may end with one short owner-voice line that adds no facts, such as "Happy with how this one came out." or "Glad we got this one done." Skip it if the caption already sounds natural.');
-  lines.push('- Open with a plain statement of the work, not a question. Past tense. First person is fine ("we", "I").');
-  lines.push('- Do not describe how the work looks or feels beyond adjectives already in the job. No filler like "clean and precise", "tidy", "neat", "all around", "ready to go", or "the look you can get".');
+  lines.push('- 1 to 3 short sentences, about 80 to 320 characters, about THIS job. The first sentence is the hook: the most obvious finished detail, said like a text, not a question.');
+  lines.push('- Use the owner\'s words from the job and concrete things from "visible". Do not add a sentence just to fill space.');
+  lines.push('- Past tense. First person is fine ("we", "I"). No tips, no maintenance advice, no "your X deserves", no "imagine", no questions to the reader.');
   lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add materials, tools, brands, numbers, time spans, places, results, benefits, health or safety claims, durability claims, seasons, or customer feelings that were not given.');
-  lines.push('- No tips, no maintenance advice, no "your X deserves", no "imagine", no questions to the reader.');
-  lines.push('- Do not use these words unless they are in the job: best, perfect, flawless, stunning, beautiful, professional, expert, premium, quality, fresh, safe, protect, durable, lasts, years, season, free, guarantee.');
-  lines.push('- No call to action, no "DM", no "book", no hashtags, no emojis, no prices, no reviews, no placeholders.');
+  lines.push('- Do not use these words unless they are in the job or plainly visible: best, perfect, flawless, stunning, beautiful, professional, expert, premium, quality, fresh, safe, protect, durable, lasts, years, season, free, guarantee.');
+  lines.push('- No call to action, no "DM", no "book", no hashtags, no emojis, no prices, no reviews, no placeholders, no banned phrases.');
   lines.push('');
   lines.push('DM REPLY rules:');
-  lines.push('- This is the owner\'s first reply to a customer who messaged about this post. 1 or 2 short sentences, friendly.');
-  lines.push('- Ask one or two specific questions that help scope this kind of job (style: "' + input.dmExample + '").');
+  lines.push('- This is the owner\'s first reply to a customer who messaged about this post. 1 or 2 short sentences, friendly, useful.');
+  lines.push('- Ask one or two specific questions that help scope this kind of job (style: "' + input.dmExample + '"). Do not copy that example if the photo or the job already answers it. Ask the next thing you would actually need.');
   lines.push('- No promises, no prices, no discounts, no free anything, no availability or timing commitments.');
   lines.push('');
   lines.push('FOLLOW_UP rules: one short next message after the customer answers, asking for the one detail you still need. Same no-promises rules.');
   lines.push('');
   lines.push('Also write three paste-ready versions of this same post. They may only restate facts from the job' + (input.hasPhotos ? ' or the photos' : '') + '. No new results, prices, reviews, guarantees, or claims.');
-  lines.push('- google_business: short Google Business Profile update. Plain text, no hashtags. Under 120 words, and never over 300 words or 1,500 characters. Mention the trade and the city only if the job names them. End with one call to action that matches a Google button: Call, Book, or Learn more. Do not say DM.');
-  lines.push('- nextdoor: a neighborly Nextdoor post. Conversational, not salesy, no hashtags. Mention the neighborhood or area only if the job names it. Invite neighbors to send a message.');
-  lines.push('- tiktok: one short hook line for a video or slideshow of this job, then 3 to 5 hashtags that fit the job.');
+  lines.push('- google_business: short Google Business Profile update. Plain text, no hashtags, no emoji. Under 80 words, and never over 300 words or 1,500 characters. Mention the trade and the city only if the job names them. Do not invent a city. End with one call to action that matches a Google button: Call, Book, or Learn more. Do not say DM.');
+  lines.push('- nextdoor: a neighborly Nextdoor post. Conversational, like a neighbor, not a sales page, no hashtags. Mention the neighborhood or area only if the job names it. Invite neighbors to send a message.');
+  lines.push('- tiktok: one short hook line, then a line that starts with "On-screen text: " and is 6 words or fewer a person could read on the video, then 3 to 5 hashtags that fit this job. No hashtag for a material the job does not mention.');
   lines.push('- Write every field in the same language as the job. A Spanish job stays in Spanish. An English job stays in English. Do not translate.');
   lines.push('');
-  lines.push('Voice hint for this trade: ' + input.voice);
+  lines.push('How owners in this trade talk, and what customers ask about: ' + input.voice);
   if (input.feedback && input.feedback.length > 0) {
     lines.push('');
     lines.push('Your previous draft was rejected for these problems. Fix every one of them:');
@@ -286,6 +401,6 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     if (input.previous?.dmReply) lines.push('Previous DM reply: ' + input.previous.dmReply);
   }
   lines.push('');
-  lines.push('Return JSON: {"caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "..."}');
+  lines.push('Return JSON: {"visible": "...", "caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "...", "on_screen_text": "..."}');
   return { system, user: lines.join('\n') };
 }

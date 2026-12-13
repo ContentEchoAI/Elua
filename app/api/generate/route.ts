@@ -72,7 +72,7 @@ async function callTradeWriterModel(params: {
         { role: 'system', content: messages.system },
         { role: 'user', content: userContent },
       ],
-      temperature: 0.5,
+      temperature: 0.4,
       max_completion_tokens: 1600,
       response_format: { type: 'json_object' },
     }),
@@ -92,6 +92,8 @@ async function callTradeWriterModel(params: {
       google_business?: unknown;
       nextdoor?: unknown;
       tiktok?: unknown;
+      visible?: unknown;
+      on_screen_text?: unknown;
     };
     return {
       caption: typeof parsedDraft.caption === 'string' ? parsedDraft.caption : '',
@@ -101,6 +103,9 @@ async function callTradeWriterModel(params: {
         typeof parsedDraft.google_business === 'string' ? parsedDraft.google_business : '',
       nextdoor: typeof parsedDraft.nextdoor === 'string' ? parsedDraft.nextdoor : '',
       tiktok: typeof parsedDraft.tiktok === 'string' ? parsedDraft.tiktok : '',
+      visible: typeof parsedDraft.visible === 'string' ? parsedDraft.visible : '',
+      onScreen:
+        typeof parsedDraft.on_screen_text === 'string' ? parsedDraft.on_screen_text : '',
     };
   } catch (error) {
     console.error('Trade writer JSON error:', error);
@@ -3493,7 +3498,7 @@ VIDEO VS PHOTO OUTPUT FORMAT:
 - Do not make voiceover the default. Most users should be able to make the post without speaking, showing their face, or recording new audio. Default video direction should use uploaded visuals, simple text overlays, natural sound, salon/shop/workspace audio if relevant, or light background music. Only suggest voiceover if the user specifically asks for voiceover, talking, narration, or spoken lines.
 - Do not invent a business contact screen, booking screen, website screen, logo screen, or end card unless the user uploaded it or provided that asset. Use a simple final text overlay instead.
 - For Instagram Carousel, Facebook Post, LinkedIn Post, or other photo/text outputs, do not use video language such as text overlay, audio, spoken lines, clip flow, beat, final frame, or CTA screen. Use photo order, caption, hashtags, and reply only. production_plan.shot_order should describe the photo, clip, or visual order. production_plan.what_to_film should say what uploaded visual to use first, not ask the user to film extra footage unless extra footage is optional.
-- production_plan.hashtags is REQUIRED: an array of 5-15 short hashtag strings, each starting with #, with no spaces and no duplicates. Never put sentences, questions, or instructions in the hashtags field. Use the selected trade's hashtags when a trade is provided.
+- production_plan.hashtags is REQUIRED: an array of 3 to 5 short hashtag strings, each starting with #, with no spaces and no duplicates. Never put sentences, questions, or instructions in the hashtags field. Use the selected trade's hashtags when a trade is provided. Mix a trade tag and a local tag. Do not add a tag for a material the job does not mention.
 - The post title/concept must be a short COMPLETE phrase - never cut off mid-sentence.
 - CTA keyword should usually be one simple word such as DESIGN, QUOTE, BOOK, MENU, STYLE, FIT, START, CHECK, GUIDE, or CLEAN. Do not write CTA keywords as "DM DESIGN"; use "DESIGN" or a clear sentence separately.
 

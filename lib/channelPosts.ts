@@ -275,15 +275,37 @@ export function shapeTikTok(text: string, fallbackTags: string[]) {
     ...extractTags(text),
     ...fallbackTags.map(normalizeTag).filter(Boolean),
   ]).slice(0, 5);
-  let hook = stripHashtags(text);
-  const sentence = hook.split(/(?<=[.!?])\s+|\n+/)[0]?.trim() || hook;
-  hook = sentence.replace(/\s+/g, ' ').trim();
+  let body = stripHashtags(text);
+  let onScreen = '';
+  const onMatch = body.match(/on-screen text:\s*([^\n]+)/i);
+  if (onMatch) {
+    onScreen = onMatch[1].trim();
+    body = body.replace(/on-screen text:\s*[^\n]+/i, '').trim();
+  }
+  const chunks = body
+    .split(/\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .filter((part, index, all) => {
+      if (index !== 0 || all.length === 1) return true;
+      const words = part.replace(/[.!?]/g, '').trim().split(/\s+/).filter(Boolean);
+      return words.length > 2;
+    });
+  const sentence = (chunks.join(' ').split(/(?<=[.!?])\s+/)[0] || body).trim();
+  let hook = sentence.replace(/\s+/g, ' ').trim();
   if (hook.length > 140) {
     hook = `${hook.slice(0, 137).replace(/\s+\S*$/, '').replace(/[,:;]+$/, '')}…`;
   }
+  if (!onScreen) {
+    onScreen = hook.replace(/[.!?…]+$/g, '').trim();
+    if (onScreen.length > 42) {
+      onScreen = onScreen.slice(0, 40).replace(/\s+\S*$/, '').trim();
+    }
+  }
   if (!hook) return tags.join(' ');
-  if (tags.length === 0) return hook;
-  return `${hook}\n\n${tags.join(' ')}`;
+  const lines = [hook, '', `On-screen text: ${onScreen}`];
+  if (tags.length > 0) lines.push('', tags.join(' '));
+  return lines.join('\n');
 }
 
 export function channelPostsToApi(posts: ChannelPosts): ChannelPostApi {
