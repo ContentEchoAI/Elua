@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
-import { PRICING, doneForYouPriceCopy } from '@/lib/pricing';
+import { PRICING, doneForYouPriceCopy, salesMailto } from '@/lib/pricing';
 import { tradesByCategory } from '@/lib/serviceTrades';
 import { SiteFooter, SiteHeader } from './_components/SiteChrome';
 
@@ -43,6 +43,21 @@ const jsonLd = {
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
         price: '19.00',
+        priceCurrency: 'USD',
+        billingDuration: 'P1M',
+        unitCode: 'MON',
+      },
+    },
+    {
+      '@type': 'Offer',
+      name: PRICING.websitePlan.name,
+      price: PRICING.websitePlan.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: [PRICING.websitePlan.lead, PRICING.websitePlan.summary, ...PRICING.websitePlan.points].join(' '),
+      url: PRICING.websitePlan.paymentLink,
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: PRICING.websitePlan.price.toFixed(2),
         priceCurrency: 'USD',
         billingDuration: 'P1M',
         unitCode: 'MON',
@@ -379,12 +394,22 @@ export default function LandingPage() {
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/70 sm:text-base">
               Elua Pro is $19/month. Done-for-you social is {doneForYouPrices.list} a
-              month. Website care is $49/month. Cancel anytime. One-time
-              options include a $99 starter pack and a website refresh from $500.
+              month. An outdated or missing site sends customers to competitors.
+              The Website Plan is {PRICING.websitePlan.priceLabel}/month, with
+              nothing upfront. Website care is {PRICING.carePlan.priceLabel}/month.
+              Cancel anytime. One-time options include a {PRICING.starterPack.priceLabel} starter
+              pack and a website refresh from $500.{' '}
+              <a
+                href={salesMailto(PRICING.freeWebsiteCheck.subject)}
+                className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+              >
+                {PRICING.freeWebsiteCheck.buttonLabel}
+              </a>
+              .
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ['Elua Pro', '$19/month', 'Self-serve. Turn job photos into ready-to-post social content.'],
               [
@@ -392,7 +417,16 @@ export default function LandingPage() {
                 doneForYouPrices.range,
                 `${doneForYouPrices.posts} posts a month, with a Google Business Profile version of each.`,
               ],
-              ['Website care', '$49/month', 'Hosting, small text and photo edits, and keeping the site up to date.'],
+              [
+                PRICING.websitePlan.name,
+                `${PRICING.websitePlan.priceLabel}/month`,
+                'We refresh or build your site, up to 5 pages. Nothing upfront.',
+              ],
+              [
+                'Website care',
+                `${PRICING.carePlan.priceLabel}/month`,
+                'Hosting, small text and photo edits, and keeping the site up to date.',
+              ],
             ].map(([name, price, body]) => (
               <div
                 key={name}

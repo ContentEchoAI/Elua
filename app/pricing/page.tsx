@@ -6,7 +6,7 @@ import { PageShell } from '../_components/SiteChrome';
 
 const doneForYouPrices = doneForYouPriceCopy();
 const title = 'Pricing | Website refresh for local businesses | Elua';
-const description = `Monthly plans for social media posts for any service business, plus a website refresh for local businesses. Elua Pro is ${PRICING.pro.priceLabel}/month. Done-for-you social is ${doneForYouPrices.list} a month. Cancel anytime.`;
+const description = `Monthly plans for social posts and websites for local service businesses. Elua Pro is ${PRICING.pro.priceLabel}/month. The Website Plan is ${PRICING.websitePlan.priceLabel}/month, with nothing upfront. Done-for-you social is ${doneForYouPrices.list} a month. Cancel anytime.`;
 
 export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
@@ -71,6 +71,37 @@ const jsonLd = {
     })),
     {
       '@type': 'Offer',
+      name: PRICING.websitePlan.name,
+      price: PRICING.websitePlan.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: [
+        PRICING.websitePlan.lead,
+        PRICING.websitePlan.summary,
+        ...PRICING.websitePlan.points,
+      ].join(' '),
+      url: PRICING.websitePlan.paymentLink,
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: PRICING.websitePlan.price.toFixed(2),
+        priceCurrency: 'USD',
+        billingDuration: 'P1M',
+        unitCode: 'MON',
+      },
+    },
+    {
+      '@type': 'Offer',
+      name: PRICING.freeWebsiteCheck.name,
+      price: PRICING.freeWebsiteCheck.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: [
+        PRICING.freeWebsiteCheck.lead,
+        PRICING.freeWebsiteCheck.summary,
+        ...PRICING.freeWebsiteCheck.points,
+      ].join(' '),
+      url: salesMailto(PRICING.freeWebsiteCheck.subject),
+    },
+    {
+      '@type': 'Offer',
       name: PRICING.carePlan.name,
       price: PRICING.carePlan.price.toFixed(2),
       priceCurrency: 'USD',
@@ -122,8 +153,9 @@ export default function PricingPage() {
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#F6F1E7]/80 sm:text-lg">
           Social media posts for any service business, from home trades and
-          beauty to auto, pets, and events, and a website refresh for local
-          businesses. Monthly plans are listed first. Cancel anytime on every
+          beauty to auto, pets, and events, and a website for local
+          businesses. An outdated or missing site sends customers to
+          competitors. Monthly plans are listed first. Cancel anytime on every
           monthly plan.
         </p>
       </header>
@@ -245,6 +277,51 @@ export default function PricingPage() {
           </div>
         </div>
 
+        <article
+          id="website-plan"
+          className="mt-8 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-8"
+        >
+          <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr] lg:items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+                Monthly · We build it
+              </p>
+              <h3 className="mt-2 font-serif text-3xl font-semibold">
+                {PRICING.websitePlan.name}
+              </h3>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
+                {PRICING.websitePlan.lead} {PRICING.websitePlan.summary}
+              </p>
+              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+                {PRICING.websitePlan.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <Price
+                amount={PRICING.websitePlan.priceLabel}
+                cadence={PRICING.websitePlan.cadence}
+              />
+              <p className="mt-2 text-center text-sm text-[#F6F1E7]/80 lg:text-left">
+                Nothing upfront.
+              </p>
+              <a
+                href={PRICING.websitePlan.paymentLink}
+                className={ctaClass}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {PRICING.websitePlan.buttonLabel}
+              </a>
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+                Opens Stripe checkout in a new tab. {PRICING.websitePlan.priceLabel}/month.
+                Cancel anytime in the billing portal.
+              </p>
+            </div>
+          </div>
+        </article>
+
         <article className="mt-4 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
           <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
             <div>
@@ -333,6 +410,16 @@ export default function PricingPage() {
             <h3 className="mt-2 font-serif text-2xl font-semibold">
               {PRICING.websiteRefresh.name}
             </h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+              {PRICING.websitePlan.lead} The{' '}
+              <a
+                href="#website-plan"
+                className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+              >
+                {PRICING.websitePlan.name}
+              </a>{' '}
+              is {PRICING.websitePlan.priceLabel}/month, with nothing upfront.
+            </p>
             <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
               {PRICING.websiteRefresh.points.map((point) => (
                 <li key={point}>{point}</li>
@@ -362,6 +449,34 @@ export default function PricingPage() {
               </a>
             </div>
           </article>
+
+          <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6 lg:col-span-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+              Free
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-semibold">
+              {PRICING.freeWebsiteCheck.name}
+            </h3>
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
+              {PRICING.freeWebsiteCheck.lead} {PRICING.freeWebsiteCheck.summary}
+            </p>
+            <ul className="mt-4 max-w-xl space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+              {PRICING.freeWebsiteCheck.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <div className="mt-auto sm:max-w-sm">
+              <a
+                href={salesMailto(PRICING.freeWebsiteCheck.subject)}
+                className={ctaClass}
+              >
+                {PRICING.freeWebsiteCheck.buttonLabel}
+              </a>
+              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+                Email {SALES_EMAIL}. The review is free and sent by email.
+              </p>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -376,7 +491,9 @@ export default function PricingPage() {
             </dt>
             <dd className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/75">
               Cancel anytime. For Elua Pro, use Manage subscription / Cancel in
-              the app. You can also email {SALES_EMAIL}.
+              the app. For the Website Plan, cancel in the billing portal. The
+              site stays live through the end of the paid month, then comes
+              down. Your domain stays yours. You can also email {SALES_EMAIL}.
             </dd>
           </div>
           <div>
@@ -408,7 +525,7 @@ export default function PricingPage() {
           </div>
         </dl>
         <p className="mt-8 text-xs leading-relaxed text-[#F6F1E7]/55">
-          Elua Pro, the Starter Pack, and Website Care are paid through Stripe.
+          Elua Pro, the Website Plan, the Starter Pack, and Website Care are paid through Stripe.
           We never see your full card number.
         </p>
       </section>
