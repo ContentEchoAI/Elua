@@ -1,30 +1,53 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { installGuide, type InstallGuide } from '@/lib/installHelp';
 
 const DISMISS_KEY = 'elua-install-dismissed';
+const OPEN_EVENT = 'elua-add-to-home';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-type PromptMode = 'ios' | 'android';
-
 type IosNavigator = Navigator & { standalone?: boolean };
 
-function isInstalled(): boolean {
+function standaloneMatches(): boolean {
   if (window.matchMedia('(display-mode: standalone)').matches) return true;
   if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
-  if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
   return (window.navigator as IosNavigator).standalone === true;
+}
+
+function subscribeStandalone(onChange: () => void) {
+  const queries = [
+    window.matchMedia('(display-mode: standalone)'),
+    window.matchMedia('(display-mode: fullscreen)'),
+  ];
+  for (const query of queries) query.addEventListener('change', onChange);
+  window.addEventListener('appinstalled', onChange);
+  return () => {
+    for (const query of queries) query.removeEventListener('change', onChange);
+    window.removeEventListener('appinstalled', onChange);
+  };
+}
+
+function serverStandalone(): boolean {
+  return false;
+}
+
+function useRunningStandalone(): boolean {
+  return useSyncExternalStore(
+    subscribeStandalone,
+    standaloneMatches,
+    serverStandalone
+  );
 }
 
 function isAppleMobile(): boolean {
   const ua = window.navigator.userAgent;
   if (/iPhone|iPad|iPod/i.test(ua)) return true;
-  // iPadOS 13+ reports a desktop Mac user agent.
   return (
     window.navigator.platform === 'MacIntel' &&
     window.navigator.maxTouchPoints > 1
@@ -51,18 +74,99 @@ function rememberDismissed(): void {
   try {
     window.localStorage.setItem(DISMISS_KEY, '1');
   } catch {
-    // Private mode can block storage. The prompt still closes for this visit.
+    // Private mode can block storage. The card still closes for this visit.
   }
 }
 
-export function InstallPrompt() {
-  const [mode, setMode] = useState<PromptMode | null>(null);
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
-    null
+function currentGuide(): InstallGuide {
+  return installGuide({
+    userAgent: window.navigator.userAgent,
+    ios: isAppleMobile(),
+  });
+}
+
+const actionButtonClass =
+  'min-h-11 rounded-full bg-[#F2705B] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e4614c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7]';
+
+const quietButtonClass =
+  'min-h-11 rounded-full px-3 py-2 text-xs font-semibold text-[#F6F1E7]/70 transition hover:text-[#F6F1E7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7]';
+
+/**
+ * Opens the browser install dialog when we captured beforeinstallprompt.
+ * Otherwise opens the steps sheet. Never returns without one of those,
+ * except when Elua is already running standalone.
+ */
+async function openAddToHomeScreen(
+  deferredRef: { current: BeforeInstallPromptEvent | null },
+  setGuide: (guide: InstallGuide | null) => void,
+  setShowCard: (show: boolean) => void
+) {
+  try {
+    if (standaloneMatches()) {
+      setShowCard(false);
+      setGuide(null);
+      return;
+    }
+
+    const promptEvent = deferredRef.current;
+    if (
+      !isAppleMobile() &&
+      promptEvent &&
+      typeof promptEvent.prompt === 'function'
+    ) {
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        deferredRef.current = null;
+        if (choice.outcome === 'accepted') {
+          rememberDismissed();
+          setShowCard(false);
+          setGuide(null);
+        }
+        return;
+      } catch (error) {
+        console.error('Add to Home Screen failed', error);
+        deferredRef.current = null;
+      }
+    }
+
+    setGuide(currentGuide());
+  } catch (error) {
+    console.error('Add to Home Screen failed', error);
+    try {
+      setGuide(currentGuide());
+    } catch (guideError) {
+      console.error('Add to Home Screen steps failed', guideError);
+    }
+  }
+}
+
+export function AddToHomeScreenButton({ className }: { className?: string }) {
+  const standalone = useRunningStandalone();
+  if (standalone) return null;
+
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        window.dispatchEvent(new Event(OPEN_EVENT));
+      }}
+    >
+      Add Elua to Home Screen
+    </button>
   );
+}
+
+export function InstallPrompt() {
+  const standalone = useRunningStandalone();
+  const [showCard, setShowCard] = useState(false);
+  const [guide, setGuide] = useState<InstallGuide | null>(null);
+  const deferredRef = useRef<BeforeInstallPromptEvent | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (isInstalled()) return;
+    if (standalone) return;
 
     if (
       process.env.NODE_ENV === 'production' &&
@@ -70,123 +174,148 @@ export function InstallPrompt() {
     ) {
       window.navigator.serviceWorker
         .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-        .catch(() => {
-          // Install still works from the browser menu if registration fails.
+        .catch((error: unknown) => {
+          console.error('Elua service worker registration failed', error);
         });
     }
 
     const onBeforeInstall = (event: Event) => {
-      if (isInstalled() || isAppleMobile()) return;
-      // Desktop keeps Chrome's own install UI. On a phone, use our button
-      // and don't let the browser add a second banner.
-      if (!isAndroid() && !isCompactViewport()) return;
+      if (standaloneMatches()) return;
       event.preventDefault();
-      setDeferred(event as BeforeInstallPromptEvent);
-      if (wasDismissed()) return;
-      setMode((current) => current ?? 'android');
+      deferredRef.current = event as BeforeInstallPromptEvent;
     };
 
-    const onInstalled = () => {
-      rememberDismissed();
-      setDeferred(null);
-      setMode(null);
+    const onOpen = () => {
+      void openAddToHomeScreen(deferredRef, setGuide, setShowCard);
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
+    window.addEventListener(OPEN_EVENT, onOpen);
 
     const timer = window.setTimeout(() => {
-      if (isInstalled() || wasDismissed() || !isAppleMobile()) return;
-      setMode((current) => current ?? 'ios');
+      if (standaloneMatches() || wasDismissed()) return;
+      if (!isAppleMobile() && !isAndroid() && !isCompactViewport()) return;
+      setShowCard(true);
     }, 1200);
 
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
+      window.removeEventListener(OPEN_EVENT, onOpen);
     };
-  }, []);
+  }, [standalone]);
 
   useEffect(() => {
-    if (!mode) return;
+    if (!guide) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        rememberDismissed();
-        setMode(null);
-      }
+      if (event.key === 'Escape') setGuide(null);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mode]);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [guide]);
 
-  if (!mode) return null;
-
-  async function onInstall() {
-    if (!deferred) return;
-    try {
-      await deferred.prompt();
-      await deferred.userChoice;
-      rememberDismissed();
-      setDeferred(null);
-      setMode(null);
-    } catch {
-      setDeferred(null);
-      setMode(null);
-    }
-  }
-
-  function onDismiss() {
-    rememberDismissed();
-    setMode(null);
-  }
+  if (standalone) return null;
 
   return (
-    <div
-      role="region"
-      aria-label="Install Elua on your phone"
-      className="fixed z-40 w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F6F1E7]/15 bg-[#101D20] p-3 text-[#F6F1E7] shadow-lg shadow-black/40 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-4 print:hidden"
-    >
-      <div className="flex items-start gap-3">
-        <Image
-          src="/elua-favicon.png"
-          alt=""
-          width={40}
-          height={40}
-          className="h-10 w-10 shrink-0 rounded-xl"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-snug">
-            Install Elua on your phone
-          </p>
-          {mode === 'ios' ? (
-            <p className="mt-1 text-xs leading-relaxed text-[#F6F1E7]/75">
-              Tap Share, then Add to Home Screen.
-            </p>
-          ) : (
-            <p className="mt-1 text-xs leading-relaxed text-[#F6F1E7]/75">
-              Add it to your home screen.
-            </p>
-          )}
-          <div className="mt-2 flex items-center gap-2">
-            {mode === 'android' && deferred ? (
-              <button
-                type="button"
-                onClick={onInstall}
-                className="rounded-full bg-[#F2705B] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#e4614c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7]"
-              >
-                Install
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="rounded-full px-2 py-1.5 text-xs font-semibold text-[#F6F1E7]/70 transition hover:text-[#F6F1E7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7]"
-            >
-              Not now
-            </button>
+    <>
+      {showCard ? (
+        <div
+          role="region"
+          aria-label="Add Elua to Home Screen"
+          className="fixed z-40 w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F6F1E7]/15 bg-[#101D20] p-3 text-[#F6F1E7] shadow-lg shadow-black/40 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-4 print:hidden"
+        >
+          <div className="flex items-start gap-3">
+            <Image
+              src="/elua-favicon.png"
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-xl"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-snug">
+                Add Elua to your home screen
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#F6F1E7]/75">
+                It opens full screen, with the Elua icon.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={actionButtonClass}
+                  onClick={() => {
+                    void openAddToHomeScreen(deferredRef, setGuide, setShowCard);
+                  }}
+                >
+                  Add Elua to Home Screen
+                </button>
+                <button
+                  type="button"
+                  className={quietButtonClass}
+                  onClick={() => {
+                    rememberDismissed();
+                    setShowCard(false);
+                  }}
+                >
+                  Not now
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      ) : null}
+      {guide ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-3 print:hidden"
+          onClick={() => setGuide(null)}
+        >
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-elua-home-title"
+            tabIndex={-1}
+            className="w-full max-w-md rounded-2xl border border-[#F6F1E7]/15 bg-[#101D20] p-5 text-[#F6F1E7] shadow-lg shadow-black/40 outline-none"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <Image
+                src="/elua-favicon.png"
+                alt=""
+                width={40}
+                height={40}
+                className="h-10 w-10 shrink-0 rounded-xl"
+              />
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="add-elua-home-title"
+                  className="font-serif text-xl font-semibold leading-snug"
+                >
+                  Add Elua to Home Screen
+                </h2>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-[#F6F1E7]/80">
+                  {guide.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <button
+                  type="button"
+                  className={`${quietButtonClass} mt-4`}
+                  onClick={() => setGuide(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
