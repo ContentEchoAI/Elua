@@ -16,6 +16,7 @@ import {
   dedupeRepeatedText,
   factText,
   isGenericUploadJob,
+  isStockCloser,
   isWeakPhotoJob,
   polishOwnerText,
   sharedWordCount,
@@ -82,12 +83,13 @@ function stripHardSentences(
           if (!allowDone && DONE_CLAIM.test(sentence) && !DONE_CLAIM.test(job)) return false;
           if (
             isWeakPhotoJob(job) &&
-            /\b(packed|lineup|line of|in the mix|spotless|fresh ingredients|organized and stocked|all season)\b/i.test(
+            /\b(packed|lineup|line of|in the mix|spotless|fresh ingredients|organized and stocked|all season|tidy|organized)\b/i.test(
               sentence
             )
           ) {
             return false;
           }
+          if (isStockCloser(sentence)) return false;
           if (
             dropUngrounded &&
             sharedWordCount(sentence, source) === 0 &&
@@ -727,14 +729,32 @@ function captionHasCta(caption: string, sentence: string): boolean {
   return haystack.includes(wanted.replace(/[.!?]+/g, ''));
 }
 
+const CLOSER_LINES: Record<string, string[]> = {
+  QUOTE: [
+    "DM us 'QUOTE' with what you want done.",
+    "Message us 'QUOTE' and tell us the size of the job.",
+    "Send 'QUOTE' if you want this at your place.",
+  ],
+  CALL: [
+    "DM us 'CALL' and tell us what's going on.",
+    "Message 'CALL' if you want us to take a look.",
+  ],
+  BOOK: [
+    'Book with us and tell us what you want.',
+    "Message 'BOOK' with the service you want.",
+  ],
+  INSPECT: ["DM us 'INSPECT' and tell us what you're seeing."],
+  ORDER: ["DM us 'ORDER' and tell us what you need."],
+  INFO: ["DM us 'INFO' and tell us what you need done."],
+};
+
 function ensureCta(caption: string, trade: ResolvedTrade): string {
   if (captionHasCta(caption, trade.ctaSentence)) return caption;
   if (new RegExp('\\b' + trade.ctaKeyword + '\\b', 'i').test(caption)) return caption;
-  const closer =
-    trade.ctaKeyword === 'BOOK'
-      ? 'Book with us and tell us what you want.'
-      : `DM us '${trade.ctaKeyword}' and tell us what you need.`;
-  return `${caption.trim()} ${closer}`;
+  const lines = CLOSER_LINES[trade.ctaKeyword] || [`DM us '${trade.ctaKeyword}' and tell us what you need.`];
+  let pick = 0;
+  for (const mark of caption) pick = (pick + mark.charCodeAt(0)) % lines.length;
+  return `${caption.trim()} ${lines[pick]}`;
 }
 
 export function hashtagsFor(
