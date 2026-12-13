@@ -5,6 +5,11 @@ import {
   type ServiceTrade,
 } from './serviceTrades.ts';
 import {
+  channelPostsToApi,
+  finalizeChannelPosts,
+  type ChannelPosts,
+} from './channelPosts.ts';
+import {
   auditCaptionBodyText,
   auditDmText,
   dedupeRepeatedText,
@@ -25,6 +30,9 @@ export type TradePostDraft = {
   dmReply?: string;
   followUp?: string;
   hashtags?: string[];
+  googleBusiness?: string;
+  nextdoor?: string;
+  tiktok?: string;
 };
 
 export type TradePostMeta = {
@@ -42,6 +50,7 @@ export type TradePost = {
   dmReply: string;
   hashtags: string[];
   followUp?: string;
+  channelPosts?: ChannelPosts;
   meta?: TradePostMeta;
 };
 
@@ -245,16 +254,33 @@ export function generateTradePost(
   const dmOk = dmIssues.length === 0;
   const followUpOk =
     draftFollowUp.length > 0 && auditDmText(draftFollowUp, input.job).length === 0;
+  const hashtags =
+    captionSource === 'model'
+      ? hashtagsFor(trade, input.job, draft?.hashtags || [])
+      : composed.hashtags;
 
   return {
     ...composed,
     caption,
     dmReply: dmOk ? draftDm : composed.dmReply,
     followUp: followUpOk ? draftFollowUp : undefined,
-    hashtags:
+    hashtags,
+    channelPosts: finalizeChannelPosts(
       captionSource === 'model'
-        ? hashtagsFor(trade, input.job, draft?.hashtags || [])
-        : composed.hashtags,
+        ? {
+            google_business: draft?.googleBusiness,
+            nextdoor: draft?.nextdoor,
+            tiktok: draft?.tiktok,
+          }
+        : undefined,
+      {
+        caption,
+        cta: trade.ctaKeyword,
+        tradeLabel: trade.label,
+        hashtags,
+        context: input.job,
+      }
+    ),
     meta: {
       captionSource,
       dmSource: dmOk ? 'model' : 'template',
@@ -348,6 +374,11 @@ export function applyTradeToGeneratedPost<T extends {
     cta?: string;
     dm_reply?: string;
     hashtags?: string[];
+    channel_posts?: {
+      google_business?: string;
+      nextdoor?: string;
+      tiktok?: string;
+    };
   };
   best_output?: { content?: string };
   monetization?: { cta_strategy?: string };
@@ -384,6 +415,9 @@ export function applyTradeToGeneratedPost<T extends {
       cta: post.cta,
       dm_reply: post.dmReply,
       hashtags: post.hashtags,
+      ...(post.channelPosts
+        ? { channel_posts: channelPostsToApi(post.channelPosts) }
+        : {}),
     },
     monetization: {
       ...(parsed.monetization || {}),
@@ -757,6 +791,9 @@ function mergeTradePosts(first: TradePost | null, next: TradePost): TradePost {
     ...next,
     caption: useFirstCaption ? first.caption : next.caption,
     dmReply: useFirstDm ? first.dmReply : next.dmReply,
+    channelPosts: useFirstCaption
+      ? first.channelPosts || next.channelPosts
+      : next.channelPosts,
     followUp: first.followUp || next.followUp,
     meta: {
       captionSource: useFirstCaption ? 'model' : next.meta.captionSource,
@@ -814,6 +851,11 @@ export function applyTradePostToResponse<T extends {
     dm_reply?: string;
     follow_up_message?: string;
     hashtags?: string[];
+    channel_posts?: {
+      google_business?: string;
+      nextdoor?: string;
+      tiktok?: string;
+    };
   };
   best_output?: { content?: string };
   monetization?: { cta_strategy?: string };
@@ -832,6 +874,9 @@ export function applyTradePostToResponse<T extends {
       dm_reply: post.dmReply,
       follow_up_message: post.followUp || dedupeRepeatedText(oldFollowUp),
       hashtags: post.hashtags,
+      ...(post.channelPosts
+        ? { channel_posts: channelPostsToApi(post.channelPosts) }
+        : {}),
     },
     monetization: { ...(parsed.monetization || {}), cta_strategy: post.cta },
     best_output: replaceBest ? { ...best, content: post.caption } : best,

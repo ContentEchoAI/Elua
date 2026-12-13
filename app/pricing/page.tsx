@@ -151,7 +151,8 @@ export default function PricingPage() {
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
                 The do-it-yourself app for any service trade. You use it to turn
                 job photos into ready-to-post social content: a caption, call to
-                action, DM reply, and hashtags. Nothing posts without your
+                action, DM reply, and hashtags, plus ready-to-paste versions for
+                Google Business Profile, Nextdoor, and TikTok. Nothing posts without your
                 approval.
               </p>
               <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">

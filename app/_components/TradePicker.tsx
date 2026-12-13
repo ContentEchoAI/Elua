@@ -189,7 +189,8 @@ export function TradePicker({
       )}
       <p className="mt-2 text-xs leading-relaxed text-[#8A9A98]">
         Elua writes the caption, call to action, DM reply, and hashtags in this
-        trade&apos;s language. Any service business fits.
+        trade&apos;s language, plus versions to paste on Google Business Profile,
+        Nextdoor, and TikTok. Any service business fits.
       </p>
     </div>
   );

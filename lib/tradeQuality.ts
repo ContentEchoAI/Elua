@@ -271,6 +271,12 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('FOLLOW_UP rules: one short next message after the customer answers, asking for the one detail you still need. Same no-promises rules.');
   lines.push('');
+  lines.push('Also write three paste-ready versions of this same post. They may only restate facts from the job' + (input.hasPhotos ? ' or the photos' : '') + '. No new results, prices, reviews, guarantees, or claims.');
+  lines.push('- google_business: short Google Business Profile update. Plain text, no hashtags. Under 120 words, and never over 300 words or 1,500 characters. Mention the trade and the city only if the job names them. End with one call to action that matches a Google button: Call, Book, or Learn more. Do not say DM.');
+  lines.push('- nextdoor: a neighborly Nextdoor post. Conversational, not salesy, no hashtags. Mention the neighborhood or area only if the job names it. Invite neighbors to send a message.');
+  lines.push('- tiktok: one short hook line for a video or slideshow of this job, then 3 to 5 hashtags that fit the job.');
+  lines.push('- Write every field in the same language as the job. A Spanish job stays in Spanish. An English job stays in English. Do not translate.');
+  lines.push('');
   lines.push('Voice hint for this trade: ' + input.voice);
   if (input.feedback && input.feedback.length > 0) {
     lines.push('');
@@ -280,6 +286,6 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     if (input.previous?.dmReply) lines.push('Previous DM reply: ' + input.previous.dmReply);
   }
   lines.push('');
-  lines.push('Return JSON: {"caption": "...", "dm_reply": "...", "follow_up": "..."}');
+  lines.push('Return JSON: {"caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "..."}');
   return { system, user: lines.join('\n') };
 }
