@@ -1,3 +1,5 @@
+import { polishOwnerText } from './tradeQuality.ts';
+
 // Paste-ready versions of one Elua post for Google Business Profile, Nextdoor,
 // and TikTok. Built from the caption the user will actually publish, or kept
 // from the same generation call when that copy still matches the caption.
@@ -378,7 +380,7 @@ function prepareModelField(
   source: string
 ) {
   const language = input.language || detectPostLanguage(`${input.caption}\n${input.context || ''}`);
-  let next = dropUngroundedClaims(text, source);
+  let next = polishOwnerText(dropUngroundedClaims(text, source));
   if (kind === 'tiktok') {
     return shapeTikTok(next, input.hashtags || []);
   }
