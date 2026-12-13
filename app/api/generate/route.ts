@@ -5375,6 +5375,7 @@ Final silent check:
       if (tradeSelection) {
         const oldPlan = parsed.production_plan || {};
         tradePost = await writeTradePost({
+          maxAttempts: 3,
           tradeId: tradeSelection.id,
           tradeOther: tradeSelection.id === 'other' ? tradeSelection.label : '',
           businessType: tradeSelection.label,

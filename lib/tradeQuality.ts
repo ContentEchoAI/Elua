@@ -72,7 +72,7 @@ const CLAIM_RULES: ClaimRule[] = [
   {
     label: 'benefit or result',
     pattern:
-      /\b(?:protects?|protected|protecting|prevents?|prevented|preventing|stops?|stopped|helps? (?:to )?(?:stop|prevent|protect|keep|reduce|save|extend|improve|boost|lower)|extends?|longevity|long[- ]lasting|lasts?|durab\w+|efficien\w+|saves?|saving|boosts?|improves?|reduces?|comfy|cozy)\b/gi,
+      /\b(?:protects?|protected|protecting|prevents?|prevented|preventing|stops?|stopped|helps? (?:to )?(?:stop|prevent|protect|reduce|save|extend|boost|lower)|extends?|longevity|long[- ]lasting|lasts?|durab\w+|efficien\w+|saves?|saving|boosts?|reduces?|comfy|cozy)\b/gi,
   },
   {
     label: 'hype word',
@@ -82,7 +82,7 @@ const CLAIM_RULES: ClaimRule[] = [
   {
     label: 'credential or promise',
     pattern:
-      /\b(?:licensed|insured|certified|bonded|award[- ]winning|family[- ]owned|locally owned|guarantee\w*|warranty|free|same[- ]day|24\/7|emergency|no[- ]obligation|on[- ]time|on schedule|affordable|asap|limited time|satisf\w+|promise\w*|always|never)\b/gi,
+      /\b(?:licensed|insured|certified|bonded|award[- ]winning|family[- ]owned|locally owned|guarantee\w*|warranty|for free|same[- ]day|24\/7|emergency|no[- ]obligation|on[- ]time|on schedule|affordable|asap|limited time|satisf\w+|promise\w*|always|never)\b/gi,
   },
   {
     label: 'garbled word',
@@ -194,7 +194,7 @@ export function auditCaptionBodyText(
   if (/\b(in this (?:shot|photo|image|picture)|this (?:shot|photo|image) shows)\b/i.test(text)) {
     issues.push('caption talks about the photo instead of the work');
   }
-  if (/\b(to address|worked with|took care of)\b/i.test(text) && !/\b(address|worked with|took care of)\b/i.test(ownerJob)) {
+  if (/\b(to address|worked with|worked on|took care of)\b/i.test(text) && !/\b(address|worked with|worked on|took care of)\b/i.test(ownerJob)) {
     issues.push('invented repair');
   }
   return issues;
@@ -244,7 +244,12 @@ export function restatesNote(caption: string, job: string): boolean {
   const firstWords = meaningful(first);
   const jobWords = new Set(meaningful(job));
   if (firstWords.length < 4) return false;
-  const hit = firstWords.filter((word) => jobWords.has(word) || jobWords.has(word.replace(/ed$/, 'ing')) || jobWords.has(word.replace(/ing$/, ''))).length;
+  const hit = firstWords.filter((word) => {
+    if (jobWords.has(word)) return true;
+    if (word.endsWith('ed') && jobWords.has(word.slice(0, -2))) return true;
+    if (word.endsWith('ing') && jobWords.has(word.slice(0, -3))) return true;
+    return false;
+  }).length;
   return hit / firstWords.length >= 0.85;
 }
 
@@ -319,6 +324,8 @@ const BANNED_PHRASES = [
   'dont miss out',
   'how can i assist',
   'how can i help',
+  'how can we assist',
+  'how can we help',
   'drag down',
   'without extra effort',
   'without extra fuss',

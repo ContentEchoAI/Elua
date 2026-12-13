@@ -608,7 +608,7 @@ function captionFromJob(job: string, trade: ResolvedTrade): string {
     return `Finished a ${trade.label.toLowerCase()} job today.`;
   }
   if (isWeakPhotoJob(cleaned)) {
-    return 'Quick photo from the truck. The finished work is hard to see in this one.';
+    return 'This photo does not show the work clearly.';
   }
   const sentences = cleaned
     .split(/(?<=[.!?])\s+/)
