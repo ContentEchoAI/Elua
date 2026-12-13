@@ -175,9 +175,10 @@ for (const entry of CASES) {
     assert.ok(post);
     const issues = auditTradePost(post, entry.job);
     assert.deepEqual(issues, [], issues.join('; '));
-    assert.equal(post.hashtags.length >= 5 && post.hashtags.length <= 15, true);
+    assert.equal(post.hashtags.length >= 3 && post.hashtags.length <= 5, true);
     if (entry.id === 'barbers') {
-      assert.match(post.caption, /barber/i);
+      assert.match(post.caption, /fade/i);
+      assert.match(post.hashtags.join(' '), /barber/i);
       assert.doesNotMatch(post.caption, /\blawn|mulch|mowing|manicure|detailing\b/i);
       assert.doesNotMatch(post.dmReply, /\blawn|mulch|nail salon|detailing\b/i);
     }
@@ -199,7 +200,7 @@ test('a contaminated draft is replaced with the trade post', () => {
   assert.ok(post);
   const issues = auditTradePost(post, 'Skin fade with a sharp lineup and a textured crop.');
   assert.deepEqual(issues, []);
-  assert.match(post.caption, /barber/i);
+  assert.match(`${post.caption} ${post.hashtags.join(' ')}`, /barber|fade/i);
   assert.doesNotMatch(`${post.caption} ${post.dmReply}`, /\$\d|guaranteed|lawn|5 stars/i);
 });
 
@@ -285,7 +286,8 @@ test('a free-text trade builds hashtags from its name', () => {
   assert.equal(post.hashtags.includes('#ChimneySweep'), true);
   assert.equal(post.hashtags.includes('#LocalChimneySweep'), true);
   assert.equal(post.hashtags.includes('#LocalService'), false);
-  assert.match(post.caption, /Chimney sweep/);
+  assert.match(post.caption, /chimney/i);
+  assert.match(`${post.caption} ${post.hashtags.join(' ')}`, /Chimney sweep|ChimneySweep/i);
   assert.match(post.cta, /INFO/);
   assert.match(post.dmReply, /chimney sweep/i);
   assert.doesNotMatch(post.dmReply, /what should I know about the job/i);
@@ -354,7 +356,7 @@ Free estimate, same-day service.` },
   for (const trade of SERVICE_TRADES) {
     const post = generateTradePost({ tradeId: trade.id, tradeOther: trade.id === 'other' ? 'Chimney sweep' : '', job: 'Finished job today.' });
     assert.ok(post, trade.id);
-    assert.equal(/free/i.test(post.caption), false, `${trade.id} CTA says free`);
+    assert.equal(/\bfree\b/i.test(post.caption), false, `${trade.id} CTA says free`);
   }
 });
 
@@ -406,8 +408,13 @@ test('caption body audit rejects ad copy, advice, questions, CTAs and off-job te
   const job = 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.';
   const mentions = ['hvac'];
   const good =
-    'We replaced the old AC condenser at a family home and put in a new high-efficiency cooling system.';
+    'The outdoor unit was the crooked thing beside the house. We replaced the old condenser with a high-efficiency cooling system. The side yard looks finished instead of leftover.';
   assert.deepEqual(auditCaptionBodyText(good, job, mentions), []);
+  const restated =
+    'We replaced the old AC condenser at a family home and put in a new high-efficiency cooling system.';
+  assert.ok(
+    auditCaptionBodyText(restated, job, mentions).some((issue) => /restates/.test(issue))
+  );
   const advice =
     'Take care of your outdoor unit. Keeping the line set insulated goes a long way for system life.';
   assert.ok(auditCaptionBodyText(advice, job, mentions).length > 0);
@@ -466,7 +473,7 @@ test('writer prompt centers the job and lists the facts-only rules', () => {
 const HVAC_JOB = 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.';
 const GOOD_DRAFT = {
   caption:
-    'We replaced the old AC condenser at a family home and installed a new high-efficiency cooling system.',
+    'The outdoor unit was the crooked thing beside the house. We replaced the old condenser with a high-efficiency cooling system. The side yard looks finished instead of leftover.',
   dmReply: 'Thanks for reaching out. Is the system not cooling, or are you thinking about a new install?',
   followUp: 'Got it. What size is the home, and how old is the current system?',
 };
@@ -491,7 +498,7 @@ test('writeTradePost retries once with the problems listed and keeps the good dr
   assert.ok(seen[1].length > 0);
   assert.equal(post.meta.captionSource, 'model');
   assert.equal(post.meta.dmSource, 'model');
-  assert.match(post.caption, /replaced the old AC condenser/i);
+    assert.match(post.caption, /replaced the old condenser/i);
   assert.equal(post.caption.endsWith(post.caption.split('\n\n').pop()), true);
   assert.equal(post.followUp, GOOD_DRAFT.followUp);
   assert.deepEqual(auditTradePost(post, HVAC_JOB), []);
@@ -528,7 +535,7 @@ test('a plain trade word is not required when the caption is clearly about the j
     tradeId: 'barbers',
     job,
     writer: async () => ({
-      caption: 'Fresh skin fade with a sharp lineup and a beard trim for a regular client today.',
+      caption: 'The lineup is the part people notice first. Fresh skin fade, sharp lineup, and a beard trim for a regular client.',
       dmReply: 'Thanks for the message. What cut are you after, and do you want the beard shaped too?',
     }),
   });
@@ -562,4 +569,95 @@ test('metal roof template never says shingles', () => {
   assert.ok(post);
   assert.doesNotMatch(post.caption, /shingle/i);
   assert.deepEqual(auditTradePost(post, job), []);
+});
+
+test('hashtags stay at five and skip materials the job does not name', () => {
+  const post = generateTradePost({
+    tradeId: 'flooring',
+    job: 'Installed click-lock vinyl plank in the hallway.',
+  });
+  assert.ok(post);
+  assert.equal(post.hashtags.length, 5);
+  assert.equal(post.hashtags.includes('#LVP'), true);
+  assert.equal(post.hashtags.includes('#HardwoodFloors'), false);
+  assert.equal(post.hashtags.includes('#SupportLocal'), false);
+});
+
+test('a weak photo does not invent the job or a pride line', () => {
+  const job = 'Quick photo from the truck. Hard to tell what is in the frame.';
+  const post = generateTradePost({ tradeId: 'roofing', job });
+  assert.ok(post);
+  assert.match(post.caption, /On site today/i);
+  assert.match(post.caption, /hard to tell/i);
+  assert.doesNotMatch(post.caption, /proud|shingle|elevate|transform your/i);
+  assert.match(post.dmReply, /\?/);
+  assert.match(post.channelPosts.tiktok, /On-screen text:/);
+  assert.doesNotMatch(post.channelPosts.googleBusiness, /#/);
+  assert.doesNotMatch(post.channelPosts.nextdoor, /#/);
+  assert.deepEqual(auditTradePost(post, job), []);
+});
+
+test('banned phrases are stripped and a photo detail is allowed when the visible notes support it', () => {
+  const job = 'Pressure washed the concrete driveway.';
+  const banned = generateTradePost({
+    tradeId: 'pressure-washing',
+    job,
+    draft: {
+      caption: 'We take pride in this driveway. Look no further to elevate your space.',
+      dmReply: 'Thanks for the message. Is this a driveway, a walk, siding, or something else?',
+    },
+  });
+  assert.ok(banned);
+  assert.equal(banned.meta.captionSource, 'template');
+  assert.doesNotMatch(banned.caption, /pride|elevate|look no further/i);
+
+  const kept = generateTradePost({
+    tradeId: 'pressure-washing',
+    job,
+    draft: {
+      visible: 'Gray concrete driveway. A dark water line runs along the left edge in the before half.',
+      caption: 'The dark water line along the left edge is gone. The concrete driveway is pressure washed and even. That line is what ages the front of a house.',
+      dmReply: 'Thanks for the message. Is this a driveway, a walk, or siding?',
+      tiktok: 'Dark water line is gone.\n\nOn-screen text: Water line is gone\n\n#PressureWashing #Driveway',
+    },
+  });
+  assert.ok(kept);
+  assert.equal(kept.meta.captionSource, 'model');
+  assert.match(kept.caption, /dark water line/i);
+  assert.match(kept.channelPosts.tiktok, /On-screen text:/);
+});
+
+test('a marketer caption can use a visible result that the note did not spell out', () => {
+  const job = 'Front beds got fresh dark mulch, hedges cut level, lawn striped.';
+  const mentions = ['landscaping'];
+  const caption =
+    'The front walk had disappeared under the beds. Dark mulch is in, the hedges are level, and the lawn is striped. It is the difference between a house that looks let go and one you are fine pulling up to.';
+  assert.deepEqual(auditCaptionBodyText(caption, job + '\nThe walk was covered by the beds.', mentions), []);
+});
+
+test('writer prompt tells the model to describe the photo before it writes', () => {
+  const messages = buildTradeWriterMessages({
+    tradeLabel: 'Pressure washing',
+    voice: 'Use wash words.',
+    job: 'Driveway wash.',
+    ownerContext: '',
+    dmExample: 'Is this a driveway?',
+    hasPhotos: true,
+  });
+  assert.match(messages.system, /elevate/i);
+  assert.match(messages.system, /only source of facts/i);
+  assert.match(messages.user, /"visible"/);
+  assert.match(messages.user, /On-screen text/);
+  assert.match(messages.user, /No tips, no maintenance advice/);
+  assert.match(messages.user, /No promises/);
+});
+
+test('a photo-only upload instruction is not pasted as the caption', () => {
+  const post = generateTradePost({
+    tradeId: 'house-cleaning',
+    job: 'Create the best ready-to-post social media post from the uploaded business photos or video clips.',
+  });
+  assert.ok(post);
+  assert.doesNotMatch(post.caption, /ready-to-post social media post/i);
+  assert.match(post.caption, /house cleaning/i);
 });

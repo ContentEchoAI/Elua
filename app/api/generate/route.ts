@@ -27,30 +27,34 @@ import {
   finalizeChannelPosts,
   normalizeChannelPosts,
 } from '@/lib/channelPosts';
-import { buildTradeWriterMessages, dedupeRepeatedText } from '@/lib/tradeQuality';
+import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob, voiceIssues } from '@/lib/tradeQuality';
+import { formatTradeExamples } from '@/lib/tradeExamples';
 
 type TradeWriterImage = { dataUrl?: string };
 
-async function callTradeWriterModel(params: {
+type TokenUse = { prompt: number; completion: number; calls: number };
+
+function emptyUse(): TokenUse {
+  return { prompt: 0, completion: 0, calls: 0 };
+}
+
+function addUse(total: TokenUse, data: { usage?: { prompt_tokens?: number; completion_tokens?: number } }) {
+  total.prompt += data.usage?.prompt_tokens || 0;
+  total.completion += data.usage?.completion_tokens || 0;
+  total.calls += 1;
+}
+
+async function chatJson(params: {
   apiKey: string;
-  trade: ResolvedTrade;
-  job: string;
-  ownerContext: string;
-  images: TradeWriterImage[];
-  feedback: string[];
-  previous?: { caption?: string; dmReply?: string };
-}): Promise<TradePostDraft | null> {
-  const messages = buildTradeWriterMessages({
-    tradeLabel: params.trade.label,
-    voice: params.trade.voice,
-    job: params.job,
-    ownerContext: params.ownerContext,
-    dmExample: params.trade.dmReply,
-    hasPhotos: params.images.length > 0,
-    feedback: params.feedback,
-    previous: params.previous,
-  });
-  const imageParts = params.images
+  model: string;
+  system: string;
+  user: string;
+  images?: TradeWriterImage[];
+  temperature: number;
+  maxTokens: number;
+  usage: TokenUse;
+}): Promise<Record<string, unknown> | null> {
+  const imageParts = (params.images || [])
     .filter((image) => typeof image.dataUrl === 'string' && image.dataUrl)
     .map((image) => ({
       type: 'image_url',
@@ -58,8 +62,8 @@ async function callTradeWriterModel(params: {
     }));
   const userContent =
     imageParts.length > 0
-      ? [{ type: 'text', text: messages.user }, ...imageParts]
-      : messages.user;
+      ? [{ type: 'text', text: params.user }, ...imageParts]
+      : params.user;
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -67,13 +71,13 @@ async function callTradeWriterModel(params: {
       Authorization: 'Bearer ' + params.apiKey,
     },
     body: JSON.stringify({
-      model: openAiModel(),
+      model: params.model,
       messages: [
-        { role: 'system', content: messages.system },
+        { role: 'system', content: params.system },
         { role: 'user', content: userContent },
       ],
-      temperature: 0.5,
-      max_completion_tokens: 1600,
+      temperature: params.temperature,
+      max_completion_tokens: params.maxTokens,
       response_format: { type: 'json_object' },
     }),
   });
@@ -82,35 +86,174 @@ async function callTradeWriterModel(params: {
     return null;
   }
   const data = await response.json();
+  addUse(params.usage, data);
   const text = data.choices?.[0]?.message?.content;
   if (!text) return null;
   try {
-    const parsedDraft = JSON.parse(text) as {
-      caption?: unknown;
-      dm_reply?: unknown;
-      follow_up?: unknown;
-      google_business?: unknown;
-      nextdoor?: unknown;
-      tiktok?: unknown;
-    };
-    return {
-      caption: typeof parsedDraft.caption === 'string' ? parsedDraft.caption : '',
-      dmReply: typeof parsedDraft.dm_reply === 'string' ? parsedDraft.dm_reply : '',
-      followUp: typeof parsedDraft.follow_up === 'string' ? parsedDraft.follow_up : '',
-      googleBusiness:
-        typeof parsedDraft.google_business === 'string' ? parsedDraft.google_business : '',
-      nextdoor: typeof parsedDraft.nextdoor === 'string' ? parsedDraft.nextdoor : '',
-      tiktok: typeof parsedDraft.tiktok === 'string' ? parsedDraft.tiktok : '',
-    };
+    return JSON.parse(text) as Record<string, unknown>;
   } catch (error) {
     console.error('Trade writer JSON error:', error);
     return null;
   }
 }
 
+function draftFromJson(parsed: Record<string, unknown> | null): TradePostDraft | null {
+  if (!parsed) return null;
+  return {
+    caption: typeof parsed.caption === 'string' ? parsed.caption : '',
+    dmReply: typeof parsed.dm_reply === 'string' ? parsed.dm_reply : '',
+    followUp: typeof parsed.follow_up === 'string' ? parsed.follow_up : '',
+    googleBusiness: typeof parsed.google_business === 'string' ? parsed.google_business : '',
+    nextdoor: typeof parsed.nextdoor === 'string' ? parsed.nextdoor : '',
+    tiktok: typeof parsed.tiktok === 'string' ? parsed.tiktok : '',
+    visible: typeof parsed.visible === 'string' ? parsed.visible : '',
+    onScreen: typeof parsed.on_screen_text === 'string' ? parsed.on_screen_text : '',
+  };
+}
+
+function visionBriefFrom(parsed: Record<string, unknown> | null): string {
+  if (!parsed) return '';
+  const status = typeof parsed.status === 'string' ? parsed.status : 'unclear';
+  const visible = typeof parsed.visible === 'string' ? parsed.visible : '';
+  const completed = typeof parsed.completed_work === 'string' ? parsed.completed_work : '';
+  const avoid = typeof parsed.do_not_claim === 'string' ? parsed.do_not_claim : '';
+  const matches = parsed.matches_note === false ? 'no' : 'yes';
+  return [
+    'status: ' + status,
+    'matches_note: ' + matches,
+    'visible: ' + visible,
+    'completed_work: ' + completed,
+    'do_not_claim: ' + avoid,
+  ].join('\n');
+}
+
+async function callTradeWriterModel(params: {
+  apiKey: string;
+  model: string;
+  trade: ResolvedTrade;
+  job: string;
+  ownerContext: string;
+  images: TradeWriterImage[];
+  feedback: string[];
+  previous?: { caption?: string; dmReply?: string };
+  usage: TokenUse;
+  visionBrief?: string;
+  visionReady?: boolean;
+}): Promise<TradePostDraft | null> {
+  let visionBrief = params.visionBrief || '';
+  if (!params.visionReady && !visionBrief && params.images.length > 0) {
+    const vision = buildVisionMessages(params.job);
+    const seen = await chatJson({
+      apiKey: params.apiKey,
+      model: params.model,
+      system: vision.system,
+      user: vision.user,
+      images: params.images,
+      temperature: 0.2,
+      maxTokens: 500,
+      usage: params.usage,
+    });
+    visionBrief = visionBriefFrom(seen);
+  }
+  const messages = buildTradeWriterMessages({
+    tradeLabel: params.trade.label,
+    voice: params.trade.voice,
+    job: params.job,
+    ownerContext: params.ownerContext,
+    dmExample: params.trade.dmReply,
+    hasPhotos: params.images.length > 0,
+    examples: formatTradeExamples(params.trade.id),
+    visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    feedback: params.feedback,
+    previous: params.previous,
+  });
+  const written = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: messages.system,
+    user: messages.user,
+    images: params.images,
+    temperature: 0.7,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  const first = draftFromJson(written);
+  if (!first?.caption) return first;
+  const critique = buildCritiqueMessages({
+    tradeLabel: params.trade.label,
+    job: params.job,
+    visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    draft: JSON.stringify({
+      caption: first.caption,
+      dm_reply: first.dmReply,
+      follow_up: first.followUp,
+      google_business: first.googleBusiness,
+      nextdoor: first.nextdoor,
+      tiktok: first.tiktok,
+      on_screen_text: first.onScreen,
+    }),
+  });
+  const revised = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: critique.system,
+    user: critique.user,
+    temperature: 0.4,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  const next = draftFromJson(revised);
+  const chosen = next?.caption ? next : first;
+  if (!chosen?.caption) return chosen;
+  const thin = voiceIssues(chosen.caption, params.job);
+  if (thin.length === 0) return { ...chosen, visible: chosen.visible || visionBrief };
+  const again = buildCritiqueMessages({
+    tradeLabel: params.trade.label,
+    job: params.job,
+    visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    draft: JSON.stringify({
+      caption: chosen.caption,
+      dm_reply: chosen.dmReply,
+      follow_up: chosen.followUp,
+      google_business: chosen.googleBusiness,
+      nextdoor: chosen.nextdoor,
+      tiktok: chosen.tiktok,
+      on_screen_text: chosen.onScreen,
+    }),
+  });
+  const fixed = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: again.system + ' Fix these: ' + thin.join(' '),
+    user: again.user,
+    temperature: 0.4,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  const last = draftFromJson(fixed);
+  if (!last?.caption) return { ...chosen, visible: chosen.visible || visionBrief };
+  return { ...last, visible: last.visible || visionBrief };
+}
+
 function openAiModel() {
   const configured = process.env.OPENAI_MODEL?.trim();
   return configured || 'gpt-4.1-mini';
+}
+
+function writerModelFor(req: Request) {
+  const override = req.headers.get('x-elua-writer-model')?.trim() || '';
+  if (
+    process.env.VERCEL_ENV === 'preview' &&
+    /^(gpt-4\.1-mini|gpt-4\.1|gpt-4o|gpt-4o-mini)$/.test(override)
+  ) {
+    return override;
+  }
+  // The trade writer and the critique pass use gpt-4.1. The older draft
+  // call stays on openAiModel() so a post does not pay 4.1 rates twice.
+  return 'gpt-4.1';
 }
 
 function tradeTemplateResponse(
@@ -3284,7 +3427,8 @@ export async function POST(req: Request) {
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
   const ipDay = new Date().toISOString().slice(0, 10);
   const ipEntry = ipHits.get(clientIp);
-  if (ipEntry && ipEntry.day === ipDay && ipEntry.count >= 30) {
+  const dailyCap = process.env.VERCEL_ENV === 'preview' ? 400 : 30;
+  if (ipEntry && ipEntry.day === ipDay && ipEntry.count >= dailyCap) {
     return NextResponse.json(
       {
         error:
@@ -3493,7 +3637,7 @@ VIDEO VS PHOTO OUTPUT FORMAT:
 - Do not make voiceover the default. Most users should be able to make the post without speaking, showing their face, or recording new audio. Default video direction should use uploaded visuals, simple text overlays, natural sound, salon/shop/workspace audio if relevant, or light background music. Only suggest voiceover if the user specifically asks for voiceover, talking, narration, or spoken lines.
 - Do not invent a business contact screen, booking screen, website screen, logo screen, or end card unless the user uploaded it or provided that asset. Use a simple final text overlay instead.
 - For Instagram Carousel, Facebook Post, LinkedIn Post, or other photo/text outputs, do not use video language such as text overlay, audio, spoken lines, clip flow, beat, final frame, or CTA screen. Use photo order, caption, hashtags, and reply only. production_plan.shot_order should describe the photo, clip, or visual order. production_plan.what_to_film should say what uploaded visual to use first, not ask the user to film extra footage unless extra footage is optional.
-- production_plan.hashtags is REQUIRED: an array of 5-15 short hashtag strings, each starting with #, with no spaces and no duplicates. Never put sentences, questions, or instructions in the hashtags field. Use the selected trade's hashtags when a trade is provided.
+- production_plan.hashtags is REQUIRED: an array of 3 to 5 short hashtag strings, each starting with #, with no spaces and no duplicates. Never put sentences, questions, or instructions in the hashtags field. Use the selected trade's hashtags when a trade is provided. Mix a trade tag and a local tag. Do not add a tag for a material the job does not mention.
 - The post title/concept must be a short COMPLETE phrase - never cut off mid-sentence.
 - CTA keyword should usually be one simple word such as DESIGN, QUOTE, BOOK, MENU, STYLE, FIT, START, CHECK, GUIDE, or CLEAN. Do not write CTA keywords as "DM DESIGN"; use "DESIGN" or a clear sentence separately.
 
@@ -5363,11 +5507,37 @@ Final silent check:
       };
     }
 
+    const writerUsage = emptyUse();
+    let writerModel = 'gpt-4.1';
     if (mode === 'make_my_post') {
       let tradePost: TradePost | null = null;
       if (tradeSelection) {
         const oldPlan = parsed.production_plan || {};
+        writerModel = writerModelFor(req);
+        let visionBrief = '';
+        if (normalizedUploadedImages.length > 0) {
+          const vision = buildVisionMessages(content);
+          const seen = await chatJson({
+            apiKey,
+            model: writerModel,
+            system: vision.system,
+            user: vision.user,
+            images: normalizedUploadedImages,
+            temperature: 0.2,
+            maxTokens: 500,
+            usage: writerUsage,
+          });
+          visionBrief = visionBriefFrom(seen);
+          if (isWeakPhotoJob(content)) {
+            visionBrief = visionBrief
+              .replace(/status:\s*\S+/, 'status: unclear')
+              .replace(/matches_note:\s*\S+/, 'matches_note: no');
+            visionBrief +=
+              '\nThe owner says this photo may not show the work. Do not describe a finished result.';
+          }
+        }
         tradePost = await writeTradePost({
+          maxAttempts: 2,
           tradeId: tradeSelection.id,
           tradeOther: tradeSelection.id === 'other' ? tradeSelection.label : '',
           businessType: tradeSelection.label,
@@ -5375,12 +5545,16 @@ Final silent check:
           writer: ({ feedback, previous }) =>
             callTradeWriterModel({
               apiKey,
+              model: writerModel,
               trade: tradeSelection,
               job: content,
               ownerContext: businessProfilePrompt,
               images: normalizedUploadedImages,
               feedback,
               previous,
+              usage: writerUsage,
+              visionBrief,
+              visionReady: true,
             }),
           fallbackDraft: {
             caption: typeof oldPlan.caption === 'string' ? oldPlan.caption : '',
@@ -5436,6 +5610,14 @@ Final silent check:
     }
 
     markGuestUsed();
+    if (writerUsage.calls > 0) {
+      (parsed as { writer_usage?: unknown }).writer_usage = {
+        model: writerModel,
+        prompt_tokens: writerUsage.prompt,
+        completion_tokens: writerUsage.completion,
+        calls: writerUsage.calls,
+      };
+    }
     return NextResponse.json(parsed);
   } catch (error) {
     console.error('Generate route error:', error);

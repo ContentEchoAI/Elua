@@ -6,16 +6,103 @@ import {
 } from './serviceTrades.ts';
 import {
   channelPostsToApi,
+  extractArea,
   finalizeChannelPosts,
   type ChannelPosts,
 } from './channelPosts.ts';
 import {
-  auditCaptionBodyText,
   auditDmText,
+  bannedPhraseHits,
   dedupeRepeatedText,
+  factText,
+  isGenericUploadJob,
+  isWeakPhotoJob,
+  polishOwnerText,
   sharedWordCount,
-  stripCtaLine,
 } from './tradeQuality.ts';
+
+export function hardAccuracyIssues(text: string, job: string): string[] {
+  const issues: string[] = [];
+  if (/\$\s?\d/.test(text) && !/\$\s?\d/.test(job)) issues.push('invented price');
+  if (/\b(guarantee\w*|warranty)\b/i.test(text) && !/\b(guarantee|warranty)\b/i.test(job)) {
+    issues.push('invented guarantee');
+  }
+  if (/\b(\d+\s*years?|years? in business|decades?)\b/i.test(text) && !/\byears?\b/i.test(job)) {
+    issues.push('invented years');
+  }
+  if (/\b(5[- ]stars?|five stars|testimonial|customers? love|clients? love)\b/i.test(text)) {
+    issues.push('invented review');
+  }
+  if (
+    /\b(licensed and insured|fully licensed|certified|bonded)\b/i.test(text) &&
+    !/\b(licensed|certified|bonded)\b/i.test(job)
+  ) {
+    issues.push('invented certification');
+  }
+  const place = extractArea(text);
+  const placeName = place.split(',')[0]?.trim() || '';
+  if (placeName && !job.toLowerCase().includes(placeName.toLowerCase())) {
+    issues.push('invented location');
+  }
+  return issues;
+}
+
+const DONE_CLAIM =
+  /\b(installed|installing|just finished|finished up|finished setting|wrapped up|we(?:'re| are) cleaning|cleaned (?:it|them|this|the)|replaced|repaired|serviced)\b/i;
+
+function workIsDone(job: string, visible: string): boolean {
+  if (/status:\s*done\b/i.test(visible)) return true;
+  return /\b(done|finished|installed|replaced|repaired|cleaned|completed|is cut|we cut|mowed|sealed)\b/i.test(
+    job
+  );
+}
+
+function stripHardSentences(
+  text: string,
+  job: string,
+  visible = '',
+  keyword = '',
+  dropUngrounded = false
+): string {
+  const source = `${job}\n${visible}`;
+  const allowDone = workIsDone(job, visible);
+  const keywordRe = keyword ? new RegExp('\\b' + keyword + '\\b', 'i') : null;
+  const parts = text.split(/\n+/);
+  const kept = parts
+    .map((part) => {
+      const sentences = part.match(/[^.!?]+[.!?]*/g) || [part];
+      return sentences
+        .filter((sentence) => {
+          if (hardAccuracyIssues(sentence, job).length > 0) return false;
+          if (/\bfree\b/i.test(sentence) && !/\bfree\b/i.test(job)) return false;
+          if (/\b(same[- ]day|24\/7)\b/i.test(sentence) && !/\b(same[- ]day|24\/7)\b/i.test(job)) {
+            return false;
+          }
+          if (/\[[^\]]+\]/.test(sentence)) return false;
+          if (!allowDone && DONE_CLAIM.test(sentence) && !DONE_CLAIM.test(job)) return false;
+          if (
+            isWeakPhotoJob(job) &&
+            /\b(packed|lineup|line of|in the mix|spotless|fresh ingredients|organized and stocked|all season)\b/i.test(
+              sentence
+            )
+          ) {
+            return false;
+          }
+          if (
+            dropUngrounded &&
+            sharedWordCount(sentence, source) === 0 &&
+            !(keywordRe && keywordRe.test(sentence))
+          ) {
+            return false;
+          }
+          return true;
+        })
+        .join('')
+        .trim();
+    })
+    .filter(Boolean);
+  return kept.join('\n\n').trim();
+}
 
 export type TradePostInput = {
   tradeId?: string;
@@ -33,6 +120,8 @@ export type TradePostDraft = {
   googleBusiness?: string;
   nextdoor?: string;
   tiktok?: string;
+  visible?: string;
+  onScreen?: string;
 };
 
 export type TradePostMeta = {
@@ -195,6 +284,7 @@ Category: ${trade.category}
 How to write: ${trade.voice}
 ${avoid}
 The caption must mention ${trade.label} in that trade's own words and stay short enough for Instagram (a few lines, under 700 characters).
+Use at most 5 hashtags. Mix a trade tag, a local tag, and tags for what this job actually is.
 The caption MUST include this exact call to action, in these words: "${trade.ctaSentence}"
 Do not replace it with a generic line such as "DM QUOTE and tell me the job details" or "DM BOOK and tell me what you want to book" unless that exact sentence is the call to action above.
 production_plan.cta must be the single keyword ${trade.ctaKeyword}.
@@ -218,38 +308,26 @@ export function generateTradePost(
 
   const composed = composeTradePost(trade, input.job);
   const draft = input.draft;
-  const draftCaption = dedupeRepeatedText((draft?.caption || '').trim());
-  const draftDm = dedupeRepeatedText((draft?.dmReply || '').trim());
-  const draftFollowUp = dedupeRepeatedText((draft?.followUp || '').trim());
+  const facts = factText(input.job, draft?.visible);
+  const draftCaption = polishOwnerText((draft?.caption || '').trim());
+  const draftDm = polishOwnerText((draft?.dmReply || '').trim());
+  const draftFollowUp = polishOwnerText((draft?.followUp || '').trim());
 
-  const body = draftCaption
-    ? stripCtaLine(draftCaption, trade.ctaSentence, trade.ctaKeyword)
+  const cleanedCaption = draftCaption
+    ? stripHardSentences(draftCaption, input.job, draft?.visible || '', trade.ctaKeyword, true)
     : '';
-  const captionIssues: string[] = body
-    ? auditCaptionBodyText(body, input.job, [...trade.mention, trade.label, ...trade.aliases])
+  const captionIssues: string[] = cleanedCaption
+    ? hardAccuracyIssues(cleanedCaption, input.job)
     : ['no caption'];
   let caption = composed.caption;
   let captionSource: 'model' | 'template' = 'template';
-  if (captionIssues.length === 0) {
-    const candidate = ensureCta(body, trade);
-    const full: TradePost = {
-      ...composed,
-      caption: candidate,
-      hashtags: hashtagsFor(trade, input.job, draft?.hashtags || []),
-    };
-    const fullIssues = auditTradePost(full, input.job).filter(
-      (issue) => !/^hashtag /.test(issue)
-    );
-    if (fullIssues.length === 0) {
-      caption = candidate;
-      captionSource = 'model';
-    } else {
-      captionIssues.push(...fullIssues);
-    }
+  if (cleanedCaption && captionIssues.length === 0) {
+    caption = ensureCta(cleanedCaption, trade);
+    captionSource = 'model';
   }
 
   const dmIssues = draftDm
-    ? auditDmText(draftDm, input.job)
+    ? auditDmText(draftDm, facts)
     : ['no DM reply'];
   const dmOk = dmIssues.length === 0;
   const followUpOk =
@@ -258,6 +336,9 @@ export function generateTradePost(
     captionSource === 'model'
       ? hashtagsFor(trade, input.job, draft?.hashtags || [])
       : composed.hashtags;
+  const scrub = (value: string) =>
+    stripHardSentences(value, input.job, draft?.visible || '', trade.ctaKeyword);
+  const modelTiktok = withOnScreen(scrub(draft?.tiktok || ''), draft?.onScreen || '');
 
   return {
     ...composed,
@@ -268,9 +349,9 @@ export function generateTradePost(
     channelPosts: finalizeChannelPosts(
       captionSource === 'model'
         ? {
-            google_business: draft?.googleBusiness,
-            nextdoor: draft?.nextdoor,
-            tiktok: draft?.tiktok,
+            google_business: scrub(draft?.googleBusiness || ''),
+            nextdoor: scrub(draft?.nextdoor || ''),
+            tiktok: modelTiktok,
           }
         : undefined,
       {
@@ -308,7 +389,11 @@ export function auditTradePost(post: TradePost, job: string): string[] {
   if (!/\b(dm|call|book|quote|comment|message|order|inspection|route)\b/i.test(caption)) {
     issues.push('caption missing a call to action');
   }
-  if (trade && !captionHasCta(caption, trade.ctaSentence)) {
+  if (
+    trade &&
+    !captionHasCta(caption, trade.ctaSentence) &&
+    !new RegExp('\\b' + trade.ctaKeyword + '\\b', 'i').test(caption)
+  ) {
     issues.push(`caption CTA is not the ${trade.label} line`);
   }
   if (trade && !mentionsTrade(caption, trade) && sharedWordCount(caption, job) < 2) {
@@ -333,8 +418,11 @@ export function auditTradePost(post: TradePost, job: string): string[] {
   }
 
   const tags = post.hashtags || [];
-  if (tags.length < 5 || tags.length > 15) {
-    issues.push(`hashtag count ${tags.length} is outside 5-15`);
+  if (tags.length < 3 || tags.length > 5) {
+    issues.push(`hashtag count ${tags.length} is outside 3-5`);
+  }
+  if (bannedPhraseHits(caption).length || bannedPhraseHits(dm).length) {
+    issues.push('banned phrase');
   }
   const seen = new Set<string>();
   for (const tag of tags) {
@@ -487,6 +575,14 @@ const JOB_HASHTAGS: { trades: string[]; when: RegExp; tag: string }[] = [
   { trades: ['pressure-washing'], when: /driveway/i, tag: '#DrivewayWash' },
   { trades: ['pressure-washing'], when: /\bwalk\b/i, tag: '#WalkwayWash' },
   { trades: ['epoxy-garage-floors'], when: /flake/i, tag: '#FlakeFloor' },
+  { trades: ['painting'], when: /interior|living room|bedroom|kitchen|bath/i, tag: '#InteriorPainting' },
+  { trades: ['painting'], when: /exterior|siding|outside/i, tag: '#ExteriorPainting' },
+  { trades: ['fencing'], when: /wood|cedar|pine/i, tag: '#WoodFence' },
+  { trades: ['flooring'], when: /hardwood|oak/i, tag: '#HardwoodFloors' },
+  { trades: ['flooring'], when: /\blvp\b|vinyl/i, tag: '#LVP' },
+  { trades: ['nails-and-salons'], when: /\bgel\b/i, tag: '#GelNails' },
+  { trades: ['decks'], when: /stain/i, tag: '#DeckStaining' },
+  { trades: ['auto-detailing'], when: /mobile/i, tag: '#MobileDetailing' },
   { trades: ['hvac'], when: /condenser|cooling|cool/i, tag: '#CoolingInstall' },
   { trades: ['pet-grooming'], when: /doodle|dog/i, tag: '#DogGroom' },
   { trades: ['bakers'], when: /buttercream|cake/i, tag: '#Buttercream' },
@@ -504,6 +600,14 @@ const GATED_HASHTAGS: { match: RegExp; support: RegExp }[] = [
   { match: /^drivewaywash$/, support: /driveway/i },
   { match: /^walkwaywash$/, support: /\bwalk\b/i },
   { match: /^flakefloor$/, support: /flake/i },
+  { match: /^interiorpainting$/, support: /interior|living room|bedroom|kitchen|bath/i },
+  { match: /^exteriorpainting$/, support: /exterior|siding|outside/i },
+  { match: /^woodfence$/, support: /wood|cedar|pine/i },
+  { match: /^hardwoodfloors$/, support: /hardwood|oak/i },
+  { match: /^lvp$/, support: /lvp|vinyl/i },
+  { match: /^gelnails$/, support: /\bgel\b/i },
+  { match: /^deckstaining$/, support: /stain/i },
+  { match: /^mobiledetailing$/, support: /mobile/i },
   { match: /^coolinginstall$/, support: /cool/i },
   { match: /^doggroom$/, support: /dog|doodle/i },
   { match: /^buttercream$/, support: /buttercream|cake/i },
@@ -554,22 +658,52 @@ function customTrade(label: string): ResolvedTrade {
     ctaKeyword: 'INFO',
     mention: [clean],
     voice: `Talk about the finished ${clean} work in the photo. Invite a DM. Do not invent prices or reviews.`,
-    bridge: 'Proud of how this ' + clean + ' job turned out.',
+    bridge: 'Finished this ' + clean + ' job today.',
     dmReply: `Thanks for reaching out about ${clean}. What do you want done, and is there a date in mind?`,
     hashtags,
   };
   return withSentence(trade);
 }
 
-function composeTradePost(trade: ResolvedTrade, job: string): TradePost {
-  const lead = jobLead(job);
-  const opening = lead
-    ? `${lead}.`
-    : `${trade.label}: the finished job from today.`;
-  let caption = `${opening}\n\n${trade.bridge}\n\n${trade.ctaSentence}`;
-  if (!mentionsTrade(caption, trade)) {
-    caption = `${trade.label}.\n\n${caption}`;
+function withOnScreen(tiktok: string, onScreen: string): string {
+  if (/on-screen text\s*:/i.test(tiktok)) return tiktok.trim();
+  const line = onScreen.replace(/\s+/g, ' ').trim();
+  if (!line) return tiktok.trim();
+  return `${tiktok.trim()}\n\nOn-screen text: ${line}`.trim();
+}
+
+function captionFromJob(job: string, trade: ResolvedTrade): string {
+  const cleaned = job
+    .replace(/\$\s?\d[\d,]*(?:\.\d{2})?/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || isGenericUploadJob(cleaned)) {
+    return `Finished a ${trade.label.toLowerCase()} job today.`;
   }
+  if (isWeakPhotoJob(cleaned)) {
+    const note = cleaned.replace(/[.!?]+$/, '');
+    return `On site today. ${note.charAt(0).toUpperCase()}${note.slice(1)}.`;
+  }
+  const sentences = cleaned
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  let text = sentences.join(' ');
+  if (!/[.!?]$/.test(text)) text += '.';
+  if (text.length > 320) {
+    text = `${text.slice(0, 300).replace(/\s+\S*$/, '').replace(/[,:;]+$/, '')}.`;
+  }
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function composeTradePost(trade: ResolvedTrade, job: string): TradePost {
+  let body = captionFromJob(job, trade);
+  if (!mentionsTrade(body, trade) && sharedWordCount(body, job) < 2) {
+    body = `${body.replace(/[.]+$/, '')}. ${trade.label}.`;
+  }
+  const caption = `${body}\n\n${trade.ctaSentence}`;
 
   return {
     tradeId: trade.id,
@@ -579,19 +713,6 @@ function composeTradePost(trade: ResolvedTrade, job: string): TradePost {
     dmReply: trade.dmReply,
     hashtags: hashtagsFor(trade, job),
   };
-}
-
-function jobLead(job: string): string {
-  const cleaned = job
-    .replace(/\$\s?\d[\d,]*(?:\.\d{2})?/g, '')
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!cleaned) return '';
-  const sentence = cleaned.split(/(?<=[.!?])\s/)[0] || cleaned;
-  const trimmed = sentence.replace(/[.!?]+$/, '').trim();
-  if (trimmed.length <= 140) return trimmed;
-  return `${trimmed.slice(0, 137).trim()}...`;
 }
 
 function mentionsTrade(caption: string, trade: ResolvedTrade): boolean {
@@ -608,7 +729,12 @@ function captionHasCta(caption: string, sentence: string): boolean {
 
 function ensureCta(caption: string, trade: ResolvedTrade): string {
   if (captionHasCta(caption, trade.ctaSentence)) return caption;
-  return `${caption.trim()}\n\n${trade.ctaSentence}`;
+  if (new RegExp('\\b' + trade.ctaKeyword + '\\b', 'i').test(caption)) return caption;
+  const closer =
+    trade.ctaKeyword === 'BOOK'
+      ? 'Book with us and tell us what you want.'
+      : `DM us '${trade.ctaKeyword}' and tell us what you need.`;
+  return `${caption.trim()} ${closer}`;
 }
 
 export function hashtagsFor(
@@ -627,9 +753,12 @@ export function hashtagsFor(
   const model = modelTags
     .map((tag) => (tag.startsWith('#') ? tag : `#${tag}`))
     .filter((tag) => tagSupported(tag, context) && !isJunkHashtag(tag));
-  return uniqueTags([...fromJob, ...fromWords, ...base, ...model])
+  const area = extractArea(job);
+  const city = area ? toHashtagToken(area.split(',')[0]) : '';
+  const local = city ? [`#${city}${toHashtagToken(trade.label) || 'Local'}`] : [];
+  return uniqueTags([...local, ...fromJob, ...fromWords, ...base, ...model])
     .filter((tag) => tagSupported(tag, context) && !isJunkHashtag(tag))
-    .slice(0, 12);
+    .slice(0, 5);
 }
 
 function otherBaseTags(label: string): string[] {
@@ -835,12 +964,7 @@ export async function writeTradePost(input: TradePostInput & {
     feedback = [...(post.meta?.captionIssues || []), ...(post.meta?.dmIssues || [])];
     previous = { caption: draft.caption, dmReply: draft.dmReply };
   }
-  if (!best) {
-    best = generateTradePost({ ...input, draft: input.fallbackDraft });
-  } else if (input.fallbackDraft && best.meta?.captionSource === 'template') {
-    const alt = generateTradePost({ ...input, draft: input.fallbackDraft });
-    if (alt) best = mergeTradePosts(alt.meta?.captionSource === 'model' ? alt : best, best);
-  }
+  if (!best) best = generateTradePost(input);
   return best;
 }
 
