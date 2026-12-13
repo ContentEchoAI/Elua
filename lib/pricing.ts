@@ -11,6 +11,7 @@ export function salesMailto(subject: string) {
 }
 
 const doneForYouSharedPoints = [
+  'A copy-ready Google Business Profile version of each post.',
   'About 10 to 15 photos a month is plenty.',
   'We write a caption in your voice, a call to action, and hashtags.',
   'We keep the posting consistent.',
@@ -21,6 +22,13 @@ const doneForYouSharedPoints = [
   "We don't promise follower counts.",
   'Start with 3 free sample posts from your own photos.',
 ] as const;
+
+const STARTER_PRICE = 179;
+const GROWTH_PRICE = 297;
+const FULL_SERVICE_PRICE = 497;
+const STARTER_POSTS = 12;
+const GROWTH_POSTS = 20;
+const FULL_SERVICE_POSTS = 30;
 
 export const PRICING = {
   pro: {
@@ -36,19 +44,21 @@ export const PRICING = {
   doneForYou: [
     {
       name: 'Starter',
-      price: 297,
-      priceLabel: '$297',
+      price: STARTER_PRICE,
+      priceLabel: `$${STARTER_PRICE}`,
+      postsPerMonth: STARTER_POSTS,
       cadence: 'month',
-      summary: '8 posts a month, for Instagram or Facebook.',
+      summary: `${STARTER_POSTS} posts a month, for Instagram or Facebook. Each post includes a caption in your voice, a call to action, and hashtags, plus a copy-ready Google Business Profile version you can paste yourself.`,
       points: [...doneForYouSharedPoints],
-      subject: 'Done-for-you social media — $297/month',
+      subject: `Done-for-you social media — $${STARTER_PRICE}/month`,
     },
     {
       name: 'Growth',
-      price: 497,
-      priceLabel: '$497',
+      price: GROWTH_PRICE,
+      priceLabel: `$${GROWTH_PRICE}`,
+      postsPerMonth: GROWTH_POSTS,
       cadence: 'month',
-      summary: '16 posts a month, for Instagram and Facebook.',
+      summary: `${GROWTH_POSTS} posts a month, for Instagram and Facebook. Each post includes a copy-ready Google Business Profile version, plus DM reply scripts, 1 seasonal or promo post, and a written monthly check-in.`,
       points: [
         'DM reply scripts for price, availability, and quote questions.',
         'A starter set of those scripts, plus monthly updates.',
@@ -56,23 +66,25 @@ export const PRICING = {
         '1 seasonal or promo post a month.',
         ...doneForYouSharedPoints,
       ],
-      subject: 'Done-for-you social media — $497/month',
+      subject: `Done-for-you social media — $${GROWTH_PRICE}/month`,
     },
     {
       name: 'Full Service',
-      price: 797,
-      priceLabel: '$797',
+      price: FULL_SERVICE_PRICE,
+      priceLabel: `$${FULL_SERVICE_PRICE}`,
+      postsPerMonth: FULL_SERVICE_POSTS,
       cadence: 'month',
-      summary: '24 posts a month, for Instagram and Facebook.',
+      summary: `${FULL_SERVICE_POSTS} posts a month, for Instagram and Facebook. Each post includes a copy-ready Google Business Profile version. Everything in Growth, plus drafted DM replies for your approval, 2 seasonal or promo posts, a written monthly check-in with a short "what worked" note, and review-request wording.`,
       points: [
         'Priority turnaround.',
-        'DM reply scripts, plus drafted replies to new DMs for your approval.',
+        'Everything in Growth, including DM reply scripts and monthly script updates.',
+        'Drafted replies to new DMs, for your approval.',
         'A written monthly check-in, plus a short "what worked" note.',
         '2 seasonal or promo posts a month.',
         'Wording for a review-request message.',
         ...doneForYouSharedPoints,
       ],
-      subject: 'Done-for-you social media — $797/month',
+      subject: `Done-for-you social media — $${FULL_SERVICE_PRICE}/month`,
     },
   ],
   starterPack: {
@@ -113,3 +125,21 @@ export const PRICING = {
     paymentLink: 'https://buy.stripe.com/5kQbJ16AL3hD8wH16X4ow03',
   },
 } as const;
+
+function joinWithOr(parts: readonly string[]) {
+  if (parts.length <= 1) return parts[0] ?? '';
+  return `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
+}
+
+/** Homepage and metadata phrasing derived from the done-for-you tiers. */
+export function doneForYouPriceCopy() {
+  const labels = PRICING.doneForYou.map((tier) => tier.priceLabel);
+  const counts = PRICING.doneForYou.map((tier) => String(tier.postsPerMonth));
+  const first = labels[0] ?? '';
+  const last = labels[labels.length - 1] ?? '';
+  return {
+    list: joinWithOr(labels),
+    range: `${first}–${last}/month`,
+    posts: joinWithOr(counts),
+  };
+}
