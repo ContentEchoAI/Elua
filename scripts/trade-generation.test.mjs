@@ -669,6 +669,8 @@ test('stock closers and a broken quote mark do not survive', () => {
   assert.doesNotMatch(post.caption, /looking sharp|always like|QUOTE\.(?!'')/i);
   assert.match(post.caption, /QUOTE/);
   assert.equal(balanceKeywordMarks("Message me 'QUOTE."), "Message me 'QUOTE'.");
+  assert.equal(balanceKeywordMarks("DM us 'QUOTE' today."), "DM us 'QUOTE' today.");
+  assert.equal(balanceKeywordMarks("DM me 'ORDER' now."), "DM me 'ORDER' now.");
 });
 
 test('a weak cleaning photo is not called tidy', () => {
