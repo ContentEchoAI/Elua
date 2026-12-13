@@ -387,7 +387,7 @@ export function isGenericUploadJob(job: string): boolean {
 }
 
 export function isWeakPhotoJob(job: string): boolean {
-  return /\b(quick photo|hard to tell|can(?:not|'t) tell|too dark|too blurry|blurry photo|not a great photo|does not show the work|doesn't show the work)\b/i.test(
+    return /\b(quick photo|hard to tell|can(?:not|'t) tell|too dark|too blurry|blurry photo|not a great photo|not sure|does not show the work|doesn't show the work)\b/i.test(
     job
   );
 }
