@@ -378,7 +378,7 @@ export function polishOwnerText(text: string): string {
 }
 
 export function balanceKeywordMarks(text: string): string {
-  return text.replace(/'([A-Z]{3,12})(?!')/g, "'$1'");
+  return text.replace(/'([A-Z]{3,12})(?!['A-Z])/g, "'$1'");
 }
 
 export function isStockCloser(sentence: string): boolean {
