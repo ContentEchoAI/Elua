@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
 import { PRICING, doneForYouPriceCopy, salesMailto } from '@/lib/pricing';
 import { tradesByCategory } from '@/lib/serviceTrades';
-import { SiteFooter, SiteHeader } from './_components/SiteChrome';
+import { ELUA_INSTAGRAM_URL, SiteFooter, SiteHeader } from './_components/SiteChrome';
 
 export const metadata: Metadata = pageMetadata(
   'Elua — Social media posts for any service business',
@@ -288,6 +288,17 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
+          <p className="mt-6 text-sm">
+            <a
+              href={ELUA_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="See our work on Instagram, opens in a new tab"
+              className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+            >
+              See our work on Instagram
+            </a>
+          </p>
         </section>
 
         <section id="trades" className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">

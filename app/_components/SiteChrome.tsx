@@ -4,6 +4,46 @@ import type { ReactNode } from 'react';
 import { TRADES } from '@/lib/content';
 import { AddToHomeScreenButton } from './InstallPrompt';
 
+export const ELUA_INSTAGRAM_URL = 'https://www.instagram.com/elua.app/';
+export const ELUA_FACEBOOK_URL =
+  'https://www.facebook.com/profile.php?id=61590281704180';
+
+function InstagramIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function FacebookIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
+  );
+}
+
 export function SiteHeader() {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
@@ -56,6 +96,26 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-[#F6F1E7]/10 py-10 text-sm">
       <p className="font-serif text-lg font-semibold">elua</p>
       <p className="mt-1 text-[#F6F1E7]/50">Photo-to-post workspace</p>
+      <nav aria-label="Social" className="mt-4 flex items-center gap-2">
+        <a
+          href={ELUA_INSTAGRAM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Elua on Instagram, opens in a new tab"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F6F1E7]/15 text-[#F6F1E7]/70 transition hover:border-[#F6F1E7]/40 hover:text-[#F6F1E7]"
+        >
+          <InstagramIcon />
+        </a>
+        <a
+          href={ELUA_FACEBOOK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Elua on Facebook, opens in a new tab"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F6F1E7]/15 text-[#F6F1E7]/70 transition hover:border-[#F6F1E7]/40 hover:text-[#F6F1E7]"
+        >
+          <FacebookIcon />
+        </a>
+      </nav>
       <AddToHomeScreenButton
         className={`${link} mt-3 block cursor-pointer bg-transparent p-0 text-left font-[inherit]`}
       />
