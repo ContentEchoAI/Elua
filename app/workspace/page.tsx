@@ -1309,12 +1309,10 @@ function getPlatformDisplayName(value?: string) {
     try {
       const res = await fetch(demo.file);
       const blob = await res.blob();
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(new Error('read failed'));
-        reader.readAsDataURL(blob);
+      const file = new File([blob], `${demo.id}.jpg`, {
+        type: blob.type || 'image/jpeg',
       });
+      const dataUrl = await readFileAsDataUrl(file);
       setUploadedImages([
         {
           id: demo.id,
