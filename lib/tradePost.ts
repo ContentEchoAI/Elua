@@ -111,6 +111,7 @@ export type TradePostInput = {
   tradeOther?: string;
   businessType?: string;
   job: string;
+  neighborGreeting?: boolean;
 };
 
 export type TradePostDraft = {
@@ -362,6 +363,7 @@ export function generateTradePost(
         tradeLabel: trade.label,
         hashtags,
         context: input.job,
+        neighborGreeting: input.neighborGreeting,
       }
     ),
     meta: {

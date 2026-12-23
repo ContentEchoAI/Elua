@@ -24,6 +24,7 @@ export type ChannelPostContext = {
   hashtags?: string[];
   context?: string;
   language?: 'en' | 'es';
+  neighborGreeting?: boolean;
 };
 
 export type GbpButton = 'Call' | 'Book' | 'Learn more';
@@ -300,9 +301,6 @@ export function shapeTikTok(text: string, fallbackTags: string[]) {
   }
   if (!onScreen) {
     onScreen = hook.replace(/[.!?…]+$/g, '').trim();
-    if (onScreen.length > 42) {
-      onScreen = onScreen.slice(0, 40).replace(/\s+\S*$/, '').trim();
-    }
   }
   if (!hook) return tags.join(' ');
   const lines = [hook, '', `On-screen text: ${onScreen}`];
@@ -355,18 +353,23 @@ export function buildChannelPosts(input: ChannelPostContext): ChannelPosts {
   );
 
   const hello =
-    language === 'es'
-      ? area
-        ? `Hola, vecinos de ${area}.`
-        : 'Hola, vecinos.'
-      : area
-        ? `Hey neighbors around ${area}.`
-        : 'Hey neighbors.';
+    input.neighborGreeting === false
+      ? ''
+      : language === 'es'
+        ? area
+          ? `Hola, vecinos de ${area}.`
+          : 'Hola, vecinos.'
+        : area
+          ? `Hey neighbors around ${area}.`
+          : 'Hey neighbors.';
   const invite =
     language === 'es'
       ? 'Si quieren ayuda con un trabajo así, mándenme un mensaje.'
       : 'If you want help with the same kind of work, send a message and I will reply.';
-  const nextdoor = limitChars(`${hello}\n\n${body}\n\n${invite}`.trim(), NEXTDOOR_MAX_CHARS);
+  const nextdoor = limitChars(
+    [hello, body, invite].filter(Boolean).join('\n\n').trim(),
+    NEXTDOOR_MAX_CHARS
+  );
 
   const tiktok = shapeTikTok(bodyFromCaption(caption, input.cta), input.hashtags || []);
 

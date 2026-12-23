@@ -195,6 +195,26 @@ test('ungrounded prices are dropped even when a nearby sentence is fine', () => 
   assert.doesNotMatch(cleaned, /\$150|guaranteed/i);
 });
 
+test('a photo fallback Nextdoor post does not open with a neighbor greeting', () => {
+  const posts = buildChannelPosts({
+    caption: 'The uprooted tree is still across the yard. Message us if you want it cleared.',
+    cta: 'QUOTE',
+    tradeLabel: 'Tree service',
+    neighborGreeting: false,
+  });
+  assert.doesNotMatch(posts.nextdoor, /Hey neighbors|Hola, vecinos/);
+  assert.match(posts.nextdoor, /uprooted tree/i);
+});
+
+test('TikTok keeps a long on-screen phrase instead of cutting it', () => {
+  const text = shapeTikTok(
+    'Garage floor.\n\nOn-screen text: If you want your garage floor to look like this',
+    ['#Garage']
+  );
+  assert.match(text, /On-screen text: If you want your garage floor to look like this/);
+  assert.doesNotMatch(text, /to look like$/m);
+});
+
 test('TikTok keeps at most five hashtags', () => {
   const text = shapeTikTok('Fresh mulch in the front beds.', [
     '#One',

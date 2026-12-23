@@ -15,8 +15,12 @@ import {
   auditCaptionBodyText,
   auditDmText,
   balanceKeywordMarks,
+  buildCritiqueMessages,
   buildTradeWriterMessages,
+  buildVisionMessages,
+  completeOnScreenText,
   dedupeRepeatedText,
+  formatAllowedFacts,
   stripCtaLine,
   ungroundedClaims,
 } from '../lib/tradeQuality.ts';
@@ -654,6 +658,96 @@ test('writer prompt tells the model to describe the photo before it writes', () 
   assert.match(messages.user, /No promises/);
 });
 
+test('photo writer and critique share one allowed fact list', () => {
+  const facts = formatAllowedFacts(
+    'Painted the big wall bluish gray, trim still white. Call 555-0100.',
+    'A blue-gray flake garage floor.'
+  );
+  assert.match(facts, /Owner stated as true: Painted the big wall bluish gray/);
+  assert.match(facts, /Owner stated as true: trim still white/);
+  assert.match(facts, /Plainly visible: A blue-gray flake garage floor/);
+
+  const writer = buildTradeWriterMessages({
+    tradeLabel: 'Painting',
+    voice: 'Talk about the wall.',
+    job: 'Painted the big wall bluish gray, trim still white.',
+    ownerContext: '',
+    dmExample: 'Which rooms?',
+    hasPhotos: true,
+    allowedFacts: facts,
+    visionBrief: 'status: done\nvisible: A blue-gray flake garage floor.\nuncertain_guesses_not_facts: maybe a new coat',
+  });
+  assert.match(writer.user, /ALLOWED FACTS/);
+  assert.match(writer.system, /most interesting specific thing/);
+  assert.match(writer.system, /phone numbers/);
+  assert.match(writer.system, /tense of the typed note/);
+  assert.match(writer.system, /looks sharp/);
+  assert.match(writer.system, /Every distinct fact the owner typed must appear in the caption/);
+  assert.match(writer.user, /Do not open with "Hey neighbors"/);
+  assert.match(writer.user, /Do not say DM/);
+  assert.match(writer.user, /complete phrase of 3 to 7 words/);
+  assert.match(writer.user, /Never leave follow_up empty/);
+  assert.match(writer.user, /specific work visible in this photo/);
+  assert.match(writer.user, /Every Owner stated as true line must appear in the caption/);
+  assert.doesNotMatch(writer.system, /On site today/);
+  assert.doesNotMatch(writer.system, /Sometimes you are mid-job/);
+
+  const critique = buildCritiqueMessages({
+    tradeLabel: 'Painting',
+    job: 'Painted the big wall bluish gray, trim still white.',
+    visionBrief: 'visible: A blue-gray flake garage floor.',
+    allowedFacts: facts,
+    ctaKeyword: 'QUOTE',
+    draft: '{"caption":"draft"}',
+  });
+  assert.match(critique.user, /ALLOWED FACTS/);
+  assert.match(critique.system, /only factual pass/);
+  assert.match(critique.system, /Do not add facts/);
+  assert.match(critique.system, /on_screen_text/);
+  assert.match(critique.system, /Never drop follow_up/);
+  assert.match(critique.system, /looks sharp/);
+  assert.match(critique.system, /tense of the typed note/);
+  assert.match(critique.user, /non-empty follow_up/);
+
+  const vision = buildVisionMessages('Uprooted tree in the yard.');
+  assert.match(vision.user, /Put guesses in uncertain/);
+  assert.match(vision.user, /Do not mix guesses into visible/);
+  assert.match(vision.user, /Past-tense wording such as painted or replaced means done/);
+  assert.match(vision.user, /open trench, tools in use, or uncovered surfaces/);
+});
+
+test('typed plumbing facts stay on the shared list as separate owner statements', () => {
+  const facts = formatAllowedFacts(
+    'We replaced the damaged section of pipe the same day.',
+    'A cut copper pipe and a new coupling.'
+  );
+  assert.match(facts, /Owner stated as true: We replaced the damaged section of pipe the same day/);
+  assert.match(facts, /Plainly visible: A cut copper pipe and a new coupling/);
+});
+
+test('no-photo writer prompt stays on the older fact rules', () => {
+  const messages = buildTradeWriterMessages({
+    tradeLabel: 'HVAC',
+    voice: 'Talk about the install.',
+    job: 'Replaced an old AC condenser.',
+    ownerContext: '',
+    dmExample: 'Is the system not cooling?',
+    hasPhotos: false,
+  });
+  assert.doesNotMatch(messages.user, /ALLOWED FACTS/);
+  assert.match(messages.user, /talk like you live on the block/);
+  assert.match(messages.system, /On site today/);
+});
+
+test('on-screen text stays a complete phrase or falls back to the call to action', () => {
+  assert.equal(completeOnScreenText('Blue-gray flake floor', 'QUOTE'), 'Blue-gray flake floor');
+  assert.equal(
+    completeOnScreenText('If you want your garage floor to look like this, send me QUOTE', 'QUOTE'),
+    'DM QUOTE about this job'
+  );
+  assert.equal(completeOnScreenText('', 'QUOTE'), 'DM QUOTE about this job');
+});
+
 test('stock closers and a broken quote mark do not survive', () => {
   const post = generateTradePost({
     tradeId: 'landscaping',
@@ -695,6 +789,8 @@ test('trades without a sample still get first-person guidance', () => {
   assert.match(barber, /Need a QUOTE/i);
   assert.doesNotMatch(barber, /Caption:/);
   assert.match(painter, /Caption:/);
+  assert.match(painter, /Do not copy "today"/);
+  assert.doesNotMatch(barber, /done today|On site today/);
 });
 
 test('a photo-only upload instruction is not pasted as the caption', () => {

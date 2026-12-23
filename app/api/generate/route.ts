@@ -27,7 +27,7 @@ import {
   finalizeChannelPosts,
   normalizeChannelPosts,
 } from '@/lib/channelPosts';
-import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob, voiceIssues } from '@/lib/tradeQuality';
+import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, formatAllowedFacts, isWeakPhotoJob, visibleFromBrief, voiceIssues } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 import { recordEvent } from '@/lib/events';
 import { generateTradePhotoPost, logGenerateStep } from '@/lib/generatePhotoPost';
@@ -124,6 +124,7 @@ function visionBriefFrom(parsed: Record<string, unknown> | null): string {
     'status: ' + status,
     'matches_note: ' + matches,
     'visible: ' + visible,
+    'uncertain_guesses_not_facts: ' + (typeof parsed.uncertain === 'string' ? parsed.uncertain : ''),
     'completed_work: ' + completed,
     'do_not_claim: ' + avoid,
   ].join('\n');
@@ -166,6 +167,10 @@ async function callTradeWriterModel(params: {
     hasPhotos: params.images.length > 0,
     examples: formatTradeExamples(params.trade.id),
     visionBrief,
+    allowedFacts:
+      params.images.length > 0
+        ? formatAllowedFacts(params.job, visibleFromBrief(visionBrief))
+        : undefined,
     ctaKeyword: params.trade.ctaKeyword,
     feedback: params.feedback,
     previous: params.previous,
@@ -186,6 +191,10 @@ async function callTradeWriterModel(params: {
     tradeLabel: params.trade.label,
     job: params.job,
     visionBrief,
+    allowedFacts:
+      params.images.length > 0
+        ? formatAllowedFacts(params.job, visibleFromBrief(visionBrief))
+        : undefined,
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: first.caption,
@@ -215,6 +224,10 @@ async function callTradeWriterModel(params: {
     tradeLabel: params.trade.label,
     job: params.job,
     visionBrief,
+    allowedFacts:
+      params.images.length > 0
+        ? formatAllowedFacts(params.job, visibleFromBrief(visionBrief))
+        : undefined,
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: chosen.caption,

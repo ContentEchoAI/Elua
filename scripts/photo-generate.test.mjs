@@ -50,6 +50,8 @@ function mockPhotoFetch() {
           "We edged the lawn along the brick path and left the walk clear. I cut the grass even beside the path. The flowering bushes are still in. DM us 'QUOTE' and tell us if it's the front, the back, or both.",
         dm_reply:
           'Thanks for reaching out. Which part of the yard is this for, the front, the back, or both?',
+        follow_up:
+          'Thanks. Is the lawn the main part, or do the beds need work too?',
         google_business: 'Landscaping. Lawn edge trimmed along a brick path.',
         nextdoor: 'Hey neighbors. We trimmed the lawn edge along the brick path.',
         tiktok: 'Lawn edge trimmed.\n\nOn-screen text: Lawn edge trimmed',
@@ -63,6 +65,8 @@ function mockPhotoFetch() {
         "We edged the lawn along the brick path. The grass is cut even. DM us 'QUOTE' and tell us if it's the front, the back, or both.",
       dm_reply:
         'Thanks for reaching out. Which part of the yard is this for, the front, the back, or both?',
+      follow_up:
+        'Thanks. Is the lawn the main part, or do the beds need work too?',
       google_business: 'Landscaping. Lawn edge along a brick path.',
       nextdoor: 'Hey neighbors. Lawn edge along a brick path.',
       tiktok: 'Lawn edge.\n\nOn-screen text: Lawn edge',
@@ -78,10 +82,15 @@ test('photo trade posts call vision, then writer, then critique', async () => {
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     const system = body.messages[0].content;
+    const user = body.messages[1].content;
+    const userText = Array.isArray(user)
+      ? user.find((part) => part.type === 'text')?.text || ''
+      : user;
     calls.push({
       model: body.model,
       maxTokens: body.max_completion_tokens,
       system,
+      user: userText,
     });
     return mockPhotoFetch()(url, init);
   };
@@ -101,6 +110,7 @@ test('photo trade posts call vision, then writer, then critique', async () => {
     assert.match(result.production_plan.caption, /brick path/i);
     assert.equal(result.production_plan.cta, 'QUOTE');
     assert.ok(result.production_plan.dm_reply);
+    assert.match(result.production_plan.follow_up_message, /lawn|beds/i);
     assert.ok(result.production_plan.hashtags.length > 0);
     assert.ok(result.production_plan.channel_posts.google_business);
     assert.deepEqual(
@@ -111,7 +121,10 @@ test('photo trade posts call vision, then writer, then critique', async () => {
     assert.equal(calls[1].maxTokens, 1600);
     assert.equal(calls[2].maxTokens, 1600);
     assert.match(calls[0].system, /job photo/);
+    assert.match(calls[1].user, /ALLOWED FACTS/);
     assert.match(calls[2].system, /rereading/);
+    assert.match(calls[2].user, /ALLOWED FACTS/);
+    assert.ok(calls.length <= 4);
     assert.equal(
       calls.some((call) => call.maxTokens === 9000),
       false
@@ -187,6 +200,116 @@ test('Reel, TikTok, and Shorts photo posts keep audio direction and on-screen te
         /lawn edge/i
       );
     }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a writer follow-up survives when critique omits the field', async () => {
+  const originalFetch = globalThis.fetch;
+  const writerFollowUp =
+    'Thanks. Is this a leak, missing shingles, or a full roof look?';
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const system = body.messages[0].content;
+    if (system.includes('job photo')) {
+      return completion({
+        status: 'unclear',
+        visible: 'Dark architectural shingles on a ranch roof.',
+        uncertain: '',
+        matches_note: true,
+        completed_work: '',
+        do_not_claim: '',
+      });
+    }
+    if (system.includes('rereading')) {
+      return completion({
+        caption:
+          "The dark shingles run straight across this ranch roof. I like how even the courses look from the driveway. The ridge line is closed. DM us 'INSPECT' and tell us what you are seeing.",
+        dm_reply:
+          'Thanks for reaching out. Is this a leak, missing shingles, or a full replacement?',
+        google_business:
+          'Dark architectural shingles on this ranch roof. Learn more if you want a look.',
+        nextdoor:
+          'Dark architectural shingles on this ranch roof. Send a message if you want a look.',
+        tiktok:
+          'Dark shingles.\n\nOn-screen text: Dark shingles on the roof\n\n#Roofing #Roof #Local',
+        on_screen_text: 'Dark shingles on the roof',
+      });
+    }
+    return completion({
+      caption:
+        "The dark shingles run straight across this ranch roof. I like how even the courses look. The ridge line is closed. DM us 'INSPECT' and tell us what you are seeing.",
+      dm_reply:
+        'Thanks for reaching out. Is this a leak, missing shingles, or a full replacement?',
+      follow_up: writerFollowUp,
+      google_business: 'Dark shingles on this ranch roof. Learn more.',
+      nextdoor: 'Dark shingles on this ranch roof. Send a message.',
+      tiktok: 'Dark shingles.\n\nOn-screen text: Dark shingles\n\n#Roofing #Roof #Local',
+      on_screen_text: 'Dark shingles',
+    });
+  };
+
+  try {
+    const result = await generateTradePhotoPost({
+      apiKey: 'test-key',
+      model: 'gpt-4.1',
+      trade: resolveServiceTrade({ tradeId: 'roofing' }),
+      job: 'Architectural shingles on a ranch roof.',
+      ownerContext: '',
+      images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
+      outputs: ['Instagram Carousel'],
+    });
+    assert.ok(result);
+    assert.equal(result.production_plan.follow_up_message, writerFollowUp);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a long on-screen line falls back to a complete call-to-action phrase', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const system = body.messages[0].content;
+    if (system.includes('job photo')) {
+      return completion({
+        status: 'done',
+        visible: 'A blue-gray flake garage floor.',
+        uncertain: '',
+        matches_note: true,
+        completed_work: 'garage floor',
+        do_not_claim: '',
+      });
+    }
+    return completion({
+      caption:
+        "The blue-gray flake floor is in. I finished the garage this week. DM us 'QUOTE' and tell us the size of the floor.",
+      dm_reply: 'Thanks for reaching out. About how big is the garage floor?',
+      follow_up: 'Thanks. Is the floor bare concrete right now, or is there an old coating?',
+      google_business:
+        'Blue-gray flake garage floor. Learn more if you want a floor like this.',
+      nextdoor:
+        'Blue-gray flake garage floor on this job. Send a message if you want a quote.',
+      tiktok:
+        'Blue-gray flake floor.\n\nOn-screen text: If you want your garage floor to look like this\n\n#Garage #Floor #Local',
+      on_screen_text: 'If you want your garage floor to look like this, send me QUOTE',
+      audio_direction: 'Use light shop sounds and a steady pace.',
+    });
+  };
+
+  try {
+    const result = await generateTradePhotoPost({
+      apiKey: 'test-key',
+      model: 'gpt-4.1',
+      trade,
+      job: 'Blue-gray flake garage floor.',
+      ownerContext: 'Landscaping',
+      images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
+      outputs: ['TikTok Script'],
+    });
+    assert.ok(result);
+    assert.deepEqual(result.production_plan.on_screen_text, ['DM QUOTE about this job']);
   } finally {
     globalThis.fetch = originalFetch;
   }
