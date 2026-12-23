@@ -321,6 +321,7 @@ export default function Home() {
   const [generateError, setGenerateError] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [loadingElapsedSec, setLoadingElapsedSec] = useState(0);
   const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [wantsProUpgrade, setWantsProUpgrade] = useState(false);
   const [proCheck, setProCheck] = useState<
@@ -776,12 +777,9 @@ function getPlatformDisplayName(value?: string) {
   ];
 
   const makeMyPostLoadingMessages = [
-    'Reading your post details...',
-    'Finding the easiest post angle...',
-    'Building your posting pack...',
-    'Writing the caption and CTA...',
-    'Creating the follow-up reply...',
-    'Polishing the post so it is ready to use...',
+    'Looking at the photo...',
+    'Writing the caption, reply, and hashtags...',
+    'Checking the post before showing it...',
   ];
 
   const activeLoadingMessages =
@@ -909,12 +907,19 @@ function getPlatformDisplayName(value?: string) {
   useEffect(() => {
     if (!loading) return;
 
+    const startedAt = Date.now();
     const interval = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      setLoadingElapsedSec(elapsed);
+      if (isMakeMyPostMode) {
+        setLoadingStep(elapsed < 8 ? 0 : elapsed < 28 ? 1 : 2);
+        return;
+      }
       setLoadingStep((prev) => (prev + 1) % activeLoadingMessages.length);
-    }, 2800);
+    }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [loading, activeLoadingMessages.length]);
+  }, [loading, activeLoadingMessages.length, isMakeMyPostMode]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -1394,6 +1399,13 @@ function getPlatformDisplayName(value?: string) {
     setGenerateError('');
     setResults(null);
     setLoadingStep(0);
+    setLoadingElapsedSec(0);
+    window.requestAnimationFrame(() => {
+      document.getElementById('generate-post')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    });
 
     if (generationMode === 'viral_hooks') {
       setActiveTab('hooks');
@@ -3017,7 +3029,7 @@ function getPlatformDisplayName(value?: string) {
                 )}
 
                 {isMakeMyPostMode && (uploadedImages.length > 0 || content.trim()) ? (
-                  <div className="mt-4">
+                  <div id="generate-post" className="mt-4">
                     {signedIn ? (
                       <button
                         onClick={generateContent}
@@ -3045,11 +3057,13 @@ function getPlatformDisplayName(value?: string) {
                       </button>
                     )}
                     <p className="mt-2 text-center text-xs text-[#A8B5B2]">
-                      {signedIn
-                        ? `${freeLeft} free generations left`
-                        : guestUsed
-                          ? 'Free post used · create a free account for 5 more'
-                          : '1 free post now · 5 more with a free account'}
+                      {loading
+                        ? `This can take up to about a minute. ${loadingElapsedSec}s so far. The post appears as soon as it is ready.`
+                        : signedIn
+                          ? `${freeLeft} free generations left`
+                          : guestUsed
+                            ? 'Free post used · create a free account for 5 more'
+                            : '1 free post now · 5 more with a free account'}
                     </p>
                     {generateError && !loading ? (
                       <div className="mt-3 rounded-2xl border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-100">
@@ -3912,7 +3926,9 @@ function getPlatformDisplayName(value?: string) {
                   <h3 className="mb-2 text-xl font-semibold sm:text-2xl">
                     {generationMode === 'viral_hooks'
                       ? 'Generating 10 viral hooks...'
-                      : 'Building your growth system...'}
+                      : isMakeMyPostMode
+                        ? 'Making your post...'
+                        : 'Building your growth system...'}
                   </h3>
 
                   <p className="min-h-[24px] max-w-md text-sm text-[#C6CFCB] sm:text-base">
@@ -3920,8 +3936,9 @@ function getPlatformDisplayName(value?: string) {
                   </p>
 
                   <p className="mt-3 text-xs text-[#8A9A98] sm:text-sm">
-                    High-quality generations usually take 30–45 seconds. Keep this
-                      page open while Elua builds your result.
+                    {isMakeMyPostMode
+                      ? `This can take up to about a minute. ${loadingElapsedSec}s so far. Keep this page open. The post appears as soon as it is ready.`
+                      : 'High-quality generations usually take 30–45 seconds. Keep this page open while Elua builds your result.'}
                   </p>
                 </div>
               )}

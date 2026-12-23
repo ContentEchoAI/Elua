@@ -25,7 +25,8 @@
     "outreach:show": "node scripts/hummingbird-outreach-queue.mjs show",
     "test:trades": "node --test scripts/trade-generation.test.mjs",
     "test:channels": "node --test scripts/channel-posts.test.mjs",
-    "test:events": "node --test scripts/events.test.mjs"
+    "test:events": "node --test scripts/events.test.mjs",
+    "test:photo": "node --test scripts/photo-generate.test.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.0",
@@ -35,6 +36,7 @@
     "openai": "^6.35.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "sharp": "^0.35.6",
     "stripe": "^22.1.0"
   },
   "devDependencies": {

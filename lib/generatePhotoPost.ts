@@ -1,0 +1,435 @@
+import sharp from 'sharp';
+import {
+  channelPostsToApi,
+  finalizeChannelPosts,
+} from './channelPosts.ts';
+import { getSingleUploadedPhotoShotOrder } from './mediaPostQuality.ts';
+import {
+  generateTradePost,
+  writeTradePost,
+  type ResolvedTrade,
+  type TradePost,
+  type TradePostDraft,
+} from './tradePost.ts';
+import {
+  buildCritiqueMessages,
+  buildTradeWriterMessages,
+  buildVisionMessages,
+  isWeakPhotoJob,
+  voiceIssues,
+} from './tradeQuality.ts';
+import { formatTradeExamples } from './tradeExamples.ts';
+
+export type PhotoImage = {
+  dataUrl: string;
+  sourceType?: string;
+};
+
+type TokenUse = { prompt: number; completion: number; calls: number };
+
+const MAX_IMAGE_SIDE = 1600;
+
+export function logGenerateStep(step: string, startedAt: number) {
+  console.info(
+    JSON.stringify({
+      event: 'generate_step',
+      step,
+      ms: Math.max(0, Date.now() - startedAt),
+    })
+  );
+}
+
+export async function shrinkImageForVision(dataUrl: string): Promise<string> {
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!match) return dataUrl;
+
+  try {
+    const input = Buffer.from(match[2], 'base64');
+    const image = sharp(input, { failOn: 'none' }).rotate();
+    const meta = await image.metadata();
+    const width = meta.width || 0;
+    const height = meta.height || 0;
+    if (!width || !height || Math.max(width, height) <= MAX_IMAGE_SIDE) {
+      return dataUrl;
+    }
+
+    const output = await image
+      .resize({
+        width: MAX_IMAGE_SIDE,
+        height: MAX_IMAGE_SIDE,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+    return `data:image/jpeg;base64,${output.toString('base64')}`;
+  } catch (error) {
+    console.warn(
+      'Image shrink skipped:',
+      error instanceof Error ? error.message : 'unknown error'
+    );
+    return dataUrl;
+  }
+}
+
+async function chatJson(params: {
+  apiKey: string;
+  model: string;
+  system: string;
+  user: string;
+  images?: PhotoImage[];
+  temperature: number;
+  maxTokens: number;
+  usage: TokenUse;
+}): Promise<Record<string, unknown> | null> {
+  const imageParts = (params.images || [])
+    .filter((image) => typeof image.dataUrl === 'string' && image.dataUrl)
+    .map((image) => ({
+      type: 'image_url',
+      image_url: { url: image.dataUrl },
+    }));
+  const userContent =
+    imageParts.length > 0
+      ? [{ type: 'text', text: params.user }, ...imageParts]
+      : params.user;
+
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + params.apiKey,
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: [
+        { role: 'system', content: params.system },
+        { role: 'user', content: userContent },
+      ],
+      temperature: params.temperature,
+      max_completion_tokens: params.maxTokens,
+      response_format: { type: 'json_object' },
+    }),
+  });
+
+  if (!response.ok) {
+    console.error('Photo post API error:', response.status);
+    return null;
+  }
+
+  const data = await response.json();
+  params.usage.prompt += data.usage?.prompt_tokens || 0;
+  params.usage.completion += data.usage?.completion_tokens || 0;
+  params.usage.calls += 1;
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function draftFromJson(parsed: Record<string, unknown> | null): TradePostDraft | null {
+  if (!parsed) return null;
+  return {
+    caption: typeof parsed.caption === 'string' ? parsed.caption : '',
+    dmReply: typeof parsed.dm_reply === 'string' ? parsed.dm_reply : '',
+    followUp: typeof parsed.follow_up === 'string' ? parsed.follow_up : '',
+    googleBusiness:
+      typeof parsed.google_business === 'string' ? parsed.google_business : '',
+    nextdoor: typeof parsed.nextdoor === 'string' ? parsed.nextdoor : '',
+    tiktok: typeof parsed.tiktok === 'string' ? parsed.tiktok : '',
+    visible: typeof parsed.visible === 'string' ? parsed.visible : '',
+    onScreen:
+      typeof parsed.on_screen_text === 'string' ? parsed.on_screen_text : '',
+    hashtags: Array.isArray(parsed.hashtags)
+      ? parsed.hashtags.filter((tag): tag is string => typeof tag === 'string')
+      : [],
+  };
+}
+
+function visionBriefFrom(parsed: Record<string, unknown> | null): string {
+  if (!parsed) return '';
+  const status = typeof parsed.status === 'string' ? parsed.status : 'unclear';
+  const visible = typeof parsed.visible === 'string' ? parsed.visible : '';
+  const completed =
+    typeof parsed.completed_work === 'string' ? parsed.completed_work : '';
+  const avoid = typeof parsed.do_not_claim === 'string' ? parsed.do_not_claim : '';
+  const matches = parsed.matches_note === false ? 'no' : 'yes';
+  return [
+    'status: ' + status,
+    'matches_note: ' + matches,
+    'visible: ' + visible,
+    'completed_work: ' + completed,
+    'do_not_claim: ' + avoid,
+  ].join('\n');
+}
+
+async function writePhotoTradeDraft(params: {
+  apiKey: string;
+  model: string;
+  trade: ResolvedTrade;
+  job: string;
+  ownerContext: string;
+  images: PhotoImage[];
+  visionBrief: string;
+  feedback: string[];
+  previous?: { caption?: string; dmReply?: string };
+  usage: TokenUse;
+}): Promise<TradePostDraft | null> {
+  const messages = buildTradeWriterMessages({
+    tradeLabel: params.trade.label,
+    voice: params.trade.voice,
+    job: params.job,
+    ownerContext: params.ownerContext,
+    dmExample: params.trade.dmReply,
+    hasPhotos: params.images.length > 0,
+    examples: formatTradeExamples(params.trade.id),
+    visionBrief: params.visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    feedback: params.feedback,
+    previous: params.previous,
+  });
+
+  const writerStarted = Date.now();
+  const written = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: messages.system,
+    user: messages.user,
+    images: params.images,
+    temperature: 0.7,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  logGenerateStep('trade_writer', writerStarted);
+
+  const first = draftFromJson(written);
+  if (!first?.caption) return first;
+
+  const critique = buildCritiqueMessages({
+    tradeLabel: params.trade.label,
+    job: params.job,
+    visionBrief: params.visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    draft: JSON.stringify({
+      caption: first.caption,
+      dm_reply: first.dmReply,
+      follow_up: first.followUp,
+      google_business: first.googleBusiness,
+      nextdoor: first.nextdoor,
+      tiktok: first.tiktok,
+      on_screen_text: first.onScreen,
+    }),
+  });
+
+  const critiqueStarted = Date.now();
+  const revised = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: critique.system,
+    user: critique.user,
+    temperature: 0.4,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  logGenerateStep('critique', critiqueStarted);
+
+  const next = draftFromJson(revised);
+  const chosen = next?.caption ? next : first;
+  if (!chosen?.caption) return chosen;
+
+  const thin = voiceIssues(chosen.caption, params.job);
+  if (thin.length === 0) {
+    return { ...chosen, visible: chosen.visible || params.visionBrief };
+  }
+
+  const again = buildCritiqueMessages({
+    tradeLabel: params.trade.label,
+    job: params.job,
+    visionBrief: params.visionBrief,
+    ctaKeyword: params.trade.ctaKeyword,
+    draft: JSON.stringify({
+      caption: chosen.caption,
+      dm_reply: chosen.dmReply,
+      follow_up: chosen.followUp,
+      google_business: chosen.googleBusiness,
+      nextdoor: chosen.nextdoor,
+      tiktok: chosen.tiktok,
+      on_screen_text: chosen.onScreen,
+    }),
+  });
+
+  const retryStarted = Date.now();
+  const fixed = await chatJson({
+    apiKey: params.apiKey,
+    model: params.model,
+    system: again.system + ' Fix these: ' + thin.join(' '),
+    user: again.user,
+    temperature: 0.4,
+    maxTokens: 1600,
+    usage: params.usage,
+  });
+  logGenerateStep('critique_retry', retryStarted);
+
+  const last = draftFromJson(fixed);
+  if (!last?.caption) {
+    return { ...chosen, visible: chosen.visible || params.visionBrief };
+  }
+  return { ...last, visible: last.visible || params.visionBrief };
+}
+
+function responseFromTradePost(params: {
+  post: TradePost;
+  job: string;
+  outputs: string[];
+  images: PhotoImage[];
+  writerModel: string;
+  usage: TokenUse;
+}) {
+  const platforms =
+    params.outputs.length > 0
+      ? params.outputs
+      : ['Instagram Carousel', 'Facebook Post'];
+  const content: Record<string, string> = {};
+  for (const platform of platforms) content[platform] = params.post.caption;
+
+  const shotOrder = getSingleUploadedPhotoShotOrder({
+    uploadedVisualCount: params.images.length,
+    hasUploadedVideoFrames: params.images.some(
+      (image) => image.sourceType === 'video_frame'
+    ),
+    selectedOutputs: platforms,
+    originalRequest: params.job,
+  });
+
+  const channelPosts = params.post.channelPosts
+    ? channelPostsToApi(params.post.channelPosts)
+    : channelPostsToApi(
+        finalizeChannelPosts(undefined, {
+          caption: params.post.caption,
+          cta: params.post.cta,
+          tradeLabel: params.post.tradeLabel,
+          hashtags: params.post.hashtags,
+          context: params.job,
+        })
+      );
+
+  return {
+    mode: 'make_my_post' as const,
+    strategy: { core_angle: params.post.tradeLabel },
+    best_output: {
+      platform: platforms[0],
+      reason: 'Written from your trade and job photo.',
+      content: params.post.caption,
+    },
+    content,
+    production_plan: {
+      format: platforms[0],
+      concept: params.post.tradeLabel,
+      caption: params.post.caption,
+      cta: params.post.cta,
+      dm_reply: params.post.dmReply,
+      follow_up_message: params.post.followUp,
+      hashtags: params.post.hashtags,
+      shot_order: shotOrder || undefined,
+      channel_posts: channelPosts,
+    },
+    monetization: { cta_strategy: params.post.cta },
+    writer_usage: {
+      model: params.writerModel,
+      prompt_tokens: params.usage.prompt,
+      completion_tokens: params.usage.completion,
+      calls: params.usage.calls,
+    },
+  };
+}
+
+export async function generateTradePhotoPost(params: {
+  apiKey: string;
+  model: string;
+  trade: ResolvedTrade;
+  job: string;
+  ownerContext: string;
+  images: PhotoImage[];
+  outputs: string[];
+}) {
+  const totalStarted = Date.now();
+  const usage: TokenUse = { prompt: 0, completion: 0, calls: 0 };
+
+  const shrinkStarted = Date.now();
+  const images = await Promise.all(
+    params.images.map(async (image) => ({
+      ...image,
+      dataUrl: await shrinkImageForVision(image.dataUrl),
+    }))
+  );
+  logGenerateStep('shrink_images', shrinkStarted);
+
+  let visionBrief = '';
+  if (images.length > 0) {
+    const vision = buildVisionMessages(params.job);
+    const visionStarted = Date.now();
+    const seen = await chatJson({
+      apiKey: params.apiKey,
+      model: params.model,
+      system: vision.system,
+      user: vision.user,
+      images,
+      temperature: 0.2,
+      maxTokens: 500,
+      usage,
+    });
+    logGenerateStep('vision', visionStarted);
+    visionBrief = visionBriefFrom(seen);
+    if (isWeakPhotoJob(params.job)) {
+      visionBrief = visionBrief
+        .replace(/status:\s*\S+/, 'status: unclear')
+        .replace(/matches_note:\s*\S+/, 'matches_note: no');
+      visionBrief +=
+        '\nThe owner says this photo may not show the work. Do not describe a finished result.';
+    }
+  }
+
+  const tradePost = await writeTradePost({
+    maxAttempts: 2,
+    tradeId: params.trade.id,
+    tradeOther: params.trade.id === 'other' ? params.trade.label : '',
+    businessType: params.trade.label,
+    job: params.job,
+    writer: ({ feedback, previous }) =>
+      writePhotoTradeDraft({
+        apiKey: params.apiKey,
+        model: params.model,
+        trade: params.trade,
+        job: params.job,
+        ownerContext: params.ownerContext,
+        images,
+        visionBrief,
+        feedback,
+        previous,
+        usage,
+      }),
+  });
+
+  const post =
+    tradePost ||
+    generateTradePost({
+      tradeId: params.trade.id,
+      tradeOther: params.trade.id === 'other' ? params.trade.label : '',
+      businessType: params.trade.label,
+      job: params.job,
+    });
+
+  logGenerateStep('photo_post_total', totalStarted);
+  if (!post) return null;
+
+  return responseFromTradePost({
+    post,
+    job: params.job,
+    outputs: params.outputs,
+    images,
+    writerModel: params.model,
+    usage,
+  });
+}

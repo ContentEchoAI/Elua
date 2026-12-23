@@ -30,6 +30,7 @@ import {
 import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob, voiceIssues } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 import { recordEvent } from '@/lib/events';
+import { generateTradePhotoPost, logGenerateStep } from '@/lib/generatePhotoPost';
 
 type TradeWriterImage = { dataUrl?: string };
 
@@ -3534,6 +3535,61 @@ export async function POST(req: Request) {
     }
 
     const mode = generationMode || 'growth_system';
+    const photoTrade = resolveServiceTradeFromProfile(businessProfile);
+
+    if (
+      mode === 'make_my_post' &&
+      hasUploadedImages &&
+      photoTrade
+    ) {
+      const photoStarted = Date.now();
+      const photoResult = await generateTradePhotoPost({
+        apiKey,
+        model: writerModelFor(req),
+        trade: photoTrade,
+        job: content,
+        ownerContext: formatBusinessProfileForPrompt(businessProfile),
+        images: normalizedUploadedImages.map((image) => ({
+          dataUrl: image.dataUrl || '',
+          sourceType: image.sourceType,
+        })),
+        outputs:
+          Array.isArray(selectedOutputs) && selectedOutputs.length > 0
+            ? selectedOutputs.filter((output) =>
+                [
+                  'Instagram Reel',
+                  'Instagram Carousel',
+                  'TikTok Script',
+                  'LinkedIn Post',
+                  'Facebook Post',
+                  'YouTube Shorts Script',
+                ].includes(output)
+              )
+            : ['Instagram Carousel', 'Facebook Post'],
+      });
+      logGenerateStep('photo_trade_path', photoStarted);
+
+      if (photoResult) {
+        markGuestUsed();
+        if (userId) {
+          await recordEvent('signed_in_generate', {
+            signed_in: true,
+            plan: isProUser ? 'pro' : 'free',
+          });
+        }
+        return NextResponse.json(photoResult);
+      }
+
+      const fallback = tradeTemplateResponse(
+        content,
+        businessProfile,
+        ['Instagram Carousel', 'Facebook Post']
+      );
+      if (fallback) {
+        markGuestUsed();
+        return NextResponse.json(fallback);
+      }
+    }
 
     const allowedContentOutputs = [
       'Instagram Reel',
