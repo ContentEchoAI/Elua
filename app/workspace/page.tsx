@@ -1352,7 +1352,8 @@ function getPlatformDisplayName(value?: string) {
     logEvent('guest_generate', {
       source: uploadedImages.some((img) => img.id.startsWith('demo-')) ? 'demo' : 'upload',
     });
-    await generateContent();
+    const ok = await generateContent();
+    if (!ok) return;
     try {
       window.localStorage.setItem('eluaGuestUsed', '1');
     } catch {}
@@ -1361,7 +1362,7 @@ function getPlatformDisplayName(value?: string) {
   const generateContent = async () => {
     if (!isLoaded) {
       alert('Please wait a second while your account loads.');
-      return;
+      return false;
     }
 
 
@@ -1372,17 +1373,20 @@ function getPlatformDisplayName(value?: string) {
           ? 'Please upload at least one photo, short video, or add a short post idea.'
           : 'Please enter a content idea first.'
       );
-      return;
+      return false;
     }
 
     if (signedIn && isContentPlanMode && selectedOutputs.length === 0) {
       alert('Please select at least one platform.');
-      return;
+      return false;
     }
 
     if (signedIn && !isPro && generationsUsed >= MAX_FREE) {
-      alert("You've reached your 5 free generations. Upgrade to Pro!");
-      return;
+      logEvent('free_limit_reached', { plan: 'free', signed_in: true });
+      setGenerateError(
+        'You have used all 5 free generations. Upgrade to Pro for unlimited posts, or email if you want the posts done for you.'
+      );
+      return false;
     }
 
     setLoading(true);
@@ -1498,6 +1502,12 @@ function getPlatformDisplayName(value?: string) {
       }
 
       setResults(data as Results);
+      window.requestAnimationFrame(() => {
+        document.getElementById('your-post')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
       setRecentGenerationHistory((prev) =>
         [
           {
@@ -1519,6 +1529,7 @@ function getPlatformDisplayName(value?: string) {
         setGenerationsUsed(nextUsed);
         localStorage.setItem('generationsUsed', String(nextUsed));
       }
+      return true;
     } catch (error) {
       const errorMessage =
         error instanceof Error
@@ -1532,6 +1543,7 @@ function getPlatformDisplayName(value?: string) {
       );
 
       console.warn('Generate warning:', error);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -2787,19 +2799,17 @@ function getPlatformDisplayName(value?: string) {
 
         <div className="mb-4 grid gap-4 lg:mb-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-start">
           <div className="max-w-4xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#1E3238] bg-[#101D20] px-3 py-1.5 text-xs text-[#C6CFCB] sm:px-4 sm:py-2 sm:text-sm">
+            <div className="mb-3 hidden items-center gap-2 rounded-full border border-[#1E3238] bg-[#101D20] px-3 py-1.5 text-xs text-[#C6CFCB] sm:inline-flex sm:px-4 sm:py-2 sm:text-sm">
               <span className="text-[#F2705B]">✦</span>
               AI posting assistant for every service trade
             </div>
 
-            <h1 className="max-w-4xl text-[2.1rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              Turn your business photos into ready-to-post content.
+            <h1 className="max-w-4xl text-[1.45rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              Add a photo or tap a sample.
             </h1>
 
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A8B5B2] sm:mt-5 sm:text-lg">
-              Upload business photos or short clips. Elua creates the caption, CTA,
-              follow-up reply, hashtags, and posting direction, plus versions to
-              paste on Google Business Profile, Nextdoor, and TikTok.
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#A8B5B2] sm:mt-5 sm:text-lg">
+              First post is free. No account needed.
             </p>
           </div>
 
@@ -2903,20 +2913,6 @@ function getPlatformDisplayName(value?: string) {
           <div className="order-1 min-w-0">
             <div className="rounded-3xl border border-[#1E3238] bg-[#101D20]/90 p-4 sm:p-6">
               <div className="mb-4">
-                <TradePicker
-                  tradeId={businessProfile.tradeId}
-                  tradeOther={businessProfile.tradeOther}
-                  onChange={(next) =>
-                    setBusinessProfile((current) => ({
-                      ...current,
-                      tradeId: next.tradeId,
-                      tradeOther: next.tradeOther,
-                      businessType: next.businessType || current.businessType,
-                    }))
-                  }
-                />
-              </div>
-              <div className="mb-4">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-[#A8B5B2]">
                     Upload photos or short clips
@@ -2934,18 +2930,20 @@ function getPlatformDisplayName(value?: string) {
 
                 {isMakeMyPostMode && (
                   <div className="rounded-2xl border border-dashed border-[#F2705B]/40 bg-[#F2705B]/10 p-4">
-                    <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-[#FBD3C9]">
-                          Upload photos or short clips from your business
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-[#A8B5B2] sm:text-sm">
-                          Add up to 6 photos or short clip frames. Elua will choose the strongest visuals, write the caption, CTA, DM reply, hashtags, and posting direction, plus Google Business Profile, Nextdoor, and TikTok versions.
-                        </p>
-                      </div>
+                    <div className="mb-3 flex flex-col gap-3">
+                      {uploadedImages.length === 0 ? (
+                        <div>
+                          <p className="text-sm font-semibold text-[#FBD3C9]">
+                            Upload photos or short clips from your business
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[#A8B5B2] sm:text-sm">
+                            Add up to 6 photos or short clips. Then tap Make My Free Post.
+                          </p>
+                        </div>
+                      ) : null}
 
-                      <label className={!signedIn ? "w-fit cursor-pointer rounded-xl border border-white/25 bg-transparent px-3 py-2 text-xs font-medium text-[#A8B5B2] transition hover:border-white/40 hover:text-white" : "w-fit cursor-pointer rounded-xl bg-white px-3 py-2 text-xs font-semibold text-black transition hover:scale-[1.03]"}>
-                        Add Media
+                      <label className="flex w-full cursor-pointer items-center justify-center rounded-2xl bg-[#F2705B] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#F8836B]">
+                        {uploadedImages.length > 0 ? 'Add another photo' : 'Add Media'}
                         <input
                           type="file"
                           accept="image/*,video/*"
@@ -2963,7 +2961,7 @@ function getPlatformDisplayName(value?: string) {
                             key={image.id}
                             className="overflow-hidden rounded-xl border border-[#F2705B]/20 bg-[#092B33]/60"
                           >
-                            <div className="relative aspect-square">
+                            <div className="relative aspect-[4/3] sm:aspect-square">
                               <img
                                 src={image.dataUrl}
                                 alt={`Uploaded ${image.sourceType === 'video_frame' ? 'video frame' : 'photo'} ${index + 1}`}
@@ -2986,12 +2984,11 @@ function getPlatformDisplayName(value?: string) {
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-[#1E3238] bg-[#092B33]/50 p-3 text-xs leading-relaxed text-[#A8B5B2] sm:text-sm">
-                        No media uploaded yet. Upload real work photos, short clips, before/afters, product shots, client-safe examples, or workspace/service visuals.
+                      <div className="space-y-3">
                         {!signedIn && (
-                          <div className="mt-3 rounded-xl border border-[#F2705B]/50 bg-[#F2705B]/15 p-3">
+                          <div className="rounded-xl border border-[#F2705B]/50 bg-[#F2705B]/15 p-3">
                             <p className="mb-2 text-center text-sm font-bold text-white">
-                              {demoLoading ? 'Loading demo photo...' : 'No photo needed — just tap a sample →'}
+                              {demoLoading ? 'Loading demo photo...' : 'No photo needed — just tap a sample'}
                             </p>
                             <div className="grid grid-cols-2 gap-2">
                               {DEMO_PHOTOS.map((demo) => (
@@ -3000,7 +2997,7 @@ function getPlatformDisplayName(value?: string) {
                                   type="button"
                                   onClick={() => handleDemoPhoto(demo)}
                                   disabled={demoLoading}
-                                  className="rounded-xl bg-[#F2705B] px-3 py-2.5 text-center text-xs font-bold text-white shadow-md transition hover:scale-[1.03] hover:bg-[#F8836B] disabled:opacity-60"
+                                  className="rounded-xl bg-[#F2705B] px-3 py-3 text-center text-sm font-bold text-white shadow-md transition hover:scale-[1.03] hover:bg-[#F8836B] disabled:opacity-60"
                                 >
                                   {loadingDemoId === demo.id ? 'Loading…' : demo.label}
                                 </button>
@@ -3008,10 +3005,81 @@ function getPlatformDisplayName(value?: string) {
                             </div>
                           </div>
                         )}
+                        <div className="rounded-xl border border-[#1E3238] bg-[#092B33]/50 p-3 text-xs leading-relaxed text-[#A8B5B2] sm:text-sm">
+                          No media uploaded yet. Use a real job photo from your phone, or tap a sample above.
+                        </div>
                       </div>
                     )}
                   </div>
                 )}
+
+                {isMakeMyPostMode && (uploadedImages.length > 0 || content.trim()) ? (
+                  <div className="mt-4">
+                    {signedIn ? (
+                      <button
+                        onClick={generateContent}
+                        disabled={loading || !isLoaded}
+                        className="w-full rounded-2xl bg-gradient-to-r from-[#F2705B] to-[#D8543F] py-3.5 text-sm font-semibold transition hover:scale-[1.02] disabled:bg-none disabled:bg-[#16262B] disabled:text-[#8A9A98] disabled:hover:scale-100 sm:py-5 sm:text-lg"
+                      >
+                        {loading ? activeLoadingMessages[loadingStep] : 'Make My Post'}
+                      </button>
+                    ) : guestUsed ? (
+                      <SignUpButton mode="modal">
+                        <button
+                          onClick={() => logEvent('guest_signup_click')}
+                          className="w-full rounded-2xl bg-gradient-to-r from-[#F2705B] to-[#D8543F] py-3.5 text-sm font-semibold transition hover:scale-[1.02] sm:py-5 sm:text-lg"
+                        >
+                          Create Free Account for 5 More Free Posts
+                        </button>
+                      </SignUpButton>
+                    ) : (
+                      <button
+                        onClick={guestGenerate}
+                        disabled={loading || !isLoaded}
+                        className="w-full rounded-2xl bg-gradient-to-r from-[#F2705B] to-[#D8543F] py-3.5 text-sm font-semibold transition hover:scale-[1.02] disabled:bg-none disabled:bg-[#16262B] disabled:text-[#8A9A98] disabled:hover:scale-100 sm:py-5 sm:text-lg"
+                      >
+                        {loading ? activeLoadingMessages[loadingStep] : 'Make My Free Post — No Account Needed'}
+                      </button>
+                    )}
+                    <p className="mt-2 text-center text-xs text-[#A8B5B2]">
+                      {signedIn
+                        ? `${freeLeft} free generations left`
+                        : guestUsed
+                          ? 'Free post used · create a free account for 5 more'
+                          : '1 free post now · 5 more with a free account'}
+                    </p>
+                    {generateError && !loading ? (
+                      <div className="mt-3 rounded-2xl border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-100">
+                        <p className="font-semibold text-red-200">
+                          Generation did not complete
+                        </p>
+                        <p className="mt-1 text-red-100/80">{generateError}</p>
+                        <button
+                          type="button"
+                          onClick={() => setGenerateError('')}
+                          className="mt-3 rounded-full bg-red-500/20 px-4 py-2 text-xs font-semibold text-red-100"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="mt-4">
+                  <TradePicker
+                    tradeId={businessProfile.tradeId}
+                    tradeOther={businessProfile.tradeOther}
+                    onChange={(next) =>
+                      setBusinessProfile((current) => ({
+                        ...current,
+                        tradeId: next.tradeId,
+                        tradeOther: next.tradeOther,
+                        businessType: next.businessType || current.businessType,
+                      }))
+                    }
+                  />
+                </div>
 
                 {isMakeMyPostMode ? (
                   <details className="mt-4 rounded-2xl border border-[#1E3238] bg-[#092B33]/30 p-3">
@@ -3252,14 +3320,19 @@ function getPlatformDisplayName(value?: string) {
                 </div>
               )}
 
-              {signedIn ? (
+              {isMakeMyPostMode ? (
+                uploadedImages.length === 0 ? (
+                  <p className="text-center text-sm text-[#A8B5B2]">
+                    Add a photo or tap a sample, then make your free post.
+                  </p>
+                ) : null
+              ) : signedIn ? (
                 <button
                   onClick={generateContent}
                   disabled={
                     loading ||
                     !isLoaded ||
-                    (!content.trim() &&
-                      !(isMakeMyPostMode && uploadedImages.length > 0))
+                    !content.trim()
                   }
                   className={`w-full rounded-2xl py-3.5 text-sm font-semibold transition hover:scale-[1.02] disabled:bg-none disabled:bg-[#16262B] disabled:text-[#8A9A98] disabled:hover:scale-100 sm:py-5 sm:text-lg ${
                     generationMode === 'viral_hooks'
@@ -3270,16 +3343,10 @@ function getPlatformDisplayName(value?: string) {
                   {loading
                     ? generationMode === 'viral_hooks'
                       ? 'Generating hooks...'
-                      : isMakeMyPostMode
-                        ? activeLoadingMessages[loadingStep]
-                        : 'Building content plan...'
+                      : 'Building content plan...'
                     : generationMode === 'viral_hooks'
                       ? 'Generate 10 Viral Hooks'
-                      : isMakeMyPostMode
-                        ? uploadedImages.length > 0
-                          ? 'Make My Post'
-                          : 'Make My Post'
-                        : 'Generate My Content + Money Plan'}
+                      : 'Generate My Content + Money Plan'}
                 </button>
               ) : guestUsed ? (
                 <SignUpButton mode="modal">
@@ -3293,12 +3360,7 @@ function getPlatformDisplayName(value?: string) {
               ) : (
                 <button
                   onClick={guestGenerate}
-                  disabled={
-                    loading ||
-                    !isLoaded ||
-                    (!content.trim() &&
-                      !(isMakeMyPostMode && uploadedImages.length > 0))
-                  }
+                  disabled={loading || !isLoaded || !content.trim()}
                   className="w-full rounded-2xl bg-gradient-to-r from-[#F2705B] to-[#D8543F] py-3.5 text-sm font-semibold transition hover:scale-[1.02] disabled:bg-none disabled:bg-[#16262B] disabled:text-[#8A9A98] disabled:hover:scale-100 sm:py-5 sm:text-lg"
                 >
                   {loading ? activeLoadingMessages[loadingStep] : 'Make My Free Post — No Account Needed'}
@@ -3306,7 +3368,7 @@ function getPlatformDisplayName(value?: string) {
               )}
 
               <div className="mt-2.5 flex items-center justify-between text-xs text-[#A8B5B2]">
-                <p>{signedIn ? `${freeLeft} free generations left` : guestUsed ? 'Free post used · create a free account for 5 more' : '1 free post now · 5 more with a free account'}</p>
+                <p>{isMakeMyPostMode && uploadedImages.length > 0 ? '' : signedIn ? `${freeLeft} free generations left` : guestUsed ? 'Free post used · create a free account for 5 more' : '1 free post now · 5 more with a free account'}</p>
                 {signedIn && isPro ? (
                   <button
                     onClick={handleManageSubscription}
@@ -3335,7 +3397,7 @@ function getPlatformDisplayName(value?: string) {
             </div>
           </div>
 
-          <div className="order-2 min-w-0 rounded-3xl border border-[#1E3238] bg-[#101D20]/90 p-4 sm:p-6 lg:flex lg:h-full lg:min-h-[760px] lg:flex-col">
+          <div id="your-post" className="order-2 min-w-0 rounded-3xl border border-[#1E3238] bg-[#101D20]/90 p-4 sm:p-6 lg:flex lg:h-full lg:min-h-[760px] lg:flex-col">
             <div className="mb-3 flex shrink-0 flex-col gap-3 sm:mb-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 className="text-2xl font-semibold sm:text-3xl">
@@ -3670,11 +3732,23 @@ function getPlatformDisplayName(value?: string) {
                     </button>
 
                     {!signedIn && guestUsed && (
-                      <div className="mt-4 lg:hidden">
+                      <div className="mt-4">
+                        <p className="text-sm font-semibold text-white">
+                          Next step: 5 more free posts
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-[#C6CFCB]">
+                          Create a free account for 5 more posts, one time. No
+                          credit card. After that, Pro is $19/month for unlimited
+                          posts. ChatGPT or your phone can draft a caption. Elua
+                          writes trade wording, a DM reply, and paste-ready
+                          Google Business Profile, Nextdoor, and TikTok versions.
+                          If you sign in and connect Instagram or Facebook, Elua
+                          can publish after you approve.
+                        </p>
                         <SignUpButton mode="modal">
                           <button
                             onClick={() => logEvent('guest_signup_click')}
-                            className="w-full rounded-2xl bg-gradient-to-r from-[#F2705B] to-[#D8543F] py-3.5 text-sm font-semibold transition hover:scale-[1.02] sm:py-5 sm:text-lg"
+                            className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#F2705B] to-[#D8543F] py-3.5 text-sm font-semibold transition hover:scale-[1.02] sm:py-5 sm:text-lg"
                           >
                             Create Free Account for 5 More Free Posts
                           </button>
@@ -3682,6 +3756,35 @@ function getPlatformDisplayName(value?: string) {
                         <p className="mt-2 text-center text-xs text-[#A8B5B2]">
                           Free post used · create a free account for 5 more
                         </p>
+                        <a
+                          href="/pricing"
+                          className="mt-3 inline-flex text-xs font-semibold text-[#F2705B] underline underline-offset-2"
+                        >
+                          See Pro and done-for-you pricing
+                        </a>
+                      </div>
+                    )}
+
+                    {signedIn && !isPro && generationsUsed >= MAX_FREE && (
+                      <div className="mt-4 rounded-2xl border border-[#F2705B]/40 bg-[#F2705B]/10 p-4">
+                        <p className="text-sm font-semibold text-white">
+                          Next step: Elua Pro — $19/month
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-[#C6CFCB]">
+                          You used the 5 free account posts. Pro is unlimited
+                          generations. You still review every post. Copy and
+                          paste, or connect Instagram or Facebook and publish
+                          after you approve. If you would rather not do it
+                          yourself, done-for-you starts at $179/month.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleUpgrade}
+                          disabled={upgradeLoading}
+                          className="mt-3 w-full rounded-2xl bg-[#F2705B] py-3 text-sm font-semibold text-white"
+                        >
+                          {upgradeLoading ? 'Opening checkout...' : 'Start Elua Pro — $19/mo'}
+                        </button>
                       </div>
                     )}
                   </div>
@@ -3777,7 +3880,7 @@ function getPlatformDisplayName(value?: string) {
                   </div>
                 )}
 
-              {generateError && !loading && (
+              {generateError && !loading && !isMakeMyPostMode && (
                 <div className="mb-5 rounded-3xl border border-red-500/30 bg-red-950/30 p-5 text-sm text-red-100">
                   <p className="mb-1 font-semibold text-red-200">
                     Generation did not complete
