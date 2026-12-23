@@ -11,6 +11,40 @@ export type InstallGuide = {
   steps: string[];
 };
 
+export const INSTALL_DISMISS_KEY = 'elua-install-dismissed';
+export const INSTALL_POST_FINISHED_KEY = 'elua-finished-post';
+export const INSTALL_POST_FINISHED_EVENT = 'elua-post-finished';
+export const INSTALL_GUEST_USED_KEY = 'eluaGuestUsed';
+export const INSTALL_GENERATIONS_USED_KEY = 'generationsUsed';
+
+type ReadableStorage = {
+  getItem(key: string): string | null;
+};
+
+/** First-time visitors have not finished a post, so skip the install card. */
+export function hasFinishedInstallPost(storage: ReadableStorage): boolean {
+  try {
+    if (storage.getItem(INSTALL_POST_FINISHED_KEY) === '1') return true;
+    if (storage.getItem(INSTALL_GUEST_USED_KEY) === '1') return true;
+    const used = Number(storage.getItem(INSTALL_GENERATIONS_USED_KEY) || '0');
+    return Number.isFinite(used) && used > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function shouldShowInstallCard(input: {
+  dismissed: boolean;
+  standalone: boolean;
+  finishedPost: boolean;
+  appleMobile: boolean;
+  android: boolean;
+  compactViewport: boolean;
+}): boolean {
+  if (input.dismissed || input.standalone || !input.finishedPost) return false;
+  return input.appleMobile || input.android || input.compactViewport;
+}
+
 const IOS_NON_SAFARI =
   /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|Instagram|FBAN|FBAV|FB_IAB|FBIOS|BytedanceWebview|TikTok|Musical_ly|Snapchat|Twitter|LinkedIn|Line\/|GSA\/|MicroMessenger|Pinterest/i;
 
