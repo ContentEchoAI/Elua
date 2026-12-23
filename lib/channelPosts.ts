@@ -272,6 +272,34 @@ function normalizeTag(tag: string) {
   return /^#[\p{L}\p{N}_]+$/u.test(withHash) ? withHash : '';
 }
 
+function completeOnScreenPhrase(text: string, fallback: string): string {
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  const backup = (fallback || '').replace(/[.!?…]+$/g, '').replace(/\s+/g, ' ').trim();
+  const cut =
+    !clean ||
+    /\b(a|an|the|about|for|of|to|and|or|with|if)$/i.test(clean) ||
+    /^(if|when)\b/i.test(clean) ||
+    /\bthinking about\b/i.test(clean);
+  const chosen = cut ? backup || clean : clean;
+  if (chosen.length <= 42 && !/\b(a|an|the|about|for|of|to|and|or|with)$/i.test(chosen)) {
+    return chosen;
+  }
+  const words = chosen.split(/\s+/).filter(Boolean);
+  const kept: string[] = [];
+  for (const word of words) {
+    const next = [...kept, word].join(' ');
+    if (next.length > 42) break;
+    kept.push(word);
+  }
+  while (
+    kept.length > 1 &&
+    /^(a|an|the|about|for|of|to|and|or|with)$/i.test(kept[kept.length - 1])
+  ) {
+    kept.pop();
+  }
+  return kept.join(' ');
+}
+
 export function shapeTikTok(text: string, fallbackTags: string[]) {
   const tags = unique([
     ...extractTags(text),
@@ -300,10 +328,8 @@ export function shapeTikTok(text: string, fallbackTags: string[]) {
   }
   if (!onScreen) {
     onScreen = hook.replace(/[.!?…]+$/g, '').trim();
-    if (onScreen.length > 42) {
-      onScreen = onScreen.slice(0, 40).replace(/\s+\S*$/, '').trim();
-    }
   }
+  onScreen = completeOnScreenPhrase(onScreen, hook);
   if (!hook) return tags.join(' ');
   const lines = [hook, '', `On-screen text: ${onScreen}`];
   if (tags.length > 0) lines.push('', tags.join(' '));

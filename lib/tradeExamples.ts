@@ -350,8 +350,8 @@ const GENERIC_GUIDANCE = [
   'This trade has no sample post. Write as the owner anyway. First person, we or I. Short sentences. One concrete detail from the note or the photo.',
   'Vary the ask. Put the keyword in a full sentence, with the quote mark closed. Do not end on "Need a QUOTE?" or "Want a QUOTE?". Do not say looking sharp, I always like seeing, or always feels good.',
   'Shape, mid-job: "We\'re in the middle of it. [one visible detail]. DM us \'KEYWORD\' and tell us what you need."',
-  'Shape, done, only if the note says it is done: "Got this one done today. [the detail from the note]. Message us \'KEYWORD\' with the size of the job."',
-  'Shape, unclear photo: "On site today. This shot does not show the finished work, so I am not calling it done. DM us \'KEYWORD\' and tell us what you need."',
+  'Shape, done, only if the note says it is done: "This one is done. [the detail from the note]. Message us \'KEYWORD\' with the size of the job."',
+  'Shape, unclear photo: "This shot does not show the finished work, so I am not calling it done. DM us \'KEYWORD\' and tell us what you need."',
   'Do not copy the brackets or the word KEYWORD. Use the real keyword for this trade and only facts from this job.',
 ].join('\n');
 
@@ -361,7 +361,7 @@ export function formatTradeExamples(tradeId: string): string {
   return examples
     .map((example, index) => {
       return [
-        'Example ' + (index + 1) + ' for this trade only. Do not copy its facts. Match the voice: the owner, first person, short and specific. Vary the shape. Do not repeat problem, then description, then benefit.',
+        'Example ' + (index + 1) + ' for this trade only. Do not copy its facts. Match the voice: the owner, first person, short and specific. Vary the shape. Do not repeat problem, then description, then benefit. Do not copy "today", "Hey neighbors", "just finished", or a neighbor story unless that fact is on the allowed list.',
         'Caption: ' + example.caption,
         'DM: ' + example.dm,
         'Google: ' + example.gbp,

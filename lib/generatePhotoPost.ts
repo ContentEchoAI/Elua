@@ -14,8 +14,11 @@ import {
   buildCritiqueMessages,
   buildTradeWriterMessages,
   buildVisionMessages,
+  formatAllowedFacts,
   isWeakPhotoJob,
+  repairOnScreenText,
   scrubUnsupportedJobFacts,
+  visibleFromBrief,
   voiceIssues,
 } from './tradeQuality.ts';
 import { formatTradeExamples } from './tradeExamples.ts';
@@ -190,6 +193,7 @@ async function writePhotoTradeDraft(params: {
     hasPhotos: params.images.length > 0,
     examples: formatTradeExamples(params.trade.id),
     visionBrief: params.visionBrief,
+    allowedFacts: formatAllowedFacts(params.job, visibleFromBrief(params.visionBrief)),
     ctaKeyword: params.trade.ctaKeyword,
     feedback: params.feedback,
     previous: params.previous,
@@ -217,6 +221,7 @@ async function writePhotoTradeDraft(params: {
     tradeLabel: params.trade.label,
     job: params.job,
     visionBrief: params.visionBrief,
+    allowedFacts: formatAllowedFacts(params.job, visibleFromBrief(params.visionBrief)),
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: first.caption,
@@ -267,6 +272,7 @@ async function writePhotoTradeDraft(params: {
     tradeLabel: params.trade.label,
     job: params.job,
     visionBrief: params.visionBrief,
+    allowedFacts: formatAllowedFacts(params.job, visibleFromBrief(params.visionBrief)),
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: chosen.caption,
@@ -353,11 +359,15 @@ function responseFromTradePost(params: {
         channelPosts.tiktok || params.draft?.tiktok || ''
       )
     : [];
-  if (video && overlay.length === 0 && params.post.caption) {
-    const fallback = scrubUnsupportedJobFacts(
-      params.post.caption.split(/(?<=[.!?])\s+/)[0].slice(0, 80),
-      factSource
-    );
+  const visibleLead =
+    visibleFromBrief(params.draft?.visible || '') ||
+    (params.draft?.visible || '').replace(/^visible:\s*/i, '').split('\n')[0] ||
+    '';
+  if (video && overlay.length > 0) {
+    overlay[0] = repairOnScreenText(overlay[0], visibleLead);
+  }
+  if (video && overlay.length === 0) {
+    const fallback = repairOnScreenText('', visibleLead);
     if (fallback) overlay.push(fallback);
   }
   const audioDirection = video
@@ -379,7 +389,7 @@ function responseFromTradePost(params: {
       caption: params.post.caption,
       cta: params.post.cta,
       dm_reply: params.post.dmReply,
-      follow_up_message: params.post.followUp,
+      follow_up_message: params.post.followUp || 'Thanks for the reply. What is the main thing you want help with?',
       hashtags: params.post.hashtags,
       shot_order: shotOrder || undefined,
       channel_posts: channelPosts,

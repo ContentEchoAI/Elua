@@ -430,6 +430,101 @@ function sourceHas(source: string, pattern: RegExp): boolean {
 
 // Job claims that must appear in the owner note or the plainly visible notes.
 // General invitations and scoping questions are left alone.
+const CLAIM_SAFE_WORDS = new Set([
+  'we', 'our', 'you', 'your', 'the', 'and', 'for', 'with', 'this', 'that', 'from',
+  'are', 'was', 'not', 'but', 'all', 'any', 'can', 'has', 'had', 'its', 'have',
+  'will', 'just', 'like', 'want', 'need', 'look', 'help', 'send', 'message',
+  'reply', 'call', 'book', 'learn', 'more', 'quote', 'inspect', 'order', 'info',
+  'here', 'what', 'when', 'which', 'about', 'your', 'tell', 'give', 'same',
+  'kind', 'work', 'job', 'post', 'photo', 'neighbors',
+]);
+
+function contentWords(text: string): string[] {
+  return (text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length >= 3 && !CLAIM_SAFE_WORDS.has(word))
+    .map((word) => word.slice(0, 4));
+}
+
+export function allowedFactLines(job: string, visible: string): string[] {
+  const lines: string[] = [];
+  const typed = (job || '').replace(/\s+/g, ' ').trim();
+  if (typed && !isGenericUploadJob(typed)) {
+    const sentences = typed.match(/[^.!?]+[.!?]*/g) || [typed];
+    for (const sentence of sentences) {
+      const clean = sentence.replace(/\s+/g, ' ').trim();
+      if (clean) lines.push('Owner stated as true: ' + clean);
+    }
+  }
+  const seen = (visible || '').replace(/\s+/g, ' ').trim();
+  if (seen) lines.push('Plainly visible: ' + seen);
+  return lines;
+}
+
+export function formatAllowedFacts(job: string, visible: string): string {
+  const lines = allowedFactLines(job, visible);
+  if (lines.length === 0) return 'No allowed facts yet. Describe only what is plainly visible.';
+  return lines.map((line, index) => `${index + 1}. ${line}`).join('\n');
+}
+
+export function visibleFromBrief(visionBrief: string): string {
+  const line = (visionBrief || '')
+    .split('\n')
+    .find((item) => item.startsWith('visible:'));
+  return line ? line.replace(/^visible:\s*/, '').trim() : '';
+}
+
+export function claimsOutsideFacts(text: string, source: string): string[] {
+  const visibleNotes = (source || '')
+    .split('\n')
+    .slice(1)
+    .join(' ')
+    .trim();
+  if (!visibleNotes && !/plainly visible:|visible:/i.test(source || '')) {
+    return [];
+  }
+  const allowed = new Set(contentWords(source));
+  const issues: string[] = [];
+  const sentences = (text || '').match(/[^.!?]+[.!?]*/g) || [text || ''];
+  for (const sentence of sentences) {
+    const novel = contentWords(sentence).filter((word) => !allowed.has(word));
+    const longNovel = novel.filter((word) => word.length >= 6);
+    if (longNovel.length >= 1 || novel.length >= 2) {
+      issues.push('claim outside allowed facts: ' + novel.slice(0, 4).join(', '));
+    }
+  }
+  return issues;
+}
+
+export function repairOnScreenText(text: string, fallback: string): string {
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  const backup = (fallback || '').replace(/\s+/g, ' ').trim();
+  const dangling =
+    !clean ||
+    /\b(a|an|the|about|for|of|to|and|or|with|if)$/i.test(clean) ||
+    /^(if|when)\b/i.test(clean) ||
+    /\bthinking about\b/i.test(clean);
+  const chosen = dangling ? backup || clean : clean;
+  if (!chosen) return '';
+  if (chosen.length <= 42) return chosen.replace(/[.!?]+$/, '');
+  const words = chosen.split(/\s+/);
+  const kept: string[] = [];
+  for (const word of words) {
+    const next = [...kept, word].join(' ');
+    if (next.length > 42) break;
+    kept.push(word);
+  }
+  while (kept.length > 1 && /^(a|an|the|about|for|of|to|and|or|with)$/i.test(kept[kept.length - 1])) {
+    kept.pop();
+  }
+  return kept.join(' ').replace(/[.!?]+$/, '');
+}
+
+export const SAFE_FOLLOW_UP =
+  'Thanks for the reply. What is the main thing you want help with?';
+
 export function unsupportedJobFactIssues(text: string, source: string): string[] {
   const issues: string[] = [];
   const claim = text || '';
@@ -457,8 +552,8 @@ export function unsupportedJobFactIssues(text: string, source: string): string[]
     },
     {
       issue: 'invented timing',
-      claim: /\b(?:this morning|yesterday|last night|last week|tonight|tomorrow morning)\b/i,
-      allowed: /\b(?:this morning|yesterday|last night|last week|tonight|tomorrow morning)\b/i,
+      claim: /\b(?:this morning|yesterday|last night|last week|tonight|tomorrow morning|up here today|morning sun)\b/i,
+      allowed: /\b(?:this morning|yesterday|last night|last week|tonight|tomorrow morning|up here today|morning sun)\b/i,
     },
     {
       issue: 'invented part or material',
@@ -471,6 +566,9 @@ export function unsupportedJobFactIssues(text: string, source: string): string[]
     if (!check.claim.test(claim)) continue;
     if (sourceHas(facts, check.allowed)) continue;
     if (!issues.includes(check.issue)) issues.push(check.issue);
+  }
+  for (const issue of claimsOutsideFacts(text, source)) {
+    if (!issues.includes(issue)) issues.push(issue);
   }
   return issues;
 }
@@ -497,6 +595,7 @@ export type TradeWriterInput = {
   hasPhotos: boolean;
   examples?: string;
   visionBrief?: string;
+  allowedFacts?: string;
   ctaKeyword?: string;
   feedback?: string[];
   previous?: { caption?: string; dmReply?: string };
@@ -509,6 +608,8 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     'Every factual statement about this job must come from the owner note or from what is plainly visible. That includes steps performed, materials, who was helped, timing, location, cause, results, guarantees, credentials, and numbers. Do not treat an uncertain guess as a fact.',
     'Trade vocabulary is for wording only. Name a part, material, or step only when the note or the photo shows it. When little is known, write a simpler post. Do not pad.',
     'General advice or an invitation is fine when it reads as general and not as something done on this job. Keep a pain-led hook and a clear call to action.',
+    'Use only the ALLOWED FACTS list. If the owner typed facts, lead with those facts. If few facts are known, describe the visible color, material, and type of work, then the hook and call to action. Do not go generic.',
+    'Do not invent time of day, weather, a neighbor or customer, watching something happen, or a performance or finished status unless that fact is on the list.',
     'Vary the shape. Do not write problem sentence, then description sentence, then benefit sentence every time. Sometimes you are mid-job. Sometimes you point at one visible detail. Sometimes you ask a question and then tell them to DM.',
     'No tips, no maintenance advice. No promises. Do not use: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, drag down, without extra hassle.',
     'At most two emoji. Zero is fine. Do not describe the picture from the outside ("in this photo").',
@@ -521,7 +622,10 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
 
   const lines: string[] = [];
   lines.push('Trade: ' + input.tradeLabel);
-  lines.push('Job the owner is posting about (this is the only source of facts, along with the photos): ' + input.job);
+  lines.push('Job the owner is posting about: ' + input.job);
+  lines.push('ALLOWED FACTS. Every field, including Google Business, Nextdoor, TikTok, DM reply, follow-up, and on-screen text, must be built only from this list:');
+  lines.push(input.allowedFacts || formatAllowedFacts(input.job, visibleFromBrief(input.visionBrief || '')));
+  lines.push('If the owner typed facts, those lead the post. Do not drop a typed fact.');
   if (isGenericUploadJob(input.job)) {
     lines.push('That job line is only an instruction to make a post. Ignore it. Write from the photo.');
   }
@@ -553,10 +657,11 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('FOLLOW_UP rules: one short next message after the customer answers, asking for the one detail you still need. Same no-promises rules.');
   lines.push('');
-  lines.push('Also write three paste-ready versions. Same facts as the caption' + (input.hasPhotos ? ' and what is plainly visible' : '') + '. No new prices, reviews, guarantees, years, cities, steps, materials, customers, timing, or causes. Do not invent a city.');
-  lines.push('- google_business: same voice, first person, no hashtags. Under 80 words. End with Call, Book, or Learn more. Do not say DM. Do not invent a city.');
-  lines.push('- nextdoor: talk like you live on the block. No hashtags. Invite a message. Do not invent a city.');
-  lines.push('- tiktok: one short spoken line, then a line that starts with "On-screen text: " and is 6 words or fewer, then 3 to 5 hashtags. No hashtag for a material the job does not mention.');
+  lines.push('Also write three paste-ready versions from the same ALLOWED FACTS list, including their openers. No new prices, reviews, guarantees, years, cities, steps, materials, customers, timing, causes, or finished status.');
+  lines.push('- google_business: same voice, first person, no hashtags. Under 80 words. End with Call, Book, or Learn more. Do not say DM. Do not invent a city, a wet patch, or that the job is done unless that is on the list.');
+  lines.push('- nextdoor: a local post using only the allowed facts. No hashtags. Invite a message. Do not invent a neighbor, a customer, "today", or that you watched the work happen.');
+  lines.push('- tiktok: one short spoken line, then a line that starts with "On-screen text: " and is a complete phrase of 6 words or fewer, then 3 to 5 hashtags. Never cut on-screen text mid-phrase. No hashtag for a material the job does not mention.');
+  lines.push('- follow_up: always include one short next question. If little is known, ask a general scoping question.');
   lines.push('- Write every field in the same language as the job. A Spanish job stays in Spanish. An English job stays in English. Do not translate.');
   lines.push('');
   lines.push('How owners in this trade talk, and what customers ask about: ' + input.voice);
@@ -629,6 +734,7 @@ export function buildCritiqueMessages(input: {
   tradeLabel: string;
   job: string;
   visionBrief: string;
+  allowedFacts?: string;
   ctaKeyword: string;
   draft: string;
 }): { system: string; user: string } {
@@ -636,7 +742,7 @@ export function buildCritiqueMessages(input: {
     system: [
       'You are the owner rereading a post before you publish it. Revise it. Return JSON only.',
       'Accuracy: no price, years in business, guarantee, review, certification, or city that the note did not give. Do not claim finished work the vision status does not support.',
-      'Every factual statement about this job in every field must come from the note or from what is plainly visible. Delete invented steps, materials, who was helped, timing, location, cause, results, guarantees, credentials, and numbers. Do not treat uncertain vision guesses as facts. When little is known, make the copy simpler. Keep the pain-led hook and the call to action.',
+      'Check every field against the ALLOWED FACTS list: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, and on_screen_text. Delete any claim that is not on that list, including channel openers. If the owner typed facts, keep those facts in the caption. When little is known, describe the visible color, material, and type of work. Keep the pain-led hook and the call to action. Keep follow_up. On-screen text must be a complete phrase.',
       'Voice: first person, we or I, active, short, like a busy local posting their own job. A neighbor should be proud to post it with no edits. Not passive. Not the same three-sentence formula every time. Cut slogan words such as transform, elevate, hassle, and game changer.',
       'Hook: the first line should make a neighbor stop. CTA: natural, and it uses the keyword.',
       'google_business must end in the same voice and include Call, Book, or Learn more in that last sentence. Do not add a second canned paragraph.',
@@ -652,8 +758,9 @@ export function buildCritiqueMessages(input: {
       'Note: ' + input.job,
       'Keyword: ' + input.ctaKeyword,
       input.visionBrief ? 'Vision:\n' + input.visionBrief : '',
+      'ALLOWED FACTS:\n' + (input.allowedFacts || formatAllowedFacts(input.job, visibleFromBrief(input.visionBrief))),
       'Draft JSON:\n' + input.draft,
-      'Return the revised JSON with the same keys: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text.',
+      'Return the revised JSON with the same keys: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text. Check every one of those fields.',
     ].filter(Boolean).join('\n'),
   };
 }

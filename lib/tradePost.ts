@@ -19,6 +19,7 @@ import {
   isStockCloser,
   isWeakPhotoJob,
   polishOwnerText,
+  SAFE_FOLLOW_UP,
   sharedWordCount,
   unsupportedJobFactIssues,
 } from './tradeQuality.ts';
@@ -329,7 +330,7 @@ export function generateTradePost(
   let caption = composed.caption;
   let captionSource: 'model' | 'template' = 'template';
   if (cleanedCaption && captionIssues.length === 0) {
-    caption = ensureCta(cleanedCaption, trade);
+    caption = ensureCta(leadCaptionWithOwnerFacts(cleanedCaption, input.job, draft?.visible || ''), trade);
     captionSource = 'model';
   }
 
@@ -758,6 +759,25 @@ const CLOSER_LINES: Record<string, string[]> = {
   INFO: ["DM us 'INFO' and tell us what you need done."],
 };
 
+function leadCaptionWithOwnerFacts(caption: string, job: string, visible: string): string {
+  const typed = (job || '').replace(/\s+/g, ' ').trim();
+  const seen = (visible || '').replace(/\s+/g, ' ').trim();
+  const leadSource =
+    typed && !isGenericUploadJob(typed) && !isWeakPhotoJob(typed) && typed.split(/\s+/).length >= 6
+      ? typed
+      : seen;
+  if (!leadSource) return caption;
+  const sentences = leadSource.match(/[^.!?]+[.!?]*/g) || [leadSource];
+  const missing = sentences
+    .map((sentence) => sentence.replace(/\s+/g, ' ').trim())
+    .filter((sentence) => sentence && sharedWordCount(caption, sentence) < 2);
+  if (missing.length === 0) return caption;
+  const lead = missing
+    .map((sentence) => (/[.!?]$/.test(sentence) ? sentence : sentence + '.'))
+    .join(' ');
+  return `${lead} ${caption}`.trim();
+}
+
 function ensureCta(caption: string, trade: ResolvedTrade): string {
   if (captionHasCta(caption, trade.ctaSentence)) return caption;
   if (new RegExp('\\b' + trade.ctaKeyword + '\\b', 'i').test(caption)) return caption;
@@ -995,6 +1015,7 @@ export async function writeTradePost(input: TradePostInput & {
     previous = { caption: draft.caption, dmReply: draft.dmReply };
   }
   if (!best) best = generateTradePost(input);
+  if (best && !best.followUp) best = { ...best, followUp: SAFE_FOLLOW_UP };
   return best;
 }
 

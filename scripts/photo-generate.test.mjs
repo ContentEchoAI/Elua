@@ -38,7 +38,7 @@ function mockPhotoFetch() {
     if (system.includes('job photo')) {
       return completion({
         status: 'in_progress',
-        visible: 'A worker is trimming the lawn edge along a brick path.',
+        visible: 'A worker is trimming the lawn edge along a brick path. The grass is cut and the walk is clear.',
         matches_note: true,
         completed_work: '',
         do_not_claim: '',
@@ -47,7 +47,7 @@ function mockPhotoFetch() {
     if (system.includes('rereading')) {
       return completion({
         caption:
-          "We edged the lawn along the brick path and left the walk clear. I cut the grass even beside the path. The flowering bushes are still in. DM us 'QUOTE' and tell us if it's the front, the back, or both.",
+          "We edged the lawn along the brick path. I cut the grass even beside the path. The walk is clear. DM us 'QUOTE' and tell us if it's the front, the back, or both.",
         dm_reply:
           'Thanks for reaching out. Which part of the yard is this for, the front, the back, or both?',
         google_business: 'Landscaping. Lawn edge trimmed along a brick path.',
@@ -60,7 +60,7 @@ function mockPhotoFetch() {
     }
     return completion({
       caption:
-        "We edged the lawn along the brick path. The grass is cut even. DM us 'QUOTE' and tell us if it's the front, the back, or both.",
+        "We edged the lawn along the brick path. The grass is cut even beside the path. DM us 'QUOTE' and tell us if it's the front, the back, or both.",
       dm_reply:
         'Thanks for reaching out. Which part of the yard is this for, the front, the back, or both?',
       google_business: 'Landscaping. Lawn edge along a brick path.',
@@ -112,7 +112,7 @@ test('photo trade posts call vision, then writer, then critique', async () => {
     assert.equal(calls[2].maxTokens, 1600);
     assert.match(calls[0].system, /job photo/);
     assert.match(calls[2].system, /rereading/);
-    assert.match(calls[2].system, /plainly visible/);
+    assert.match(calls[2].system, /ALLOWED FACTS/);
     assert.equal(
       calls.some((call) => call.maxTokens === 9000),
       false

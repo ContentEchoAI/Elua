@@ -18,12 +18,17 @@ import {
   buildCritiqueMessages,
   buildTradeWriterMessages,
   buildVisionMessages,
+  claimsOutsideFacts,
   dedupeRepeatedText,
+  formatAllowedFacts,
+  repairOnScreenText,
+  SAFE_FOLLOW_UP,
   scrubUnsupportedJobFacts,
   stripCtaLine,
   ungroundedClaims,
   unsupportedJobFactIssues,
 } from '../lib/tradeQuality.ts';
+import { shapeTikTok } from '../lib/channelPosts.ts';
 import { writeTradePost } from '../lib/tradePost.ts';
 
 const CASES = [
@@ -469,7 +474,7 @@ test('writer prompt centers the job and lists the facts-only rules', () => {
     previous: { caption: 'old caption', dmReply: 'old dm' },
   });
   assert.match(messages.user, /Replaced an old AC condenser\./);
-  assert.match(messages.user, /only source of facts/);
+  assert.match(messages.user, /ALLOWED FACTS/);
   assert.match(messages.user, /No tips, no maintenance advice/);
   assert.match(messages.user, /invented detail: years/);
   assert.match(messages.user, /Previous caption: old caption/);
@@ -651,7 +656,7 @@ test('writer prompt tells the model to describe the photo before it writes', () 
     hasPhotos: true,
   });
   assert.match(messages.system, /elevate/i);
-  assert.match(messages.system, /only source of facts/i);
+  assert.match(messages.system, /ALLOWED FACTS|plainly visible/i);
   assert.match(messages.user, /"visible"/);
   assert.match(messages.user, /On-screen text/);
   assert.match(messages.user, /No tips, no maintenance advice/);
@@ -723,6 +728,7 @@ test('vision, writer, and critique keep guesses separate from visible facts', ()
   assert.match(writer.system, /When little is known, write a simpler post/);
   assert.match(writer.user, /Trust only the plainly visible lines/);
   assert.match(writer.user, /Do not invent steps, materials, who was helped/);
+  assert.match(writer.user, /ALLOWED FACTS/);
 
   const critique = buildCritiqueMessages({
     tradeLabel: 'Roofing',
@@ -731,9 +737,10 @@ test('vision, writer, and critique keep guesses separate from visible facts', ()
     ctaKeyword: 'QUOTE',
     draft: '{"caption":"We are checking seams and fasteners."}',
   });
-  assert.match(critique.system, /plainly visible/);
-  assert.match(critique.system, /Do not treat uncertain vision guesses as facts/);
+  assert.match(critique.system, /ALLOWED FACTS/);
+  assert.match(critique.user, /ALLOWED FACTS/);
   assert.match(critique.system, /Keep the pain-led hook and the call to action/);
+  assert.match(critique.system, /Check every field/);
 });
 
 test('unsupported job facts are flagged and stripped unless the source supports them', () => {
@@ -780,6 +787,115 @@ test('unsupported job facts are flagged and stripped unless the source supports 
   });
   assert.ok(post);
   assert.doesNotMatch(post.caption, /checking seams|fasteners|helped another/i);
+});
+
+test('preview leak cases stay grounded and keep follow-up and on-screen text', () => {
+  const roofJob = 'White low-slope roof.';
+  const roofVisible = 'A white low-slope roof.';
+  const roofFacts = `${roofJob}\nvisible: ${roofVisible}`;
+  assert.match(formatAllowedFacts(roofJob, roofVisible), /Owner stated as true: White low-slope roof/);
+  assert.match(formatAllowedFacts(roofJob, roofVisible), /Plainly visible: A white low-slope roof/);
+  assert.ok(claimsOutsideFacts('The white roof is catching the morning sun.', roofFacts).length > 0);
+  assert.ok(unsupportedJobFactIssues('We are up here today.', roofFacts).length > 0);
+
+  const plumberJob =
+    'Two of our plumbers digging down to a leaking underground water line next to the driveway. We replaced the damaged section of pipe the same day.';
+  const plumberVisible = 'Two workers digging beside a driveway.';
+  const plumberPost = generateTradePost({
+    tradeId: 'plumbing',
+    job: plumberJob,
+    draft: {
+      caption: 'Two workers are digging beside the driveway. DM us CALL and tell us what is leaking.',
+      dmReply: 'Thanks for the message. Is this a leak, a faucet, or a clog?',
+      googleBusiness: 'Plumbing. After spotting a wet patch, we dug beside the driveway. Call if you need a plumber.',
+      nextdoor: 'If you spot wet patches like this, send a message.',
+      visible: plumberVisible,
+    },
+  });
+  assert.ok(plumberPost);
+  assert.match(plumberPost.caption, /replaced the damaged section of pipe|leaking underground water line/i);
+  assert.doesNotMatch(plumberPost.channelPosts.googleBusiness, /wet patch/i);
+  assert.doesNotMatch(plumberPost.channelPosts.nextdoor, /wet patch/i);
+  assert.equal(plumberPost.followUp, undefined);
+
+  const treeFacts = 'Uprooted tree in a yard.\nvisible: An uprooted tree lying in a yard.';
+  assert.ok(claimsOutsideFacts('Saw this big tree come down.', treeFacts).length > 0);
+
+  const gutterFacts = 'White seamless gutters and a downspout.\nvisible: White seamless gutters and a downspout.';
+  assert.ok(
+    claimsOutsideFacts('Just put up seamless gutters and downspouts for a neighbor.', gutterFacts).length > 0
+  );
+  assert.ok(claimsOutsideFacts('The gutters are ready for the next rain.', gutterFacts).length > 0);
+
+  const floorJob = 'Garage floor coating.';
+  const floorVisible = 'A blue-gray flake garage floor.';
+  const floorPost = generateTradePost({
+    tradeId: 'epoxy-garage-floors',
+    job: floorJob,
+    draft: {
+      caption: 'A fresh look for the space. DM us QUOTE and tell us the garage size.',
+      dmReply: 'Thanks for the message. Is this a one-car or two-car garage?',
+      googleBusiness: 'The garage floor is done and ready for use. Learn more if you want this kind of work.',
+      visible: floorVisible,
+    },
+  });
+  assert.ok(floorPost);
+  assert.match(floorPost.caption, /blue-gray flake garage floor|Garage floor coating/i);
+  assert.doesNotMatch(floorPost.channelPosts.googleBusiness, /ready for use/i);
+  assert.equal(floorPost.followUp, undefined);
+  assert.match(SAFE_FOLLOW_UP, /\?/);
+
+  assert.equal(
+    repairOnScreenText("If you've been thinking about a garage", 'Blue-gray flake garage floor'),
+    'Blue-gray flake garage floor'
+  );
+  assert.doesNotMatch(
+    shapeTikTok(
+      "Garage floor.\n\nOn-screen text: If you've been thinking about a garage\n\n#GarageFloor #Epoxy #Concrete",
+      ['#GarageFloor', '#Epoxy', '#Concrete']
+    ),
+    /thinking about a garage/
+  );
+
+  const writer = buildTradeWriterMessages({
+    tradeLabel: 'Plumbing',
+    voice: 'Use pipe words.',
+    job: plumberJob,
+    ownerContext: '',
+    dmExample: 'Is this a leak?',
+    hasPhotos: true,
+    visionBrief: 'visible: Two workers digging beside a driveway.',
+  });
+  assert.match(writer.user, /ALLOWED FACTS/);
+  assert.match(writer.user, /replaced the damaged section of pipe the same day/);
+  assert.match(writer.user, /must be built only from this list/);
+
+  const critique = buildCritiqueMessages({
+    tradeLabel: 'Plumbing',
+    job: plumberJob,
+    visionBrief: 'visible: Two workers digging beside a driveway.',
+    ctaKeyword: 'CALL',
+    draft: '{"caption":"Digging.","google_business":"After spotting a wet patch."}',
+  });
+  assert.match(critique.user, /ALLOWED FACTS/);
+  assert.match(critique.system, /Check every field/);
+  assert.match(critique.user, /google_business/);
+});
+
+test('no-photo trade posts still keep a usable follow-up and do not require photo facts', () => {
+  const post = generateTradePost({
+    tradeId: 'hvac',
+    job: 'Replaced an old AC condenser with a new high-efficiency cooling system for a family home.',
+    draft: {
+      caption:
+        'The outdoor unit was the crooked thing beside the house. We replaced the old condenser with a high-efficiency cooling system. The side yard looks finished instead of leftover.',
+      dmReply: 'Thanks for reaching out. Is the system not cooling, or are you thinking about a new install?',
+    },
+  });
+  assert.ok(post);
+  assert.equal(post.meta.captionSource, 'model');
+  assert.match(post.caption, /replaced the old condenser/i);
+  assert.equal(post.followUp, undefined);
 });
 
 test('a photo-only upload instruction is not pasted as the caption', () => {
