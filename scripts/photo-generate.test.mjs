@@ -112,6 +112,7 @@ test('photo trade posts call vision, then writer, then critique', async () => {
     assert.equal(calls[2].maxTokens, 1600);
     assert.match(calls[0].system, /job photo/);
     assert.match(calls[2].system, /rereading/);
+    assert.match(calls[2].system, /plainly visible/);
     assert.equal(
       calls.some((call) => call.maxTokens === 9000),
       false
@@ -187,6 +188,54 @@ test('Reel, TikTok, and Shorts photo posts keep audio direction and on-screen te
         /lawn edge/i
       );
     }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('photo writer sees visible facts separately from uncertain guesses', async () => {
+  const writerUsers = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const system = body.messages[0].content;
+    const user = body.messages[1].content;
+    const userText = Array.isArray(user) ? user[0].text : user;
+    if (system.includes('job photo')) {
+      return completion({
+        status: 'unclear',
+        visible: 'Gray shingles on a one-story roof. No people.',
+        uncertain: 'A worker might be checking seams and fasteners.',
+        matches_note: true,
+        completed_work: '',
+        do_not_claim: 'Do not claim the seams were checked.',
+      });
+    }
+    writerUsers.push(userText);
+    return mockPhotoFetch()(_url, init);
+  };
+
+  try {
+    const roofing = resolveServiceTrade({ tradeId: 'roofing' });
+    const result = await generateTradePhotoPost({
+      apiKey: 'test-key',
+      model: 'gpt-4.1',
+      trade: roofing,
+      job: 'Roofing job photo from the driveway.',
+      ownerContext: 'Roofing',
+      images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
+      outputs: ['Instagram Reel'],
+    });
+    assert.ok(result);
+    assert.ok(writerUsers.length > 0);
+    assert.match(writerUsers[0], /visible: Gray shingles on a one-story roof/);
+    assert.match(
+      writerUsers[0],
+      /uncertain_guesses_not_facts: A worker might be checking seams and fasteners/
+    );
+    assert.match(writerUsers[0], /Trust only the plainly visible lines/);
+    assert.equal(typeof result.production_plan.audio_direction, 'string');
+    assert.ok(result.production_plan.on_screen_text.length > 0);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -20,6 +20,7 @@ import {
   isWeakPhotoJob,
   polishOwnerText,
   sharedWordCount,
+  unsupportedJobFactIssues,
 } from './tradeQuality.ts';
 
 export function hardAccuracyIssues(text: string, job: string): string[] {
@@ -75,6 +76,7 @@ function stripHardSentences(
       return sentences
         .filter((sentence) => {
           if (hardAccuracyIssues(sentence, job).length > 0) return false;
+          if (unsupportedJobFactIssues(sentence, source).length > 0) return false;
           if (/\bfree\b/i.test(sentence) && !/\bfree\b/i.test(job)) return false;
           if (/\b(same[- ]day|24\/7)\b/i.test(sentence) && !/\b(same[- ]day|24\/7)\b/i.test(job)) {
             return false;
@@ -319,7 +321,10 @@ export function generateTradePost(
     ? stripHardSentences(draftCaption, input.job, draft?.visible || '', trade.ctaKeyword, true)
     : '';
   const captionIssues: string[] = cleanedCaption
-    ? hardAccuracyIssues(cleanedCaption, input.job)
+    ? [
+        ...hardAccuracyIssues(cleanedCaption, input.job),
+        ...unsupportedJobFactIssues(cleanedCaption, facts),
+      ]
     : ['no caption'];
   let caption = composed.caption;
   let captionSource: 'model' | 'template' = 'template';
@@ -333,14 +338,19 @@ export function generateTradePost(
     : ['no DM reply'];
   const dmOk = dmIssues.length === 0;
   const followUpOk =
-    draftFollowUp.length > 0 && auditDmText(draftFollowUp, input.job).length === 0;
+    draftFollowUp.length > 0 &&
+    auditDmText(draftFollowUp, facts).length === 0 &&
+    unsupportedJobFactIssues(draftFollowUp, facts).length === 0;
   const hashtags =
     captionSource === 'model'
       ? hashtagsFor(trade, input.job, draft?.hashtags || [])
       : composed.hashtags;
   const scrub = (value: string) =>
     stripHardSentences(value, input.job, draft?.visible || '', trade.ctaKeyword);
-  const modelTiktok = withOnScreen(scrub(draft?.tiktok || ''), draft?.onScreen || '');
+  const modelTiktok = withOnScreen(
+    scrub(draft?.tiktok || ''),
+    scrub(draft?.onScreen || '')
+  );
 
   return {
     ...composed,

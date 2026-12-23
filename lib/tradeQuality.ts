@@ -279,6 +279,9 @@ export function auditDmText(dm: string, job: string): string[] {
   for (const claim of ungroundedClaims(text, job)) {
     issues.push('invented detail in DM reply: ' + claim);
   }
+  for (const claim of unsupportedJobFactIssues(text, job)) {
+    issues.push(claim + ' in DM reply');
+  }
   return issues;
 }
 
@@ -421,6 +424,70 @@ export function factText(job: string, visible?: string): string {
   return `${job}\n${notes}`;
 }
 
+function sourceHas(source: string, pattern: RegExp): boolean {
+  return pattern.test(source);
+}
+
+// Job claims that must appear in the owner note or the plainly visible notes.
+// General invitations and scoping questions are left alone.
+export function unsupportedJobFactIssues(text: string, source: string): string[] {
+  const issues: string[] = [];
+  const claim = text || '';
+  const facts = source || '';
+
+  const checks: Array<{ issue: string; claim: RegExp; allowed: RegExp }> = [
+    {
+      issue: 'invented step',
+      claim:
+        /\b(?:checking|checked|inspecting|inspected|tightening|tightened|fastening|fastened|sealing|sealed)\b/i,
+      allowed:
+        /\b(?:checking|checked|inspecting|inspected|tightening|tightened|fastening|fastened|sealing|sealed|inspection)\b/i,
+    },
+    {
+      issue: 'invented helper or customer',
+      claim:
+        /\b(?:helped another|another (?:roofer|contractor|crew|technician|plumber|electrician)|worked with another|(?:the )?(?:homeowner|customer|client) (?:wanted|asked|needed|hired))\b/i,
+      allowed:
+        /\b(?:helped another|another (?:roofer|contractor|crew|technician|plumber|electrician)|worked with another|homeowner|customer|client)\b/i,
+    },
+    {
+      issue: 'invented cause',
+      claim: /\b(?:because of|due to|caused by|hail damage|wind damage|storm damage)\b/i,
+      allowed: /\b(?:because of|due to|caused by|hail|wind damage|storm damage|storm)\b/i,
+    },
+    {
+      issue: 'invented timing',
+      claim: /\b(?:this morning|yesterday|last night|last week|tonight|tomorrow morning)\b/i,
+      allowed: /\b(?:this morning|yesterday|last night|last week|tonight|tomorrow morning)\b/i,
+    },
+    {
+      issue: 'invented part or material',
+      claim: /\b(?:fasteners?|seams?|flashing|pipe boots?)\b/i,
+      allowed: /\b(?:fasteners?|seams?|standing[- ]seam|flashing|pipe boots?)\b/i,
+    },
+  ];
+
+  for (const check of checks) {
+    if (!check.claim.test(claim)) continue;
+    if (sourceHas(facts, check.allowed)) continue;
+    if (!issues.includes(check.issue)) issues.push(check.issue);
+  }
+  return issues;
+}
+
+export function scrubUnsupportedJobFacts(text: string, source: string): string {
+  const kept: string[] = [];
+  for (const paragraph of (text || '').split(/\n+/)) {
+    const sentences = paragraph.match(/[^.!?]+[.!?]*/g) || [paragraph];
+    const remaining = sentences.filter(
+      (sentence) => unsupportedJobFactIssues(sentence, source).length === 0
+    );
+    const joined = remaining.join('').trim();
+    if (joined) kept.push(joined);
+  }
+  return kept.join('\n\n').trim();
+}
+
 export type TradeWriterInput = {
   tradeLabel: string;
   voice: string;
@@ -438,8 +505,11 @@ export type TradeWriterInput = {
 export function buildTradeWriterMessages(input: TradeWriterInput): { system: string; user: string } {
   const system = [
     'You are the owner posting your own job. First person, we or I. Active voice. Short punchy sentences. A little personality and local warmth.',
-    'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a location.',
-    'Vary the shape. Do not write problem sentence, then description sentence, then benefit sentence every time. Sometimes you are mid-job. Sometimes you brag about one detail. Sometimes you ask a question and then tell them to DM.',
+    'The job notes and what is plainly visible in the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a location.',
+    'Every factual statement about this job must come from the owner note or from what is plainly visible. That includes steps performed, materials, who was helped, timing, location, cause, results, guarantees, credentials, and numbers. Do not treat an uncertain guess as a fact.',
+    'Trade vocabulary is for wording only. Name a part, material, or step only when the note or the photo shows it. When little is known, write a simpler post. Do not pad.',
+    'General advice or an invitation is fine when it reads as general and not as something done on this job. Keep a pain-led hook and a clear call to action.',
+    'Vary the shape. Do not write problem sentence, then description sentence, then benefit sentence every time. Sometimes you are mid-job. Sometimes you point at one visible detail. Sometimes you ask a question and then tell them to DM.',
     'No tips, no maintenance advice. No promises. Do not use: elevate, transform your space, look no further, we take pride, proud of how, game changer, next level, drag down, without extra hassle.',
     'At most two emoji. Zero is fine. Do not describe the picture from the outside ("in this photo").',
     'Claim the work is finished only when the vision status is done or the note says it is done. If the status is in progress, say you are in the middle of it. If the photo is unclear or does not match the note, write an honest post from the note, like "On site today," and do not invent a finished result.',
@@ -460,7 +530,7 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     lines.push(input.ownerContext.trim());
   }
   if (input.visionBrief && input.visionBrief.trim()) {
-    lines.push('Vision notes. Trust these over a guess:');
+    lines.push('Vision notes. Trust only the plainly visible lines. Do not treat uncertain guesses as facts:');
     lines.push(input.visionBrief.trim());
   } else if (input.hasPhotos) {
     lines.push('Photos are attached. In "visible", list only what you can point at, and say if the work looks done, in progress, or unclear.');
@@ -472,7 +542,8 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('- First person. Active. 2 to 4 short sentences. Vary the shape. Do not use the same problem, description, benefit pattern every time.');
   lines.push('- Put a natural call to action in the caption using the keyword ' + (input.ctaKeyword || 'QUOTE') + '. A question there is fine.');
   lines.push('- No tips, no maintenance advice. No hashtags inside the caption. At most two emoji.');
-  lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add prices, years, cities, certifications, reviews, or guarantees.');
+  lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or plainly visible in the photos' : '') + '. Do NOT add prices, years, cities, certifications, reviews, or guarantees.');
+  lines.push('- Do not invent steps, materials, who was helped, timing, cause, or results. If those are not in the note or plainly visible, leave them out.');
   lines.push('- No promises.');
   lines.push('');
   lines.push('DM REPLY rules:');
@@ -482,7 +553,7 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('FOLLOW_UP rules: one short next message after the customer answers, asking for the one detail you still need. Same no-promises rules.');
   lines.push('');
-  lines.push('Also write three paste-ready versions. Same facts as the caption' + (input.hasPhotos ? ' and the photos' : '') + '. No new prices, reviews, guarantees, years, or cities. Do not invent a city.');
+  lines.push('Also write three paste-ready versions. Same facts as the caption' + (input.hasPhotos ? ' and what is plainly visible' : '') + '. No new prices, reviews, guarantees, years, cities, steps, materials, customers, timing, or causes. Do not invent a city.');
   lines.push('- google_business: same voice, first person, no hashtags. Under 80 words. End with Call, Book, or Learn more. Do not say DM. Do not invent a city.');
   lines.push('- nextdoor: talk like you live on the block. No hashtags. Invite a message. Do not invent a city.');
   lines.push('- tiktok: one short spoken line, then a line that starts with "On-screen text: " and is 6 words or fewer, then 3 to 5 hashtags. No hashtag for a material the job does not mention.');
@@ -511,11 +582,14 @@ export function buildVisionMessages(job: string): { system: string; user: string
       'You look at a job photo for a local service business. Return JSON only. No marketing.',
     user: [
       'Owner note: ' + job,
-      'Describe only what you can point at. Mark the work done, in_progress, or unclear.',
+      'Put only what you can point at in visible: objects, people, materials, and conditions that are plainly in the photo.',
+      'Put guesses in uncertain: inferred steps, who was helped, cause, timing, hidden damage, or what someone might be doing. Leave uncertain empty if you have no guess.',
+      'Do not mix guesses into visible. A person on a roof is visible. "Checking seams and fasteners" is a guess unless you can plainly see that action.',
+      'Mark the work done, in_progress, or unclear.',
       'completed_work is empty unless the note says the work is finished. A fixture that is simply there, a shiny car, a tidy room, or a full pool is not proof this business just finished the job. status is done only when the note says so, or the photo is an obvious finished result the note names.',
       'If the photo does not match the note, set matches_note to false and status to unclear. Do not invent a crowd, a line of cars, or that the room is the shop.',
       'Do not invent a price, a city, years, a guarantee, a certification, or a review.',
-      'Return JSON: {"status": "done"|"in_progress"|"unclear", "visible": "...", "matches_note": true|false, "completed_work": "...", "do_not_claim": "..."}',
+      'Return JSON: {"status": "done"|"in_progress"|"unclear", "visible": "...", "uncertain": "...", "matches_note": true|false, "completed_work": "...", "do_not_claim": "..."}',
     ].join('\n'),
   };
 }
@@ -523,7 +597,9 @@ export function buildVisionMessages(job: string): { system: string; user: string
 export function voiceIssues(caption: string, job: string): string[] {
   const issues: string[] = [];
   const sentences = caption.split(/[.!?]+/).map((part) => part.trim()).filter((part) => part.length > 12);
-  if (sentences.length < 3) issues.push('Too short. Write 3 or 4 short sentences with one concrete detail.');
+  if (sentences.length < 2) {
+    issues.push('Too short. Write 2 to 4 short sentences from the visible job. Do not pad with details that are not in the note or the photo.');
+  }
   if (!/\b(we|i|i'm|i’m|we're|we’re|my|our|us)\b/i.test(caption)) {
     issues.push('Say we or I at least once.');
   }
@@ -560,6 +636,7 @@ export function buildCritiqueMessages(input: {
     system: [
       'You are the owner rereading a post before you publish it. Revise it. Return JSON only.',
       'Accuracy: no price, years in business, guarantee, review, certification, or city that the note did not give. Do not claim finished work the vision status does not support.',
+      'Every factual statement about this job in every field must come from the note or from what is plainly visible. Delete invented steps, materials, who was helped, timing, location, cause, results, guarantees, credentials, and numbers. Do not treat uncertain vision guesses as facts. When little is known, make the copy simpler. Keep the pain-led hook and the call to action.',
       'Voice: first person, we or I, active, short, like a busy local posting their own job. A neighbor should be proud to post it with no edits. Not passive. Not the same three-sentence formula every time. Cut slogan words such as transform, elevate, hassle, and game changer.',
       'Hook: the first line should make a neighbor stop. CTA: natural, and it uses the keyword.',
       'google_business must end in the same voice and include Call, Book, or Learn more in that last sentence. Do not add a second canned paragraph.',

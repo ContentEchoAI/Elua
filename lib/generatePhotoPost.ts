@@ -15,6 +15,7 @@ import {
   buildTradeWriterMessages,
   buildVisionMessages,
   isWeakPhotoJob,
+  scrubUnsupportedJobFacts,
   voiceIssues,
 } from './tradeQuality.ts';
 import { formatTradeExamples } from './tradeExamples.ts';
@@ -148,14 +149,24 @@ function visionBriefFrom(parsed: Record<string, unknown> | null): string {
   const completed =
     typeof parsed.completed_work === 'string' ? parsed.completed_work : '';
   const avoid = typeof parsed.do_not_claim === 'string' ? parsed.do_not_claim : '';
+  const uncertain = typeof parsed.uncertain === 'string' ? parsed.uncertain : '';
   const matches = parsed.matches_note === false ? 'no' : 'yes';
   return [
     'status: ' + status,
     'matches_note: ' + matches,
     'visible: ' + visible,
+    'uncertain_guesses_not_facts: ' + uncertain,
     'completed_work: ' + completed,
     'do_not_claim: ' + avoid,
   ].join('\n');
+}
+
+function visibleFactsFromBrief(job: string, visionBrief: string): string {
+  const visible = visionBrief
+    .split('\n')
+    .filter((line) => line.startsWith('visible:') || line.startsWith('completed_work:'))
+    .join('\n');
+  return `${job}\n${visible}`.trim();
 }
 
 async function writePhotoTradeDraft(params: {
@@ -246,7 +257,10 @@ async function writePhotoTradeDraft(params: {
 
   const thin = voiceIssues(chosen.caption, params.job);
   if (thin.length === 0) {
-    return { ...chosen, visible: chosen.visible || params.visionBrief };
+    return {
+      ...chosen,
+      visible: chosen.visible || visibleFactsFromBrief(params.job, params.visionBrief),
+    };
   }
 
   const again = buildCritiqueMessages({
@@ -280,14 +294,17 @@ async function writePhotoTradeDraft(params: {
 
   const last = draftFromJson(fixed);
   if (!last?.caption) {
-    return { ...chosen, visible: chosen.visible || params.visionBrief };
+    return {
+      ...chosen,
+      visible: chosen.visible || visibleFactsFromBrief(params.job, params.visionBrief),
+    };
   }
   return {
     ...last,
     onScreen: last.onScreen || chosen.onScreen,
     audioDirection: last.audioDirection || chosen.audioDirection,
     tiktok: last.tiktok || chosen.tiktok,
-    visible: last.visible || params.visionBrief,
+    visible: last.visible || visibleFactsFromBrief(params.job, params.visionBrief),
   };
 }
 
@@ -329,14 +346,19 @@ function responseFromTradePost(params: {
       );
 
   const video = usesVideoOutput(platforms, params.images);
+  const factSource = `${params.job}\n${params.draft?.visible || ''}`;
   const overlay = video
     ? onScreenLines(
-        params.draft?.onScreen || '',
+        scrubUnsupportedJobFacts(params.draft?.onScreen || '', factSource),
         channelPosts.tiktok || params.draft?.tiktok || ''
       )
     : [];
   if (video && overlay.length === 0 && params.post.caption) {
-    overlay.push(params.post.caption.split(/(?<=[.!?])\s+/)[0].slice(0, 80));
+    const fallback = scrubUnsupportedJobFacts(
+      params.post.caption.split(/(?<=[.!?])\s+/)[0].slice(0, 80),
+      factSource
+    );
+    if (fallback) overlay.push(fallback);
   }
   const audioDirection = video
     ? (params.draft?.audioDirection || '').trim() || DEFAULT_AUDIO_DIRECTION

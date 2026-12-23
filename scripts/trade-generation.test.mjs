@@ -15,10 +15,14 @@ import {
   auditCaptionBodyText,
   auditDmText,
   balanceKeywordMarks,
+  buildCritiqueMessages,
   buildTradeWriterMessages,
+  buildVisionMessages,
   dedupeRepeatedText,
+  scrubUnsupportedJobFacts,
   stripCtaLine,
   ungroundedClaims,
+  unsupportedJobFactIssues,
 } from '../lib/tradeQuality.ts';
 import { writeTradePost } from '../lib/tradePost.ts';
 
@@ -695,6 +699,87 @@ test('trades without a sample still get first-person guidance', () => {
   assert.match(barber, /Need a QUOTE/i);
   assert.doesNotMatch(barber, /Caption:/);
   assert.match(painter, /Caption:/);
+});
+
+test('vision, writer, and critique keep guesses separate from visible facts', () => {
+  const vision = buildVisionMessages('Roofing job photo from the driveway.');
+  assert.match(vision.user, /plainly in the photo/);
+  assert.match(vision.user, /Put guesses in uncertain/);
+  assert.match(vision.user, /Do not mix guesses into visible/);
+  assert.match(vision.user, /"uncertain"/);
+
+  const writer = buildTradeWriterMessages({
+    tradeLabel: 'Roofing',
+    voice: 'Use roof words only when shown.',
+    job: 'Roofing job photo from the driveway.',
+    ownerContext: '',
+    dmExample: 'Is this a repair or a replacement?',
+    hasPhotos: true,
+    visionBrief:
+      'visible: Gray shingles on a one-story roof.\nuncertain_guesses_not_facts: maybe checking seams',
+  });
+  assert.match(writer.system, /plainly visible/);
+  assert.match(writer.system, /Do not treat an uncertain guess as a fact/);
+  assert.match(writer.system, /When little is known, write a simpler post/);
+  assert.match(writer.user, /Trust only the plainly visible lines/);
+  assert.match(writer.user, /Do not invent steps, materials, who was helped/);
+
+  const critique = buildCritiqueMessages({
+    tradeLabel: 'Roofing',
+    job: 'Roofing job photo from the driveway.',
+    visionBrief: 'visible: Gray shingles.\nuncertain_guesses_not_facts: checking seams',
+    ctaKeyword: 'QUOTE',
+    draft: '{"caption":"We are checking seams and fasteners."}',
+  });
+  assert.match(critique.system, /plainly visible/);
+  assert.match(critique.system, /Do not treat uncertain vision guesses as facts/);
+  assert.match(critique.system, /Keep the pain-led hook and the call to action/);
+});
+
+test('unsupported job facts are flagged and stripped unless the source supports them', () => {
+  const thin = 'Roofing job photo from the driveway. Gray shingles.';
+  assert.deepEqual(
+    unsupportedJobFactIssues('We are checking seams and fasteners.', thin),
+    ['invented step', 'invented part or material']
+  );
+  assert.deepEqual(
+    unsupportedJobFactIssues('Today we helped another roofer.', thin),
+    ['invented helper or customer']
+  );
+  assert.deepEqual(
+    unsupportedJobFactIssues(
+      "If your roof looks like this, DM us 'QUOTE' and tell us what is going on.",
+      thin
+    ),
+    []
+  );
+  assert.deepEqual(
+    unsupportedJobFactIssues(
+      'We checked the seams.',
+      'Repair on a standing-seam metal roof. We checked the seams.'
+    ),
+    []
+  );
+  assert.equal(
+    scrubUnsupportedJobFacts(
+      "Gray shingles on this roof. We are checking seams and fasteners. DM us 'QUOTE'.",
+      thin
+    ),
+    "Gray shingles on this roof. DM us 'QUOTE'."
+  );
+
+  const post = generateTradePost({
+    tradeId: 'roofing',
+    job: thin,
+    draft: {
+      caption:
+        "Gray shingles on this one-story roof. We are checking seams and fasteners. DM us 'QUOTE' and tell us what is going on with your roof.",
+      dmReply: 'Thanks for the message. Is this a repair, a replacement, or a leak?',
+      visible: 'Gray shingles on a one-story roof.',
+    },
+  });
+  assert.ok(post);
+  assert.doesNotMatch(post.caption, /checking seams|fasteners|helped another/i);
 });
 
 test('a photo-only upload instruction is not pasted as the caption', () => {
