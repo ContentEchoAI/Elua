@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
-import { PRICING, SALES_EMAIL, doneForYouPriceCopy, salesMailto } from '@/lib/pricing';
+import { PRICING, SALES_EMAIL, salesMailto } from '@/lib/pricing';
 import { PageShell } from '../_components/SiteChrome';
 
-const doneForYouPrices = doneForYouPriceCopy();
-const title = 'Pricing | Website refresh for local businesses | Elua';
-const description = `Monthly plans for social posts and websites for local service businesses. Elua Pro is ${PRICING.pro.priceLabel}/month. The Website Plan is ${PRICING.websitePlan.priceLabel}/month, with nothing upfront. Done-for-you social is ${doneForYouPrices.list} a month. Cancel anytime.`;
+const title = 'Pricing | Social posts for service businesses | Elua';
+const description = `Make social posts yourself for free, then Elua Pro at ${PRICING.pro.priceLabel}/month. Done-for-you social starts at ${PRICING.doneForYou[0].priceLabel}/month. Try done-for-you once with the ${PRICING.starterPack.priceLabel} Starter Pack. Website offers are listed separately.`;
 
 export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
@@ -40,11 +39,20 @@ const jsonLd = {
   itemListElement: [
     {
       '@type': 'Offer',
+      name: 'Free',
+      price: '0',
+      priceCurrency: 'USD',
+      description:
+        '1 free post with no account; 5 more one-time posts with a free account. No credit card needed.',
+      url: `${SITE_URL}/workspace`,
+    },
+    {
+      '@type': 'Offer',
       name: PRICING.pro.name,
       price: PRICING.pro.price.toFixed(2),
       priceCurrency: 'USD',
       description:
-        'Do it yourself. You use the app, review each post, and post it yourself. Turn job photos into ready-to-post social content. Cancel anytime in the app.',
+        'Do it yourself. Unlimited generations. Review each post. Copy and paste, or connect Instagram or Facebook and publish after you approve. Cancel anytime in the app.',
       url: `${SITE_URL}${PRICING.pro.checkoutPath}`,
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
@@ -53,6 +61,14 @@ const jsonLd = {
         billingDuration: 'P1M',
         unitCode: 'MON',
       },
+    },
+    {
+      '@type': 'Offer',
+      name: PRICING.starterPack.name,
+      price: PRICING.starterPack.price.toFixed(2),
+      priceCurrency: 'USD',
+      description: `${PRICING.starterPack.summary} One-time purchase.`,
+      url: PRICING.starterPack.paymentLink,
     },
     ...PRICING.doneForYou.map((tier) => ({
       '@type': 'Offer',
@@ -115,14 +131,6 @@ const jsonLd = {
         unitCode: 'MON',
       },
     },
-    {
-      '@type': 'Offer',
-      name: PRICING.starterPack.name,
-      price: PRICING.starterPack.price.toFixed(2),
-      priceCurrency: 'USD',
-      description: `${PRICING.starterPack.summary} One-time purchase.`,
-      url: PRICING.starterPack.paymentLink,
-    },
     ...PRICING.websiteRefresh.options.map((option) => ({
       '@type': 'Offer',
       name: `Website refresh — ${option.summary}`,
@@ -135,6 +143,9 @@ const jsonLd = {
 };
 
 export default function PricingPage() {
+  const starterMonthly = PRICING.doneForYou[0];
+  const otherDoneForYou = PRICING.doneForYou.slice(1);
+
   return (
     <PageShell narrow={false}>
       <script
@@ -149,102 +160,193 @@ export default function PricingPage() {
           Pricing
         </p>
         <h1 className="mt-2 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-          Plans for local service businesses
+          Two ways to get the posts out
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#F6F1E7]/80 sm:text-lg">
-          Social media posts for any service business, from home trades and
-          beauty to auto, pets, and events, and a website for local
-          businesses. An outdated or missing site sends customers to
-          competitors. Monthly plans are listed first. Cancel anytime on every
-          monthly plan.
+          Do it yourself with Elua, or have us write and keep the posts going.
+          Start with a free post. Website offers are listed further down.
         </p>
       </header>
 
-      <section className="mt-10" aria-labelledby="monthly-plans">
-        <h2
-          id="monthly-plans"
-          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
-        >
-          Monthly plans
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/70">
-          Billed every month until you cancel. Elua Pro is canceled in the app.
-        </p>
-
-        <article className="mt-6 rounded-2xl border-2 border-[#F2705B] bg-[#F2705B]/10 p-5 sm:p-8">
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr] lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                Monthly · Do it yourself
-              </p>
-              <h3 className="mt-2 font-serif text-3xl font-semibold">
-                {PRICING.pro.name}
-              </h3>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
-                The do-it-yourself app for any service trade. You use it to turn
-                job photos into ready-to-post social content: a caption, call to
-                action, DM reply, and hashtags, plus ready-to-paste versions for
-                Google Business Profile, Nextdoor, and TikTok. Nothing posts without your
-                approval.
-              </p>
-              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
-                <li>You review each post and post it yourself.</li>
-                <li>Unlimited generations each month.</li>
-                <li>Cancel anytime in the app.</li>
-              </ul>
-            </div>
-            <div>
-              <Price amount={PRICING.pro.priceLabel} cadence={PRICING.pro.cadence} />
-              <Link href={PRICING.pro.checkoutPath} className={ctaClass}>
-                Start Elua Pro
-              </Link>
-              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
-                Create an account or sign in, then continue to checkout.
-                $19/month. Cancel anytime in the app.
-              </p>
-            </div>
-          </div>
+      <section className="mt-10 grid gap-4 lg:grid-cols-2" aria-label="Main choices">
+        <article className="rounded-2xl border-2 border-[#F2705B] bg-[#F2705B]/10 p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+            Do it yourself
+          </p>
+          <h2 className="mt-2 font-serif text-3xl font-semibold">
+            Free, then Pro {PRICING.pro.priceLabel}/month
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+            Make the first post with no account. A free account adds 5 more
+            posts, one time. Pro is unlimited generations. You review every
+            post. Copy and paste, or connect Instagram or Facebook and publish
+            after you approve.
+          </p>
+          <Link href="/workspace" className={ctaClass}>
+            Make a free post
+          </Link>
         </article>
 
-        <div className="mt-8 rounded-2xl border border-[#F6F1E7]/15 bg-white/5 p-5 sm:p-6">
-          <h3 className="max-w-3xl font-serif text-2xl font-semibold tracking-tight text-balance">
-            Do it yourself with Elua Pro, or have us do it for you.
-          </h3>
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                Do it yourself
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/85">
-                Elua Pro is the app. You use it, review each post, and post it
-                yourself.
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                We do the work
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/85">
-                You send the photos and approve. We write the posts, keep the
-                posting consistent, and post after you approve, or hand them
-                over ready to post.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <h3 className="font-serif text-2xl font-semibold">
-            Done-for-you social media
-          </h3>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/70">
-            {PRICING.doneForYouLead}
+        <article className="rounded-2xl border border-[#F6F1E7]/15 bg-white/5 p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+            Done for you
           </p>
-          <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:items-stretch">
-            {PRICING.doneForYou.map((tier) => (
+          <h2 className="mt-2 font-serif text-3xl font-semibold">
+            From {starterMonthly.priceLabel}/month
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+            You send the photos and approve. We write the posts and keep the
+            posting consistent. Try it once with the {PRICING.starterPack.priceLabel}{' '}
+            Starter Pack.
+          </p>
+          <a href="#done-for-you" className={ctaClass}>
+            See done-for-you options
+          </a>
+        </article>
+      </section>
+
+      <section className="mt-14" aria-labelledby="do-it-yourself" id="pro">
+        <h2
+          id="do-it-yourself"
+          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
+        >
+          Do it yourself
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/70">
+          Free first. Pro is billed every month until you cancel in the app.
+        </p>
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <article className="rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+              Free
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-semibold">Try Elua</h3>
+            <Price amount="$0" />
+            <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+              <li>1 free post with no account.</li>
+              <li>5 more one-time posts with a free account.</li>
+              <li>No credit card needed.</li>
+            </ul>
+            <Link href="/workspace" className={ctaClass}>
+              Make My Post — Free
+            </Link>
+          </article>
+
+          <article className="rounded-2xl border-2 border-[#F2705B] bg-[#F2705B]/10 p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+              Monthly · Do it yourself
+            </p>
+            <h3 className="mt-2 font-serif text-2xl font-semibold">
+              {PRICING.pro.name}
+            </h3>
+            <Price amount={PRICING.pro.priceLabel} cadence={PRICING.pro.cadence} />
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+              Unlimited generations. Trade wording, a DM reply, and paste-ready
+              versions for Google Business Profile, Nextdoor, and TikTok.
+            </p>
+            <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+              <li>You review each post. Nothing posts without your approval.</li>
+              <li>
+                Copy and paste, or connect Instagram or Facebook and publish
+                after you approve.
+              </li>
+              <li>Cancel anytime in the app.</li>
+            </ul>
+            <Link href={PRICING.pro.checkoutPath} className={ctaClass}>
+              Start Elua Pro
+            </Link>
+            <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+              Create an account or sign in, then continue to checkout.
+              $19/month. Cancel anytime in the app.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="mt-14" aria-labelledby="done-for-you-heading" id="done-for-you">
+        <h2
+          id="done-for-you-heading"
+          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
+        >
+          Done for you
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/70">
+          {PRICING.doneForYouLead} Start monthly at {starterMonthly.priceLabel},
+          or try the work once with the Starter Pack.
+        </p>
+
+        <article
+          id="starter-pack"
+          className="mt-6 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+            One-time · Try done for you
+          </p>
+          <h3 className="mt-2 font-serif text-2xl font-semibold">
+            {PRICING.starterPack.name}
+          </h3>
+          <Price amount={PRICING.starterPack.priceLabel} />
+          <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+            {PRICING.starterPack.summary} A one-time way to try done-for-you
+            before a monthly plan.
+          </p>
+          <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+            {PRICING.starterPack.points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <a
+            href={PRICING.starterPack.paymentLink}
+            className={ctaClass}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buy the Starter Pack
+          </a>
+          <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
+            Opens Stripe checkout in a new tab. {PRICING.starterPack.priceLabel},
+            one time.
+          </p>
+        </article>
+
+        <article className="mt-4 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+            Monthly · We do the work
+          </p>
+          <h3 className="mt-2 font-serif text-2xl font-semibold">
+            {starterMonthly.name}
+          </h3>
+          <Price amount={starterMonthly.priceLabel} cadence="month" />
+          <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/90">
+            {PRICING.doneForYouRole}
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+            {starterMonthly.summary}
+          </p>
+          <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+            {starterMonthly.points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <a href={salesMailto(starterMonthly.subject)} className={ctaClass}>
+            Email about {starterMonthly.priceLabel}/month
+          </a>
+        </article>
+
+        <details className="mt-4 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
+          <summary className="cursor-pointer font-serif text-2xl font-semibold">
+            More done-for-you plans
+          </summary>
+          <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/70">
+            Growth and Full Service add more posts and extra follow-up. Email to
+            start.
+          </p>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {otherDoneForYou.map((tier) => (
               <article
                 key={tier.price}
-                className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6"
+                className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-[#092B33]/40 p-5"
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
                   Monthly · We do the work
@@ -253,10 +355,7 @@ export default function PricingPage() {
                   {tier.name}
                 </h4>
                 <Price amount={tier.priceLabel} cadence="month" />
-                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/90">
-                  {PRICING.doneForYouRole}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
+                <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
                   {tier.summary}
                 </p>
                 <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
@@ -268,18 +367,32 @@ export default function PricingPage() {
                   <a href={salesMailto(tier.subject)} className={ctaClass}>
                     Email about {tier.priceLabel}/month
                   </a>
-                  <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
-                    Email to start. {tier.priceLabel}/month. Cancel anytime.
-                  </p>
                 </div>
               </article>
             ))}
           </div>
-        </div>
+        </details>
+      </section>
+
+      <section
+        className="mt-14 border-t border-[#F6F1E7]/10 pt-12"
+        aria-labelledby="websites-heading"
+        id="websites"
+      >
+        <h2
+          id="websites-heading"
+          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
+        >
+          Websites
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/70">
+          Separate from the social-post plans. An outdated or missing site sends
+          customers to competitors.
+        </p>
 
         <article
           id="website-plan"
-          className="mt-8 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-8"
+          className="mt-6 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-8"
         >
           <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr] lg:items-center">
             <div>
@@ -357,52 +470,8 @@ export default function PricingPage() {
             </div>
           </div>
         </article>
-      </section>
 
-      <section
-        className="mt-14 border-t border-[#F6F1E7]/10 pt-12"
-        aria-labelledby="one-time"
-      >
-        <h2
-          id="one-time"
-          className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl"
-        >
-          One-time
-        </h2>
-
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-              One-time
-            </p>
-            <h3 className="mt-2 font-serif text-2xl font-semibold">
-              {PRICING.starterPack.name}
-            </h3>
-            <Price amount={PRICING.starterPack.priceLabel} />
-            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
-              {PRICING.starterPack.summary}
-            </p>
-            <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
-              {PRICING.starterPack.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-            <div className="mt-auto">
-              <a
-                href={PRICING.starterPack.paymentLink}
-                className={ctaClass}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Buy the Starter Pack
-              </a>
-              <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
-                Opens Stripe checkout in a new tab. {PRICING.starterPack.priceLabel},
-                one time.
-              </p>
-            </div>
-          </article>
-
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
               One-time
@@ -450,22 +519,22 @@ export default function PricingPage() {
             </div>
           </article>
 
-          <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6 lg:col-span-2">
+          <article className="flex h-full flex-col rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
               Free
             </p>
             <h3 className="mt-2 font-serif text-2xl font-semibold">
               {PRICING.freeWebsiteCheck.name}
             </h3>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/80 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
               {PRICING.freeWebsiteCheck.lead} {PRICING.freeWebsiteCheck.summary}
             </p>
-            <ul className="mt-4 max-w-xl space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
+            <ul className="mt-4 space-y-2 text-sm leading-relaxed text-[#F6F1E7]/85">
               {PRICING.freeWebsiteCheck.points.map((point) => (
                 <li key={point}>{point}</li>
               ))}
             </ul>
-            <div className="mt-auto sm:max-w-sm">
+            <div className="mt-auto">
               <a
                 href={salesMailto(PRICING.freeWebsiteCheck.subject)}
                 className={ctaClass}
@@ -510,6 +579,16 @@ export default function PricingPage() {
                 Make a free post
               </Link>
               .
+            </dd>
+          </div>
+          <div>
+            <dt className="text-base font-semibold">
+              Why pay for Elua instead of writing the caption myself?
+            </dt>
+            <dd className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/75">
+              Elua writes trade-specific wording, a DM reply, and paste-ready
+              versions for Google Business Profile, Nextdoor, and TikTok. If you
+              connect Instagram or Facebook, it can publish after you approve.
             </dd>
           </div>
           <div>

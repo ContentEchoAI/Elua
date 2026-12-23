@@ -24,7 +24,8 @@
     "outreach:test": "node --test scripts/hummingbird-outreach-core.test.mjs",
     "outreach:show": "node scripts/hummingbird-outreach-queue.mjs show",
     "test:trades": "node --test scripts/trade-generation.test.mjs",
-    "test:channels": "node --test scripts/channel-posts.test.mjs"
+    "test:channels": "node --test scripts/channel-posts.test.mjs",
+    "test:events": "node --test scripts/events.test.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.0",

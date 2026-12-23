@@ -29,6 +29,7 @@ import {
 } from '@/lib/channelPosts';
 import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, isWeakPhotoJob, voiceIssues } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
+import { recordEvent } from '@/lib/events';
 
 type TradeWriterImage = { dataUrl?: string };
 
@@ -3450,6 +3451,7 @@ export async function POST(req: Request) {
   let isProUser = false;
   if (!userId) {
     if (cookieStore.get('elua_guest_used')) {
+      await recordEvent('free_limit_reached', { plan: 'guest', signed_in: false });
       return NextResponse.json(
         { error: 'You used your free guest post. Create a free account to get 5 more.' },
         { status: 401 }
@@ -3462,6 +3464,7 @@ export async function POST(req: Request) {
       (clerkUser.privateMetadata?.generationsUsed as number) || 0;
     isProUser = clerkUser.privateMetadata?.isPro === true;
     if (!isProUser && generationsUsed >= 5) {
+      await recordEvent('free_limit_reached', { plan: 'free', signed_in: true });
       return NextResponse.json(
         { error: 'You have used all 5 free generations. Upgrade to Pro to continue.' },
         { status: 403 }
@@ -5618,6 +5621,12 @@ Final silent check:
         calls: writerUsage.calls,
       };
     }
+    if (userId) {
+      await recordEvent('signed_in_generate', {
+        signed_in: true,
+        plan: isProUser ? 'pro' : 'free',
+      });
+    }
     return NextResponse.json(parsed);
   } catch (error) {
     console.error('Generate route error:', error);
@@ -5626,6 +5635,13 @@ Final silent check:
       : null;
     if (fallback) {
       markGuestUsed();
+      if (userId) {
+        await recordEvent('signed_in_generate', {
+          signed_in: true,
+          plan: isProUser ? 'pro' : 'free',
+          source: 'fallback',
+        });
+      }
       return NextResponse.json(fallback);
     }
 

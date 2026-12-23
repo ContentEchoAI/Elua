@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SITE_URL, pageMetadata } from '@/lib/content';
-import { PRICING, doneForYouPriceCopy, salesMailto } from '@/lib/pricing';
+import { PRICING, doneForYouPriceCopy } from '@/lib/pricing';
 import { tradesByCategory } from '@/lib/serviceTrades';
+import { HomepageExample } from './_components/HomepageExample';
 import { ELUA_INSTAGRAM_URL, SiteFooter, SiteHeader } from './_components/SiteChrome';
 
 export const metadata: Metadata = pageMetadata(
@@ -115,27 +116,23 @@ export default function LandingPage() {
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
         <SiteHeader />
 
-        <section className="flex flex-1 items-center py-16 sm:py-20">
+        <section className="flex flex-1 flex-col py-6 sm:py-12 lg:py-16">
           <div className="max-w-5xl">
-            <div className="mb-5 inline-flex rounded-full border border-[#F6F1E7]/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#F6F1E7]/80">
+            <div className="mb-3 inline-flex rounded-full border border-[#F6F1E7]/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-[#F6F1E7]/80 sm:mb-5 sm:px-4 sm:py-2 sm:text-sm">
               For every service business
             </div>
 
-            <h1 className="max-w-5xl font-serif text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="max-w-5xl font-serif text-[1.85rem] font-semibold leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
               Got a photo of the job? Turn it into your next Instagram or Facebook post.
             </h1>
 
-            <Wave className="mt-6 h-3 w-40" />
+            <Wave className="mt-4 h-3 w-32 sm:mt-6 sm:w-40" />
 
-            <p className="mt-6 max-w-3xl text-lg leading-relaxed text-[#F6F1E7]/80 sm:text-xl">
-              Elua writes the caption, call to action, DM reply, and hashtags, plus versions you can paste on Google Business Profile, Nextdoor, and TikTok. You approve it. Nothing posts without you.
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-[#F6F1E7]/80 sm:mt-6 sm:text-xl">
+              Elua writes the caption, call to action, and hashtags from the photo. First post is free. No account needed.
             </p>
 
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/55 sm:text-base">
-              If you do the work with your hands and the photos are already on your phone, Elua is for you.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-4 flex flex-col gap-3 sm:mt-8 sm:flex-row">
               <Link
                 href="/workspace"
                 className="rounded-2xl bg-[#F2705B] px-6 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
@@ -144,27 +141,41 @@ export default function LandingPage() {
               </Link>
               <Link
                 href="/pricing"
-                className="rounded-2xl border border-[#F6F1E7]/20 bg-white/5 px-6 py-4 text-center text-sm font-bold text-[#F6F1E7] transition hover:border-[#F6F1E7]/40"
+                className="hidden rounded-2xl border border-[#F6F1E7]/20 bg-white/5 px-6 py-4 text-center text-sm font-bold text-[#F6F1E7] transition hover:border-[#F6F1E7]/40 sm:inline-flex sm:items-center sm:justify-center"
               >
                 See pricing
               </Link>
             </div>
 
             <p className="mt-3 text-sm font-semibold text-[#F6F1E7]/80">
-              1 free post now, no account needed — 5 more with a free account. No credit card needed.
+              1 free post now, no account needed — 5 more with a free account. No credit card needed.{' '}
+              <Link
+                href="/pricing"
+                className="font-semibold text-[#F2705B] underline underline-offset-2 sm:hidden"
+              >
+                See pricing
+              </Link>
             </p>
-
-            <p className="mt-2 text-xs font-medium text-[#F6F1E7]/60">
-              ✓ Nothing posts without your approval · 🔒 Photos only used to make your post · 💳 Payments by Stripe · ¿Hablas español? Elua responde en español
-            </p>
-
-            <a
-              href="#how-it-works"
-              className="mt-5 inline-flex text-sm font-semibold text-[#F6F1E7]/60 transition hover:text-[#F6F1E7]"
-            >
-              ↓ See what Elua creates for you
-            </a>
           </div>
+
+          <div className="mt-4 max-w-5xl sm:mt-8">
+            <HomepageExample compact />
+          </div>
+
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/55 sm:text-base">
+            If you do the work with your hands and the photos are already on your phone, Elua is for you.
+          </p>
+
+          <p className="mt-2 text-xs font-medium text-[#F6F1E7]/60">
+            ✓ Nothing posts without your approval · 🔒 Photos only used to make your post · 💳 Payments by Stripe · ¿Hablas español? Elua responde en español
+          </p>
+
+          <a
+            href="#how-it-works"
+            className="mt-5 inline-flex text-sm font-semibold text-[#F6F1E7]/60 transition hover:text-[#F6F1E7]"
+          >
+            ↓ See what Elua creates for you
+          </a>
         </section>
 
         <section
@@ -247,47 +258,14 @@ export default function LandingPage() {
               <strong className="font-semibold text-[#F6F1E7]">
                 EXAMPLE — not a real customer result.
               </strong>{' '}
-              A made-up yard job, so you can see the pieces. The same caption,
-              call to action, DM reply, hashtags, and paste-ready versions are written for whatever
-              trade you pick. Your post comes from your own photo. We don&apos;t
-              promise leads, bookings, or followers.
+              The same caption, call to action, DM reply, hashtags, and paste-ready
+              versions are written for whatever trade you pick. Your post comes
+              from your own photo. We don&apos;t promise leads, bookings, or
+              followers.
             </p>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            {[
-              [
-                'The job',
-                'A front yard after a spring cleanup: freshly edged beds, dark mulch, trimmed hedges, a clean striped lawn. A "before" photo of the overgrown beds sits beside it.',
-              ],
-              [
-                'Caption',
-                'From overgrown to "who lives here?" in one day. 🌿 Fresh edges, new mulch, trimmed hedges, and a lawn that finally looks cared for. This one was a full spring cleanup. Swipe to see the before. 👉 Want your yard to look like this by the weekend? Spring spots are filling.',
-              ],
-              [
-                'Call to action',
-                'Comment YARD or send us a message for a free estimate.',
-              ],
-              [
-                'DM / comment reply',
-                'Thanks for asking. If you send your address or a couple of photos, I can give you an estimate, usually within a day. Are you looking for a one-time cleanup or regular mowing?',
-              ],
-              [
-                'Hashtags',
-                '#landscaping #lawncare #yardmakeover #curbappeal #locallandscaper',
-              ],
-            ].map(([label, text]) => (
-              <div
-                key={label}
-                className="rounded-xl border border-[#F6F1E7]/10 bg-white/5 px-4 py-4"
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                  {label}
-                </p>
-                <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/85">{text}</p>
-              </div>
-            ))}
-          </div>
+          <HomepageExample />
           <p className="mt-6 text-sm">
             <a
               href={ELUA_INSTAGRAM_URL}
@@ -299,6 +277,49 @@ export default function LandingPage() {
               See our work on Instagram
             </a>
           </p>
+        </section>
+
+        <section className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">
+          <div className="mb-8 max-w-3xl">
+            <p className="text-sm font-semibold uppercase tracking-wide text-[#F2705B]">
+              Why not just use ChatGPT or your phone?
+            </p>
+            <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              Built for the job photo, not a blank chat.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/65 sm:text-base">
+              You can write a caption yourself. Elua is for the rest of the post
+              a service business actually uses.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              [
+                'Trade wording',
+                'Pick your trade. Elua writes in that trade\'s language, with a fitting call to action and hashtags.',
+              ],
+              [
+                'DM reply',
+                'Every post includes a reply you can paste when someone comments or messages.',
+              ],
+              [
+                'Google, Nextdoor, and TikTok versions',
+                'You also get paste-ready versions for Google Business Profile, Nextdoor, and TikTok.',
+              ],
+              [
+                'Publish after you approve',
+                'Copy and paste, or sign in, connect Instagram or Facebook, and publish after you approve. Nothing posts without you.',
+              ],
+            ].map(([title, body]) => (
+              <div
+                key={title}
+                className="rounded-xl border border-[#F6F1E7]/10 bg-white/5 px-4 py-4"
+              >
+                <p className="text-sm font-semibold text-[#F6F1E7]">{title}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/65">{body}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section id="trades" className="border-t border-[#F6F1E7]/10 py-12 sm:py-16">
@@ -401,42 +422,22 @@ export default function LandingPage() {
               Pricing
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Monthly plans first.
+              Do it yourself, or have us do it.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/70 sm:text-base">
-              Elua Pro is $19/month. Done-for-you social is {doneForYouPrices.list} a
-              month. An outdated or missing site sends customers to competitors.
-              The Website Plan is {PRICING.websitePlan.priceLabel}/month, with
-              nothing upfront. Website care is {PRICING.carePlan.priceLabel}/month.
-              Cancel anytime. One-time options include a {PRICING.starterPack.priceLabel} starter
-              pack and a website refresh from $500.{' '}
-              <a
-                href={salesMailto(PRICING.freeWebsiteCheck.subject)}
-                className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
-              >
-                {PRICING.freeWebsiteCheck.buttonLabel}
-              </a>
-              .
+              Start free. Elua Pro is $19/month if you want to keep making posts
+              yourself. Done-for-you social starts at {doneForYouPrices.range.split('–')[0]}/month.
+              Website offers are listed separately on the pricing page.
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             {[
-              ['Elua Pro', '$19/month', 'Self-serve. Turn job photos into ready-to-post social content.'],
+              ['Do it yourself', 'Free, then $19/month', 'Make the first post free. A free account adds 5 more posts, one time. Pro is unlimited generations.'],
               [
-                'Done-for-you',
-                doneForYouPrices.range,
-                `${doneForYouPrices.posts} posts a month, with a Google Business Profile version of each.`,
-              ],
-              [
-                PRICING.websitePlan.name,
-                `${PRICING.websitePlan.priceLabel}/month`,
-                'We refresh or build your site, up to 5 pages. Nothing upfront.',
-              ],
-              [
-                'Website care',
-                `${PRICING.carePlan.priceLabel}/month`,
-                'Hosting, small text and photo edits, and keeping the site up to date.',
+                'Done for you',
+                `From ${doneForYouPrices.range.split('–')[0]}/month`,
+                `${doneForYouPrices.posts} posts a month, with a Google Business Profile version of each. Try it once with the ${PRICING.starterPack.priceLabel} Starter Pack.`,
               ],
             ].map(([name, price, body]) => (
               <div

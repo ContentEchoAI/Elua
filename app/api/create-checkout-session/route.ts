@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { recordEvent } from '@/lib/events';
 
 export async function POST(req: Request) {
   try {
@@ -85,6 +86,7 @@ export async function POST(req: Request) {
     }
 
     console.log('Stripe checkout session created successfully.');
+    await recordEvent('pro_checkout_start', { plan: 'pro', signed_in: true });
 
     return NextResponse.json({
       url: session.url,

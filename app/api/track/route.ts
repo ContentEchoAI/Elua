@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
-
-const ALLOWED_EVENTS = new Set(['demo_photo', 'guest_generate', 'guest_signup_click']);
+import {
+  isAllowedEvent,
+  recordEvent,
+  sanitizeEventProps,
+} from '@/lib/events';
 
 const ipHits = new Map<string, { count: number; day: string }>();
 
@@ -31,19 +33,10 @@ export async function POST(req: Request) {
   }
 
   const { name, props } = body;
-  if (!name || !ALLOWED_EVENTS.has(name)) {
+  if (!name || !isAllowedEvent(name)) {
     return NextResponse.json({ error: 'Unknown event name' }, { status: 400 });
   }
 
-  const { error } = await supabaseAdmin.from('events').insert({
-    name,
-    props: props ?? {},
-  });
-
-  if (error) {
-    console.error('track insert error:', error.message);
-    return NextResponse.json({ error: 'Insert failed' }, { status: 500 });
-  }
-
+  await recordEvent(name, sanitizeEventProps(props));
   return NextResponse.json({ ok: true });
 }
