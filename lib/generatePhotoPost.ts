@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import {
   channelPostsToApi,
   finalizeChannelPosts,
@@ -27,7 +26,17 @@ export type PhotoImage = {
 
 type TokenUse = { prompt: number; completion: number; calls: number };
 
-const MAX_IMAGE_SIDE = 1600;
+type PhotoDraft = TradePostDraft & { audioDirection?: string };
+
+const VIDEO_OUTPUTS = new Set([
+  'Instagram Reel',
+  'TikTok Script',
+  'YouTube Shorts',
+  'YouTube Shorts Script',
+]);
+
+const DEFAULT_AUDIO_DIRECTION =
+  'Use light background music or natural sound with simple on-screen text for the hook and CTA. Check the platform trending audio tab before posting. Do not name copyrighted songs.';
 
 export function logGenerateStep(step: string, startedAt: number) {
   console.info(
@@ -39,37 +48,19 @@ export function logGenerateStep(step: string, startedAt: number) {
   );
 }
 
-export async function shrinkImageForVision(dataUrl: string): Promise<string> {
-  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!match) return dataUrl;
+function usesVideoOutput(outputs: string[], images: PhotoImage[]) {
+  return (
+    images.some((image) => image.sourceType === 'video_frame') ||
+    outputs.some((output) => VIDEO_OUTPUTS.has(output))
+  );
+}
 
-  try {
-    const input = Buffer.from(match[2], 'base64');
-    const image = sharp(input, { failOn: 'none' }).rotate();
-    const meta = await image.metadata();
-    const width = meta.width || 0;
-    const height = meta.height || 0;
-    if (!width || !height || Math.max(width, height) <= MAX_IMAGE_SIDE) {
-      return dataUrl;
-    }
-
-    const output = await image
-      .resize({
-        width: MAX_IMAGE_SIDE,
-        height: MAX_IMAGE_SIDE,
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .jpeg({ quality: 85 })
-      .toBuffer();
-    return `data:image/jpeg;base64,${output.toString('base64')}`;
-  } catch (error) {
-    console.warn(
-      'Image shrink skipped:',
-      error instanceof Error ? error.message : 'unknown error'
-    );
-    return dataUrl;
-  }
+function onScreenLines(onScreen: string, tiktok: string): string[] {
+  const fromDraft = onScreen.replace(/\s+/g, ' ').trim();
+  if (fromDraft) return [fromDraft];
+  const match = tiktok.match(/on-screen text:\s*(.+)/i);
+  const fromTiktok = (match?.[1] || '').replace(/\s+/g, ' ').trim();
+  return fromTiktok ? [fromTiktok] : [];
 }
 
 async function chatJson(params: {
@@ -129,7 +120,7 @@ async function chatJson(params: {
   }
 }
 
-function draftFromJson(parsed: Record<string, unknown> | null): TradePostDraft | null {
+function draftFromJson(parsed: Record<string, unknown> | null): PhotoDraft | null {
   if (!parsed) return null;
   return {
     caption: typeof parsed.caption === 'string' ? parsed.caption : '',
@@ -142,6 +133,8 @@ function draftFromJson(parsed: Record<string, unknown> | null): TradePostDraft |
     visible: typeof parsed.visible === 'string' ? parsed.visible : '',
     onScreen:
       typeof parsed.on_screen_text === 'string' ? parsed.on_screen_text : '',
+    audioDirection:
+      typeof parsed.audio_direction === 'string' ? parsed.audio_direction : '',
     hashtags: Array.isArray(parsed.hashtags)
       ? parsed.hashtags.filter((tag): tag is string => typeof tag === 'string')
       : [],
@@ -176,7 +169,7 @@ async function writePhotoTradeDraft(params: {
   feedback: string[];
   previous?: { caption?: string; dmReply?: string };
   usage: TokenUse;
-}): Promise<TradePostDraft | null> {
+}): Promise<PhotoDraft | null> {
   const messages = buildTradeWriterMessages({
     tradeLabel: params.trade.label,
     voice: params.trade.voice,
@@ -196,7 +189,9 @@ async function writePhotoTradeDraft(params: {
     apiKey: params.apiKey,
     model: params.model,
     system: messages.system,
-    user: messages.user,
+    user:
+      messages.user +
+      '\nAlso return "audio_direction" with audio mood, pacing, and on-screen text direction for a Reel, TikTok, or Short. Do not name copyrighted songs. Recommend checking the platform trending audio tab.',
     images: params.images,
     temperature: 0.7,
     maxTokens: 1600,
@@ -220,6 +215,7 @@ async function writePhotoTradeDraft(params: {
       nextdoor: first.nextdoor,
       tiktok: first.tiktok,
       on_screen_text: first.onScreen,
+      audio_direction: first.audioDirection,
     }),
   });
 
@@ -228,7 +224,9 @@ async function writePhotoTradeDraft(params: {
     apiKey: params.apiKey,
     model: params.model,
     system: critique.system,
-    user: critique.user,
+    user:
+      critique.user +
+      ' Also keep audio_direction.',
     temperature: 0.4,
     maxTokens: 1600,
     usage: params.usage,
@@ -236,7 +234,14 @@ async function writePhotoTradeDraft(params: {
   logGenerateStep('critique', critiqueStarted);
 
   const next = draftFromJson(revised);
-  const chosen = next?.caption ? next : first;
+  const chosen = next?.caption
+    ? {
+        ...next,
+        onScreen: next.onScreen || first.onScreen,
+        audioDirection: next.audioDirection || first.audioDirection,
+        tiktok: next.tiktok || first.tiktok,
+      }
+    : first;
   if (!chosen?.caption) return chosen;
 
   const thin = voiceIssues(chosen.caption, params.job);
@@ -257,6 +262,7 @@ async function writePhotoTradeDraft(params: {
       nextdoor: chosen.nextdoor,
       tiktok: chosen.tiktok,
       on_screen_text: chosen.onScreen,
+      audio_direction: chosen.audioDirection,
     }),
   });
 
@@ -265,7 +271,7 @@ async function writePhotoTradeDraft(params: {
     apiKey: params.apiKey,
     model: params.model,
     system: again.system + ' Fix these: ' + thin.join(' '),
-    user: again.user,
+    user: again.user + ' Also keep audio_direction.',
     temperature: 0.4,
     maxTokens: 1600,
     usage: params.usage,
@@ -276,7 +282,13 @@ async function writePhotoTradeDraft(params: {
   if (!last?.caption) {
     return { ...chosen, visible: chosen.visible || params.visionBrief };
   }
-  return { ...last, visible: last.visible || params.visionBrief };
+  return {
+    ...last,
+    onScreen: last.onScreen || chosen.onScreen,
+    audioDirection: last.audioDirection || chosen.audioDirection,
+    tiktok: last.tiktok || chosen.tiktok,
+    visible: last.visible || params.visionBrief,
+  };
 }
 
 function responseFromTradePost(params: {
@@ -286,6 +298,7 @@ function responseFromTradePost(params: {
   images: PhotoImage[];
   writerModel: string;
   usage: TokenUse;
+  draft?: PhotoDraft | null;
 }) {
   const platforms =
     params.outputs.length > 0
@@ -315,6 +328,20 @@ function responseFromTradePost(params: {
         })
       );
 
+  const video = usesVideoOutput(platforms, params.images);
+  const overlay = video
+    ? onScreenLines(
+        params.draft?.onScreen || '',
+        channelPosts.tiktok || params.draft?.tiktok || ''
+      )
+    : [];
+  if (video && overlay.length === 0 && params.post.caption) {
+    overlay.push(params.post.caption.split(/(?<=[.!?])\s+/)[0].slice(0, 80));
+  }
+  const audioDirection = video
+    ? (params.draft?.audioDirection || '').trim() || DEFAULT_AUDIO_DIRECTION
+    : '';
+
   return {
     mode: 'make_my_post' as const,
     strategy: { core_angle: params.post.tradeLabel },
@@ -334,6 +361,8 @@ function responseFromTradePost(params: {
       hashtags: params.post.hashtags,
       shot_order: shotOrder || undefined,
       channel_posts: channelPosts,
+      ...(audioDirection ? { audio_direction: audioDirection } : {}),
+      ...(overlay.length > 0 ? { on_screen_text: overlay } : {}),
     },
     monetization: { cta_strategy: params.post.cta },
     writer_usage: {
@@ -357,14 +386,7 @@ export async function generateTradePhotoPost(params: {
   const totalStarted = Date.now();
   const usage: TokenUse = { prompt: 0, completion: 0, calls: 0 };
 
-  const shrinkStarted = Date.now();
-  const images = await Promise.all(
-    params.images.map(async (image) => ({
-      ...image,
-      dataUrl: await shrinkImageForVision(image.dataUrl),
-    }))
-  );
-  logGenerateStep('shrink_images', shrinkStarted);
+  const images = params.images;
 
   let visionBrief = '';
   if (images.length > 0) {
@@ -391,14 +413,15 @@ export async function generateTradePhotoPost(params: {
     }
   }
 
+  let lastDraft: PhotoDraft | null = null;
   const tradePost = await writeTradePost({
     maxAttempts: 2,
     tradeId: params.trade.id,
     tradeOther: params.trade.id === 'other' ? params.trade.label : '',
     businessType: params.trade.label,
     job: params.job,
-    writer: ({ feedback, previous }) =>
-      writePhotoTradeDraft({
+    writer: async ({ feedback, previous }) => {
+      const draft = await writePhotoTradeDraft({
         apiKey: params.apiKey,
         model: params.model,
         trade: params.trade,
@@ -409,7 +432,10 @@ export async function generateTradePhotoPost(params: {
         feedback,
         previous,
         usage,
-      }),
+      });
+      if (draft) lastDraft = draft;
+      return draft;
+    },
   });
 
   const post =
@@ -431,5 +457,6 @@ export async function generateTradePhotoPost(params: {
     images,
     writerModel: params.model,
     usage,
+    draft: lastDraft,
   });
 }

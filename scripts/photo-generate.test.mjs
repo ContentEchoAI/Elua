@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
-import sharp from 'sharp';
+import { fileURLToPath } from 'node:url';
 
 import { resolveServiceTrade } from '../lib/tradePost.ts';
-import {
-  generateTradePhotoPost,
-  shrinkImageForVision,
-} from '../lib/generatePhotoPost.ts';
+import { generateTradePhotoPost } from '../lib/generatePhotoPost.ts';
 
 const trade = resolveServiceTrade({ tradeId: 'landscaping' });
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 1x1 JPEG. Browser canvas resizing already caps uploads and samples at 1600px.
+const TINY_JPEG =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAALCAABAAEDAREA/8QAHwAAAAwAAAAAAAAAAAAAAAAAAAQFAwIGAQAACAkKCwEAAwEBAAAAAAAAAAAAAAAAAAQFAwID/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AVN//2Q==';
 
 function jsonResponse(body, status = 200) {
   return {
@@ -26,31 +31,10 @@ function completion(content) {
   });
 }
 
-async function tinyJpegDataUrl(width, height) {
-  const buffer = await sharp({
-    create: {
-      width,
-      height,
-      channels: 3,
-      background: { r: 40, g: 120, b: 50 },
-    },
-  })
-    .jpeg()
-    .toBuffer();
-  return `data:image/jpeg;base64,${buffer.toString('base64')}`;
-}
-
-test('photo trade posts call vision, then writer, then critique', async () => {
-  const calls = [];
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (_url, init) => {
+function mockPhotoFetch() {
+  return async (_url, init) => {
     const body = JSON.parse(init.body);
     const system = body.messages[0].content;
-    calls.push({
-      model: body.model,
-      maxTokens: body.max_completion_tokens,
-      system,
-    });
     if (system.includes('job photo')) {
       return completion({
         status: 'in_progress',
@@ -69,6 +53,9 @@ test('photo trade posts call vision, then writer, then critique', async () => {
         google_business: 'Landscaping. Lawn edge trimmed along a brick path.',
         nextdoor: 'Hey neighbors. We trimmed the lawn edge along the brick path.',
         tiktok: 'Lawn edge trimmed.\n\nOn-screen text: Lawn edge trimmed',
+        on_screen_text: 'Lawn edge trimmed',
+        audio_direction:
+          'Use light outdoor work sounds with a steady pace. Check the platform trending audio tab before posting.',
       });
     }
     return completion({
@@ -79,7 +66,24 @@ test('photo trade posts call vision, then writer, then critique', async () => {
       google_business: 'Landscaping. Lawn edge along a brick path.',
       nextdoor: 'Hey neighbors. Lawn edge along a brick path.',
       tiktok: 'Lawn edge.\n\nOn-screen text: Lawn edge',
+      on_screen_text: 'Lawn edge',
+      audio_direction: 'Use light outdoor work sounds.',
     });
+  };
+}
+
+test('photo trade posts call vision, then writer, then critique', async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    const system = body.messages[0].content;
+    calls.push({
+      model: body.model,
+      maxTokens: body.max_completion_tokens,
+      system,
+    });
+    return mockPhotoFetch()(url, init);
   };
 
   try {
@@ -89,7 +93,7 @@ test('photo trade posts call vision, then writer, then critique', async () => {
       trade,
       job: 'Yard cleanup before and after for a local lawn care business',
       ownerContext: 'Landscaping',
-      images: [{ dataUrl: await tinyJpegDataUrl(80, 120), sourceType: 'image' }],
+      images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
       outputs: ['Instagram Carousel', 'Facebook Post'],
     });
 
@@ -143,7 +147,7 @@ test('a failed writer call still returns a trade fallback post', async () => {
       trade,
       job: 'Yard cleanup before and after for a local lawn care business',
       ownerContext: 'Landscaping',
-      images: [{ dataUrl: await tinyJpegDataUrl(64, 64), sourceType: 'image' }],
+      images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
       outputs: ['Facebook Post'],
     });
     assert.ok(result);
@@ -154,17 +158,86 @@ test('a failed writer call still returns a trade fallback post', async () => {
   }
 });
 
-test('images larger than 1600px on the long side are shrunk', async () => {
-  const original = await tinyJpegDataUrl(2000, 1200);
-  const shrunk = await shrinkImageForVision(original);
-  assert.notEqual(shrunk, original);
-  const bytes = Buffer.from(shrunk.split(',')[1], 'base64');
-  const meta = await sharp(bytes).metadata();
-  assert.equal(Math.max(meta.width, meta.height), 1600);
+test('Reel, TikTok, and Shorts photo posts keep audio direction and on-screen text', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = mockPhotoFetch();
+
+  try {
+    for (const output of [
+      'Instagram Reel',
+      'TikTok Script',
+      'YouTube Shorts Script',
+    ]) {
+      const result = await generateTradePhotoPost({
+        apiKey: 'test-key',
+        model: 'gpt-4.1',
+        trade,
+        job: 'Yard cleanup before and after for a local lawn care business',
+        ownerContext: 'Landscaping',
+        images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
+        outputs: [output],
+      });
+      assert.ok(result, output);
+      assert.equal(typeof result.production_plan.audio_direction, 'string');
+      assert.ok(result.production_plan.audio_direction.length > 10, output);
+      assert.ok(Array.isArray(result.production_plan.on_screen_text), output);
+      assert.ok(result.production_plan.on_screen_text.length > 0, output);
+      assert.match(
+        result.production_plan.on_screen_text.join(' '),
+        /lawn edge/i
+      );
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('images already within 1600px are left unchanged', async () => {
-  const original = await tinyJpegDataUrl(800, 600);
-  const shrunk = await shrinkImageForVision(original);
-  assert.equal(shrunk, original);
+test('generate photo module loads when sharp native library is missing', () => {
+  const routeSource = fs.readFileSync(
+    path.join(repoRoot, 'app/api/generate/route.ts'),
+    'utf8'
+  );
+  const photoSource = fs.readFileSync(
+    path.join(repoRoot, 'lib/generatePhotoPost.ts'),
+    'utf8'
+  );
+  const packageJson = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')
+  );
+
+  assert.equal(packageJson.dependencies?.sharp, undefined);
+  assert.doesNotMatch(routeSource, /from ['"]sharp['"]/);
+  assert.doesNotMatch(photoSource, /from ['"]sharp['"]/);
+  assert.match(routeSource, /generateTradePhotoPost/);
+
+  const poison = `
+    import Module from 'node:module';
+    const originalLoad = Module._load;
+    Module._load = function (request, parent, isMain) {
+      if (request === 'sharp' || String(request).includes('/sharp') || String(request).includes('@img/sharp')) {
+        const error = new Error('Could not load the "sharp" module using the linux-x64 runtime. libvips-cpp.so.8.18.8: cannot open shared object file');
+        error.code = 'ERR_DLOPEN_FAILED';
+        throw error;
+      }
+      return originalLoad.apply(this, arguments);
+    };
+    const photo = await import(${JSON.stringify(path.join(repoRoot, 'lib/generatePhotoPost.ts'))});
+    if (typeof photo.generateTradePhotoPost !== 'function') {
+      throw new Error('generateTradePhotoPost missing');
+    }
+    console.log('generate-photo-module-loaded');
+  `;
+
+  const result = spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', poison],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      env: process.env,
+    }
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /generate-photo-module-loaded/);
 });
