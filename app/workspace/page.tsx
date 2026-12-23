@@ -23,6 +23,7 @@ import {
 } from '@clerk/nextjs';
 import { PRO_CHECKOUT_PATH } from '@/lib/pricing';
 import { ChannelVersions } from '../_components/ChannelVersions';
+import { AddToHomeScreenButton, markInstallPostFinished } from '../_components/InstallPrompt';
 import { TradePicker } from '../_components/TradePicker';
 import { resolveServiceTrade } from '@/lib/tradePost';
 
@@ -1498,6 +1499,7 @@ function getPlatformDisplayName(value?: string) {
       }
 
       setResults(data as Results);
+      markInstallPostFinished();
       setRecentGenerationHistory((prev) =>
         [
           {
@@ -1597,6 +1599,7 @@ function getPlatformDisplayName(value?: string) {
     setGoal(saved.goal);
     setSelectedVoice(saved.voice);
     setResults(saved.results);
+    markInstallPostFinished();
 
     if (saved.mode === 'viral_hooks') {
       setActiveTab('hooks');
@@ -4665,6 +4668,8 @@ function getPlatformDisplayName(value?: string) {
             {approvedPostsCard}
           </div>
         </div>
+
+        <AddToHomeScreenButton className="mt-8 block cursor-pointer bg-transparent p-0 text-left text-sm font-semibold text-[#A8B5B2] transition hover:text-white" />
       </div>
     </div>
   );

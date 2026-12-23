@@ -2,9 +2,17 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { installGuide, type InstallGuide } from '@/lib/installHelp';
+import {
+  INSTALL_DISMISS_KEY,
+  INSTALL_POST_FINISHED_EVENT,
+  INSTALL_POST_FINISHED_KEY,
+  hasFinishedInstallPost,
+  installGuide,
+  shouldShowInstallCard,
+  type InstallGuide,
+} from '@/lib/installHelp';
 
-const DISMISS_KEY = 'elua-install-dismissed';
+const DISMISS_KEY = INSTALL_DISMISS_KEY;
 const OPEN_EVENT = 'elua-add-to-home';
 
 type BeforeInstallPromptEvent = Event & {
@@ -68,6 +76,34 @@ function wasDismissed(): boolean {
   } catch {
     return false;
   }
+}
+
+function finishedPost(): boolean {
+  try {
+    return hasFinishedInstallPost(window.localStorage);
+  } catch {
+    return false;
+  }
+}
+
+function canShowInstallCard(): boolean {
+  return shouldShowInstallCard({
+    dismissed: wasDismissed(),
+    standalone: standaloneMatches(),
+    finishedPost: finishedPost(),
+    appleMobile: isAppleMobile(),
+    android: isAndroid(),
+    compactViewport: isCompactViewport(),
+  });
+}
+
+export function markInstallPostFinished(): void {
+  try {
+    window.localStorage.setItem(INSTALL_POST_FINISHED_KEY, '1');
+  } catch {
+    // Private mode can block storage. The in-memory event still opens the card.
+  }
+  window.dispatchEvent(new Event(INSTALL_POST_FINISHED_EVENT));
 }
 
 function rememberDismissed(): void {
@@ -189,19 +225,23 @@ export function InstallPrompt() {
       void openAddToHomeScreen(deferredRef, setGuide, setShowCard);
     };
 
+    const onPostFinished = () => {
+      if (canShowInstallCard()) setShowCard(true);
+    };
+
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener(OPEN_EVENT, onOpen);
+    window.addEventListener(INSTALL_POST_FINISHED_EVENT, onPostFinished);
 
     const timer = window.setTimeout(() => {
-      if (standaloneMatches() || wasDismissed()) return;
-      if (!isAppleMobile() && !isAndroid() && !isCompactViewport()) return;
-      setShowCard(true);
-    }, 1200);
+      if (canShowInstallCard()) setShowCard(true);
+    }, 0);
 
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener(OPEN_EVENT, onOpen);
+      window.removeEventListener(INSTALL_POST_FINISHED_EVENT, onPostFinished);
     };
   }, [standalone]);
 
@@ -228,7 +268,7 @@ export function InstallPrompt() {
         <div
           role="region"
           aria-label="Add Elua to Home Screen"
-          className="fixed z-40 w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F6F1E7]/15 bg-[#101D20] p-3 text-[#F6F1E7] shadow-lg shadow-black/40 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-4 print:hidden"
+          className="relative z-40 mx-auto mt-4 mb-[max(0.75rem,env(safe-area-inset-bottom))] w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#F6F1E7]/15 bg-[#101D20] p-3 text-[#F6F1E7] shadow-lg shadow-black/40 print:hidden"
         >
           <div className="flex items-start gap-3">
             <Image

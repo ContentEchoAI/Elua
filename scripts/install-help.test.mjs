@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { installGuide, isIosSafariUserAgent } from '../lib/installHelp.ts';
+import {
+  hasFinishedInstallPost,
+  installGuide,
+  isIosSafariUserAgent,
+  shouldShowInstallCard,
+} from '../lib/installHelp.ts';
 
 const safari =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -51,4 +56,65 @@ test('Android, Samsung, Firefox, and desktop get menu steps', () => {
     const guide = installGuide({ userAgent, ios: false });
     assert.ok(guide.steps.length >= 2);
   }
+});
+
+function memoryStorage(values = {}) {
+  return {
+    getItem(key) {
+      return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null;
+    },
+  };
+}
+
+test('first-time visitors have not finished a post', () => {
+  assert.equal(hasFinishedInstallPost(memoryStorage()), false);
+  assert.equal(
+    hasFinishedInstallPost(memoryStorage({ 'elua-install-dismissed': '1' })),
+    false
+  );
+});
+
+test('a finished post, guest post, or saved generation count unlocks install', () => {
+  assert.equal(
+    hasFinishedInstallPost(memoryStorage({ 'elua-finished-post': '1' })),
+    true
+  );
+  assert.equal(
+    hasFinishedInstallPost(memoryStorage({ eluaGuestUsed: '1' })),
+    true
+  );
+  assert.equal(
+    hasFinishedInstallPost(memoryStorage({ generationsUsed: '2' })),
+    true
+  );
+});
+
+test('the install card stays hidden until a post is finished', () => {
+  const phone = {
+    dismissed: false,
+    standalone: false,
+    appleMobile: true,
+    android: false,
+    compactViewport: true,
+  };
+  assert.equal(
+    shouldShowInstallCard({ ...phone, finishedPost: false }),
+    false
+  );
+  assert.equal(
+    shouldShowInstallCard({ ...phone, finishedPost: true }),
+    true
+  );
+  assert.equal(
+    shouldShowInstallCard({ ...phone, finishedPost: true, dismissed: true }),
+    false
+  );
+  assert.equal(
+    shouldShowInstallCard({
+      ...phone,
+      finishedPost: true,
+      standalone: true,
+    }),
+    false
+  );
 });
