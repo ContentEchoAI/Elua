@@ -663,7 +663,8 @@ test('photo writer and critique share one allowed fact list', () => {
     'Painted the big wall bluish gray, trim still white. Call 555-0100.',
     'A blue-gray flake garage floor.'
   );
-  assert.match(facts, /Owner stated as true: Painted the big wall bluish gray, trim still white/);
+  assert.match(facts, /Owner stated as true: Painted the big wall bluish gray/);
+  assert.match(facts, /Owner stated as true: trim still white/);
   assert.match(facts, /Plainly visible: A blue-gray flake garage floor/);
 
   const writer = buildTradeWriterMessages({
@@ -679,11 +680,17 @@ test('photo writer and critique share one allowed fact list', () => {
   assert.match(writer.user, /ALLOWED FACTS/);
   assert.match(writer.system, /most interesting specific thing/);
   assert.match(writer.system, /phone numbers/);
+  assert.match(writer.system, /tense of the typed note/);
+  assert.match(writer.system, /looks sharp/);
+  assert.match(writer.system, /Every distinct fact the owner typed must appear in the caption/);
   assert.match(writer.user, /Do not open with "Hey neighbors"/);
   assert.match(writer.user, /Do not say DM/);
   assert.match(writer.user, /complete phrase of 3 to 7 words/);
-  assert.match(writer.user, /asking one useful question specific to this job/);
+  assert.match(writer.user, /Never leave follow_up empty/);
+  assert.match(writer.user, /specific work visible in this photo/);
+  assert.match(writer.user, /Every Owner stated as true line must appear in the caption/);
   assert.doesNotMatch(writer.system, /On site today/);
+  assert.doesNotMatch(writer.system, /Sometimes you are mid-job/);
 
   const critique = buildCritiqueMessages({
     tradeLabel: 'Painting',
@@ -697,10 +704,25 @@ test('photo writer and critique share one allowed fact list', () => {
   assert.match(critique.system, /only factual pass/);
   assert.match(critique.system, /Do not add facts/);
   assert.match(critique.system, /on_screen_text/);
+  assert.match(critique.system, /Never drop follow_up/);
+  assert.match(critique.system, /looks sharp/);
+  assert.match(critique.system, /tense of the typed note/);
+  assert.match(critique.user, /non-empty follow_up/);
 
   const vision = buildVisionMessages('Uprooted tree in the yard.');
   assert.match(vision.user, /Put guesses in uncertain/);
   assert.match(vision.user, /Do not mix guesses into visible/);
+  assert.match(vision.user, /Past-tense wording such as painted or replaced means done/);
+  assert.match(vision.user, /open trench, tools in use, or uncovered surfaces/);
+});
+
+test('typed plumbing facts stay on the shared list as separate owner statements', () => {
+  const facts = formatAllowedFacts(
+    'We replaced the damaged section of pipe the same day.',
+    'A cut copper pipe and a new coupling.'
+  );
+  assert.match(facts, /Owner stated as true: We replaced the damaged section of pipe the same day/);
+  assert.match(facts, /Plainly visible: A cut copper pipe and a new coupling/);
 });
 
 test('no-photo writer prompt stays on the older fact rules', () => {

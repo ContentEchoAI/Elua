@@ -249,6 +249,7 @@ async function writePhotoTradeDraft(params: {
         onScreen: next.onScreen || first.onScreen,
         audioDirection: next.audioDirection || first.audioDirection,
         tiktok: next.tiktok || first.tiktok,
+        followUp: next.followUp || first.followUp,
       }
     : first;
   if (!chosen?.caption) return chosen;
@@ -297,6 +298,7 @@ async function writePhotoTradeDraft(params: {
     onScreen: last.onScreen || chosen.onScreen,
     audioDirection: last.audioDirection || chosen.audioDirection,
     tiktok: last.tiktok || chosen.tiktok,
+    followUp: last.followUp || chosen.followUp,
     visible: last.visible || params.visionBrief,
   };
 }
@@ -366,7 +368,7 @@ function responseFromTradePost(params: {
       caption: params.post.caption,
       cta: params.post.cta,
       dm_reply: params.post.dmReply,
-      follow_up_message: params.post.followUp,
+      follow_up_message: params.post.followUp || params.draft?.followUp || undefined,
       hashtags: params.post.hashtags,
       shot_order: shotOrder || undefined,
       channel_posts: channelPosts,
