@@ -78,10 +78,15 @@ test('photo trade posts call vision, then writer, then critique', async () => {
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     const system = body.messages[0].content;
+    const user = body.messages[1].content;
+    const userText = Array.isArray(user)
+      ? user.find((part) => part.type === 'text')?.text || ''
+      : user;
     calls.push({
       model: body.model,
       maxTokens: body.max_completion_tokens,
       system,
+      user: userText,
     });
     return mockPhotoFetch()(url, init);
   };
@@ -111,7 +116,10 @@ test('photo trade posts call vision, then writer, then critique', async () => {
     assert.equal(calls[1].maxTokens, 1600);
     assert.equal(calls[2].maxTokens, 1600);
     assert.match(calls[0].system, /job photo/);
+    assert.match(calls[1].user, /ALLOWED FACTS/);
     assert.match(calls[2].system, /rereading/);
+    assert.match(calls[2].user, /ALLOWED FACTS/);
+    assert.ok(calls.length <= 4);
     assert.equal(
       calls.some((call) => call.maxTokens === 9000),
       false
@@ -187,6 +195,54 @@ test('Reel, TikTok, and Shorts photo posts keep audio direction and on-screen te
         /lawn edge/i
       );
     }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a long on-screen line falls back to a complete call-to-action phrase', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const system = body.messages[0].content;
+    if (system.includes('job photo')) {
+      return completion({
+        status: 'done',
+        visible: 'A blue-gray flake garage floor.',
+        uncertain: '',
+        matches_note: true,
+        completed_work: 'garage floor',
+        do_not_claim: '',
+      });
+    }
+    return completion({
+      caption:
+        "The blue-gray flake floor is in. I finished the garage this week. DM us 'QUOTE' and tell us the size of the floor.",
+      dm_reply: 'Thanks for reaching out. About how big is the garage floor?',
+      follow_up: 'Thanks. Is the floor bare concrete right now, or is there an old coating?',
+      google_business:
+        'Blue-gray flake garage floor. Learn more if you want a floor like this.',
+      nextdoor:
+        'Blue-gray flake garage floor on this job. Send a message if you want a quote.',
+      tiktok:
+        'Blue-gray flake floor.\n\nOn-screen text: If you want your garage floor to look like this\n\n#Garage #Floor #Local',
+      on_screen_text: 'If you want your garage floor to look like this, send me QUOTE',
+      audio_direction: 'Use light shop sounds and a steady pace.',
+    });
+  };
+
+  try {
+    const result = await generateTradePhotoPost({
+      apiKey: 'test-key',
+      model: 'gpt-4.1',
+      trade,
+      job: 'Blue-gray flake garage floor.',
+      ownerContext: 'Landscaping',
+      images: [{ dataUrl: TINY_JPEG, sourceType: 'image' }],
+      outputs: ['TikTok Script'],
+    });
+    assert.ok(result);
+    assert.deepEqual(result.production_plan.on_screen_text, ['DM QUOTE about this job']);
   } finally {
     globalThis.fetch = originalFetch;
   }

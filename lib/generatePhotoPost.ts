@@ -14,7 +14,10 @@ import {
   buildCritiqueMessages,
   buildTradeWriterMessages,
   buildVisionMessages,
+  completeOnScreenText,
+  formatAllowedFacts,
   isWeakPhotoJob,
+  visibleFromBrief,
   voiceIssues,
 } from './tradeQuality.ts';
 import { formatTradeExamples } from './tradeExamples.ts';
@@ -55,12 +58,11 @@ function usesVideoOutput(outputs: string[], images: PhotoImage[]) {
   );
 }
 
-function onScreenLines(onScreen: string, tiktok: string): string[] {
+function onScreenLines(onScreen: string, tiktok: string, keyword: string): string[] {
   const fromDraft = onScreen.replace(/\s+/g, ' ').trim();
-  if (fromDraft) return [fromDraft];
   const match = tiktok.match(/on-screen text:\s*(.+)/i);
   const fromTiktok = (match?.[1] || '').replace(/\s+/g, ' ').trim();
-  return fromTiktok ? [fromTiktok] : [];
+  return [completeOnScreenText(fromDraft || fromTiktok, keyword)];
 }
 
 async function chatJson(params: {
@@ -153,6 +155,7 @@ function visionBriefFrom(parsed: Record<string, unknown> | null): string {
     'status: ' + status,
     'matches_note: ' + matches,
     'visible: ' + visible,
+    'uncertain_guesses_not_facts: ' + (typeof parsed.uncertain === 'string' ? parsed.uncertain : ''),
     'completed_work: ' + completed,
     'do_not_claim: ' + avoid,
   ].join('\n');
@@ -170,6 +173,10 @@ async function writePhotoTradeDraft(params: {
   previous?: { caption?: string; dmReply?: string };
   usage: TokenUse;
 }): Promise<PhotoDraft | null> {
+  const allowedFacts = formatAllowedFacts(
+    params.job,
+    visibleFromBrief(params.visionBrief)
+  );
   const messages = buildTradeWriterMessages({
     tradeLabel: params.trade.label,
     voice: params.trade.voice,
@@ -179,6 +186,7 @@ async function writePhotoTradeDraft(params: {
     hasPhotos: params.images.length > 0,
     examples: formatTradeExamples(params.trade.id),
     visionBrief: params.visionBrief,
+    allowedFacts,
     ctaKeyword: params.trade.ctaKeyword,
     feedback: params.feedback,
     previous: params.previous,
@@ -206,6 +214,7 @@ async function writePhotoTradeDraft(params: {
     tradeLabel: params.trade.label,
     job: params.job,
     visionBrief: params.visionBrief,
+    allowedFacts,
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: first.caption,
@@ -253,6 +262,7 @@ async function writePhotoTradeDraft(params: {
     tradeLabel: params.trade.label,
     job: params.job,
     visionBrief: params.visionBrief,
+    allowedFacts,
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: chosen.caption,
@@ -325,6 +335,7 @@ function responseFromTradePost(params: {
           tradeLabel: params.post.tradeLabel,
           hashtags: params.post.hashtags,
           context: params.job,
+          neighborGreeting: false,
         })
       );
 
@@ -332,12 +343,10 @@ function responseFromTradePost(params: {
   const overlay = video
     ? onScreenLines(
         params.draft?.onScreen || '',
-        channelPosts.tiktok || params.draft?.tiktok || ''
+        channelPosts.tiktok || params.draft?.tiktok || '',
+        params.post.cta
       )
     : [];
-  if (video && overlay.length === 0 && params.post.caption) {
-    overlay.push(params.post.caption.split(/(?<=[.!?])\s+/)[0].slice(0, 80));
-  }
   const audioDirection = video
     ? (params.draft?.audioDirection || '').trim() || DEFAULT_AUDIO_DIRECTION
     : '';
@@ -420,6 +429,7 @@ export async function generateTradePhotoPost(params: {
     tradeOther: params.trade.id === 'other' ? params.trade.label : '',
     businessType: params.trade.label,
     job: params.job,
+    neighborGreeting: false,
     writer: async ({ feedback, previous }) => {
       const draft = await writePhotoTradeDraft({
         apiKey: params.apiKey,
@@ -445,6 +455,7 @@ export async function generateTradePhotoPost(params: {
       tradeOther: params.trade.id === 'other' ? params.trade.label : '',
       businessType: params.trade.label,
       job: params.job,
+      neighborGreeting: false,
     });
 
   logGenerateStep('photo_post_total', totalStarted);
