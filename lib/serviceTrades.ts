@@ -26,7 +26,7 @@ export const SERVICE_TRADES: ServiceTrade[] = [
     voice: 'Use yard words: beds, edges, mulch, mow lines, hedges, sod, stone. Customers want the yard to look finished from the curb and a quote for their own yard. Do not promise greener grass, home value, or a season of growth.',
     bridge: 'Finished this one today.',
     dmReply: 'Thanks for reaching out. Which part of the yard is this for, the front, the back, or both?',
-    hashtags: ['#Landscaping', '#LocalLandscaper', '#YardTransformation', '#CurbAppeal', '#LandscapeMaintenance', '#BeforeAndAfter', '#SupportLocal', '#OutdoorLiving', '#LandscapingLife'],
+    hashtags: ['#Landscaping', '#LocalLandscaper', '#OutdoorLiving', '#SupportLocal', '#LandscapingLife', '#YardTransformation', '#CurbAppeal', '#LandscapeMaintenance', '#BeforeAndAfter'],
   },
   {
     id: 'lawn-care',

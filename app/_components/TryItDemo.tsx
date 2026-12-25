@@ -8,24 +8,34 @@ import { DEMO_SAMPLES, sampleForTrade } from '@/lib/demoSamples';
 import { PRICING } from '@/lib/pricing';
 import { readFileAsDataUrl, readUrlAsDataUrl } from '@/lib/resizeImage';
 import { findServiceTrade } from '@/lib/serviceTrades';
+import { PostShowcase } from './PostShowcase';
 import { TradePicker } from './TradePicker';
 
 type DemoResult = {
   caption: string;
+  facebookCaption: string;
   cta: string;
   dmReply: string;
   hashtags: string[];
   googleBusiness: string;
+  nextdoor: string;
+  tiktok: string;
+  jobText: string;
 };
 
 type GenerateResponse = {
   error?: string;
   production_plan?: {
     caption?: string;
+    facebook_caption?: string;
     cta?: string;
     dm_reply?: string;
     hashtags?: string[];
-    channel_posts?: { google_business?: string };
+    channel_posts?: {
+      google_business?: string;
+      nextdoor?: string;
+      tiktok?: string;
+    };
   };
   best_output?: { content?: string };
   monetization?: { cta_strategy?: string };
@@ -40,18 +50,22 @@ function logEvent(name: string, props?: Record<string, string | number | boolean
   }).catch(() => {});
 }
 
-function resultFromResponse(data: GenerateResponse): DemoResult | null {
+function resultFromResponse(data: GenerateResponse, jobText: string): DemoResult | null {
   const caption =
     data.production_plan?.caption || data.best_output?.content || '';
   if (!caption.trim()) return null;
   return {
     caption,
+    facebookCaption: data.production_plan?.facebook_caption || '',
     cta: data.production_plan?.cta || data.monetization?.cta_strategy || '',
     dmReply: data.production_plan?.dm_reply || '',
     hashtags: Array.isArray(data.production_plan?.hashtags)
       ? data.production_plan.hashtags.filter(Boolean)
       : [],
     googleBusiness: data.production_plan?.channel_posts?.google_business || '',
+    nextdoor: data.production_plan?.channel_posts?.nextdoor || '',
+    tiktok: data.production_plan?.channel_posts?.tiktok || '',
+    jobText,
   };
 }
 
@@ -79,8 +93,11 @@ export function TryItDemo({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
   const [guestUsed, setGuestUsed] = useState(false);
+  const [secondPhoto, setSecondPhoto] = useState<{ dataUrl: string; name: string } | null>(null);
   const [result, setResult] = useState<DemoResult | null>(null);
   const [copied, setCopied] = useState('');
+  const [editingCaption, setEditingCaption] = useState(false);
+  const [captionDraft, setCaptionDraft] = useState('');
 
   const tradeLabel =
     tradeId === 'other'
@@ -116,12 +133,14 @@ export function TryItDemo({
 
   const helper = useMemo(() => {
     if (guestUsed) {
-      return 'Your free post is ready above, or you already used the no-account try. Create a free account for 5 more posts.';
+      return result
+        ? 'Your free post is ready below. Create a free account to save it and make 5 more.'
+        : 'You already used the no-account try. Create a free account for 5 more posts.';
     }
     if (!photo) return 'Upload one job photo, or pick a sample if you are on a computer.';
     if (!tradeLabel) return 'Pick your trade so the caption uses the right words.';
     return 'No account needed. This can take up to about a minute.';
-  }, [guestUsed, photo, tradeLabel]);
+  }, [guestUsed, photo, result, tradeLabel]);
 
   async function onUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -132,6 +151,7 @@ export function TryItDemo({
     try {
       const dataUrl = await readFileAsDataUrl(file);
       setPhoto({ dataUrl, name: file.name || 'job-photo.jpg' });
+      setSecondPhoto(null);
       setResult(null);
       logEvent('demo_upload');
     } catch (err) {
@@ -149,6 +169,7 @@ export function TryItDemo({
     try {
       const dataUrl = await readUrlAsDataUrl(sample.file, `${sample.id}.jpg`);
       setPhoto({ dataUrl, name: `${sample.id}.jpg`, sampleId: sample.id });
+      setSecondPhoto(null);
       setTradeId(sample.tradeId);
       setTradeOther('');
       setResult(null);
@@ -171,16 +192,16 @@ export function TryItDemo({
       trade: tradeId || 'other',
       surface: 'homepage_demo',
     });
+    const jobText = photo.sampleId
+      ? DEMO_SAMPLES.find((item) => item.id === photo.sampleId)?.prompt ||
+        `Finished ${tradeLabel} job photo.`
+      : `Finished ${tradeLabel} job photo.`;
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          content:
-            photo.sampleId
-              ? DEMO_SAMPLES.find((item) => item.id === photo.sampleId)?.prompt ||
-                `Finished ${tradeLabel} job photo.`
-              : `Finished ${tradeLabel} job photo.`,
+          content: jobText,
           selectedVoice: 'professional',
           goal: 'sales',
           generationMode: 'make_my_post',
@@ -200,6 +221,16 @@ export function TryItDemo({
               dataUrl: photo.dataUrl,
               sourceType: 'image',
             },
+            ...(secondPhoto
+              ? [
+                  {
+                    id: 'demo-second',
+                    name: secondPhoto.name,
+                    dataUrl: secondPhoto.dataUrl,
+                    sourceType: 'image' as const,
+                  },
+                ]
+              : []),
           ],
         }),
       });
@@ -214,9 +245,11 @@ export function TryItDemo({
         if (res.status === 401) setGuestUsed(true);
         throw new Error(data.error || 'Could not write the post. Try again.');
       }
-      const next = resultFromResponse(data);
+      const next = resultFromResponse(data, jobText);
       if (!next) throw new Error('The post came back empty. Try again.');
       setResult(next);
+      setCaptionDraft(next.caption);
+      setEditingCaption(false);
       setGuestUsed(true);
       try {
         window.localStorage.setItem('eluaGuestUsed', '1');
@@ -235,17 +268,25 @@ export function TryItDemo({
     }
   }
 
-  async function copyCaption() {
-    if (!result) return;
-    const text = [result.caption, result.cta, result.hashtags.join(' ')]
-      .filter(Boolean)
-      .join('\n\n');
+  async function copyText(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied('Copied');
+      setCopied(label);
       window.setTimeout(() => setCopied(''), 2000);
     } catch {
       setCopied('Copy failed');
+    }
+  }
+
+  async function onAddSecondPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setSecondPhoto({ dataUrl, name: file.name || 'before-photo.jpg' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read that photo.');
     }
   }
 
@@ -265,7 +306,7 @@ export function TryItDemo({
         with a formatted preview. First post is free. No account needed.
       </p>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+      <div className={`mt-5 grid gap-5 ${result ? '' : 'lg:grid-cols-[0.95fr_1.05fr]'}`}>
         <div className="space-y-4">
           <TradePicker
             tradeId={tradeId}
@@ -320,7 +361,7 @@ export function TryItDemo({
             ) : null}
           </div>
 
-          {photo ? (
+          {photo && !result ? (
             <div className="overflow-hidden rounded-2xl border border-[#F6F1E7]/10 bg-black/20">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -357,64 +398,49 @@ export function TryItDemo({
 
         <div
           id="try-it-result"
-          className="rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-4"
+          className={`rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-4 ${result ? 'lg:p-6' : ''}`}
         >
-          {result ? (
+          {result && photo ? (
             <div className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
                 Ready-to-post preview
               </p>
-              <div className="overflow-hidden rounded-2xl border border-[#F6F1E7]/10 bg-[#092B33]">
-                {photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={photo.dataUrl}
-                    alt="Job photo in the social preview"
-                    className="aspect-[4/5] w-full object-cover sm:aspect-[5/4]"
-                  />
-                ) : null}
-                <div className="space-y-3 px-4 py-4">
-                  <p className="text-sm font-semibold">{tradeLabel || 'Your business'}</p>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F6F1E7]/90">
-                    {result.caption}
-                  </p>
-                  {result.cta && !result.caption.includes(result.cta) ? (
-                    <p className="text-sm leading-relaxed text-[#F6F1E7]/80">{result.cta}</p>
-                  ) : null}
-                  {result.hashtags.length > 0 ? (
-                    <p className="text-sm leading-relaxed text-[#F2705B]">
-                      {result.hashtags.join(' ')}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              {result.dmReply ? (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                    DM / comment reply
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#F6F1E7]/85">
-                    {result.dmReply}
-                  </p>
-                </div>
-              ) : null}
-              {result.googleBusiness ? (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                    Google Business Profile
-                  </p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#F6F1E7]/80">
-                    {result.googleBusiness}
-                  </p>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                onClick={copyCaption}
-                className="rounded-xl border border-[#F6F1E7]/20 px-4 py-2 text-sm font-semibold text-[#F6F1E7]"
-              >
-                {copied || 'Copy caption'}
-              </button>
+              <PostShowcase
+                photos={[
+                  { id: photo.sampleId || 'demo-upload', dataUrl: photo.dataUrl },
+                  ...(secondPhoto ? [{ id: 'demo-second', dataUrl: secondPhoto.dataUrl }] : []),
+                ]}
+                caption={result.caption}
+                facebookCaption={result.facebookCaption}
+                hashtags={result.hashtags}
+                ctaKeyword={result.cta}
+                dmReply={result.dmReply}
+                tradeLabel={tradeLabel || 'Local service'}
+                businessName={tradeLabel || 'Your business'}
+                jobText={result.jobText}
+                channelPosts={{
+                  google_business: result.googleBusiness,
+                  nextdoor: result.nextdoor,
+                  tiktok: result.tiktok,
+                }}
+                copiedItem={copied}
+                onCopy={copyText}
+                onAddPhoto={onAddSecondPhoto}
+                editingCaption={editingCaption}
+                captionDraft={captionDraft}
+                onCaptionDraft={setCaptionDraft}
+                onStartEdit={() => {
+                  setCaptionDraft(result.caption);
+                  setEditingCaption(true);
+                }}
+                onSaveCaption={() => {
+                  setResult((current) =>
+                    current ? { ...current, caption: captionDraft } : current
+                  );
+                  setEditingCaption(false);
+                }}
+                onCancelEdit={() => setEditingCaption(false)}
+              />
               <DemoSignupCta clerkEnabled={clerkEnabled} />
             </div>
           ) : (

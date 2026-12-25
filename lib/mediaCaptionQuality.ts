@@ -17,6 +17,8 @@ export function needsHumanMediaCaptionRewrite(value: string) {
 
   const weakOpeningPatterns = [
     /^(okay|ok)\b/i,
+    /^(beds cleaned up|this landscaping job|finished a |yard cleanup and edging for a local)/i,
+    /\bfor a local\b.+\b(business|salon|detailer)\b/i,
     /^(i am|i'm|we are|we're)\s+obsessed\b/i,
     /^loving\s+(this|these|the)\b/i,
     /^can we talk about\b/i,
@@ -45,6 +47,9 @@ export function needsHumanMediaCaptionRewrite(value: string) {
     /\bfit(?:s)? (?:any|every) look\b/i,
     /\bsimple (?:but|yet) polished\b/i,
     /\bgoes with (?:everything|anything)\b/i,
+    /\bi like how\b/i,
+    /\bfits right in\b/i,
+    /\bwant a [A-Z]{3,12}\b/,
   ];
 
   if (

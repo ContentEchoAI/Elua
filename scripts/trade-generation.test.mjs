@@ -227,7 +227,8 @@ test('barber prompt names the trade, the booking CTA, and blocks lawn language',
   const trade = resolveServiceTrade({ tradeId: 'barbers' });
   const prompt = buildTradePrompt(trade, 'Skin fade with a sharp lineup.');
   assert.match(prompt, /Barbers/);
-  assert.match(prompt, /Book your next cut/);
+  assert.match(prompt, /BOOK/);
+  assert.match(prompt, /your next cut/);
   assert.match(prompt, /#SkinFade/);
   assert.match(prompt, /lawn/i);
   assert.match(prompt, /never invent a price/i);
@@ -243,11 +244,14 @@ test('call to action lines are different for each trade', () => {
   const roofer = resolveServiceTrade({ tradeId: 'roofing' });
   const pool = resolveServiceTrade({ tradeId: 'pool-service' });
   const baker = resolveServiceTrade({ tradeId: 'bakers' });
-  assert.match(barber.ctaSentence, /Book your next cut/);
-  assert.match(roofer.ctaSentence, /DM INSPECT and tell me what is going on with your roof/);
+  assert.match(barber.ctaSentence, /"BOOK"/);
+  assert.match(barber.ctaSentence, /your next cut/);
+  assert.match(roofer.ctaSentence, /"INSPECT"/);
+  assert.match(roofer.ctaSentence, /what is going on with your roof/);
   assert.doesNotMatch(roofer.ctaSentence, /\bfree\b/i);
   assert.match(pool.ctaSentence, /tell me about your pool/);
-  assert.match(baker.ctaSentence, /Order for your next event/);
+  assert.match(baker.ctaSentence, /"ORDER"/);
+  assert.match(baker.ctaSentence, /your next event/);
 });
 
 test('hashtags follow the job, and a metal roof does not get shingle tags', () => {
