@@ -9,7 +9,7 @@ Your work is the proof, and your phone already has the photos. Upload a before-a
 
 Made for house cleaners, maid services, move-in/move-out and Airbnb turnover cleaners, office and commercial cleaners, and pressure-wash and window crews. Closer pages: [house cleaning](/for/house-cleaning), [carpet cleaning](/for/carpet-cleaning), [window cleaning](/for/window-cleaning), and [pressure washing](/for/pressure-washing). English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,4 +74,4 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload your last before-and-after and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**

@@ -9,7 +9,7 @@ The canopy is opened up, the brush is chipped or stacked, and the yard is walkab
 
 Made for tree crews, trims, and removals. Landscapers who post beds and lawns can use the [landscaping](/for/landscaping) page. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload the last tree you are allowed to show and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [landscapers](/for/landscaping), [roofers](/for/roofing), and [all trades](/for).

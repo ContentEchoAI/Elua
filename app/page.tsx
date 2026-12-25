@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SITE_URL, pageMetadata } from '@/lib/content';
+import { FEATURED_TRADE_SLUGS, SITE_URL, TRADES, pageMetadata, tradePageHrefForService } from '@/lib/content';
 import { PRICING, doneForYouPriceCopy } from '@/lib/pricing';
 import { tradesByCategory } from '@/lib/serviceTrades';
 import { HomepageExample } from './_components/HomepageExample';
+import { MarketingClerk } from './_components/MarketingClerk';
 import { ELUA_INSTAGRAM_URL, SiteFooter, SiteHeader } from './_components/SiteChrome';
+import { TryItDemo } from './_components/TryItDemo';
 
 export const metadata: Metadata = pageMetadata(
   'Elua — Social media posts for any service business',
-  'Upload a job photo. Elua writes the Instagram or Facebook caption, CTA, DM reply, and hashtags, plus ready-to-paste versions for Google Business Profile, Nextdoor, and TikTok. See monthly plans, or a website refresh for local businesses. First post is free. Nothing posts without your approval.',
+  'Try Elua free: upload a job photo, pick your trade, and get a ready-to-post caption before you sign up. First post is free. Pro is $19/month. Nothing posts without your approval.',
   '/'
 );
 
@@ -102,6 +104,11 @@ function Wave({ className = '' }: { className?: string }) {
 }
 
 export default function LandingPage() {
+  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  const featuredTrades = FEATURED_TRADE_SLUGS.map((slug) =>
+    TRADES.find((trade) => trade.slug === slug)
+  ).filter((trade): trade is (typeof TRADES)[number] => Boolean(trade));
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#092B33] text-[#F6F1E7]">
       <script
@@ -133,12 +140,12 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-4 flex flex-col gap-3 sm:mt-8 sm:flex-row">
-              <Link
-                href="/workspace"
+              <a
+                href="#try-it-free"
                 className="rounded-2xl bg-[#F2705B] px-6 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
               >
-                Make My Post — Free
-              </Link>
+                Try it free
+              </a>
               <Link
                 href="/pricing"
                 className="hidden rounded-2xl border border-[#F6F1E7]/20 bg-white/5 px-6 py-4 text-center text-sm font-bold text-[#F6F1E7] transition hover:border-[#F6F1E7]/40 sm:inline-flex sm:items-center sm:justify-center"
@@ -158,8 +165,33 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="mt-4 max-w-5xl sm:mt-8">
-            <HomepageExample compact />
+          <div className="mt-6 max-w-5xl sm:mt-8">
+            <MarketingClerk enabled={clerkEnabled}>
+              <TryItDemo clerkEnabled={clerkEnabled} />
+            </MarketingClerk>
+          </div>
+
+          <div className="mt-6 max-w-5xl">
+            <p className="mb-3 text-sm font-semibold text-[#F6F1E7]/80">
+              Posts written for the trades that live on job photos
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {featuredTrades.map((trade) => (
+                <Link
+                  key={trade.slug}
+                  href={`/for/${trade.slug}`}
+                  className="rounded-full border border-[#F6F1E7]/15 bg-white/5 px-3 py-1.5 text-sm text-[#F6F1E7]/85 transition hover:border-[#F2705B]/70 hover:text-[#F6F1E7]"
+                >
+                  {trade.label}
+                </Link>
+              ))}
+              <Link
+                href="/for"
+                className="rounded-full border border-[#F2705B]/40 px-3 py-1.5 text-sm font-semibold text-[#F2705B]"
+              >
+                All trades
+              </Link>
+            </div>
           </div>
 
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#F6F1E7]/55 sm:text-base">
@@ -331,8 +363,9 @@ export default function LandingPage() {
               If the work shows up in a photo, Elua can write the post.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/65 sm:text-base">
-              Pick your trade in the workspace. Elua uses that trade&apos;s
-              language, a fitting call to action, and local-friendly hashtags.
+              Open a trade page, or pick your trade in the demo. Elua uses that
+              trade&apos;s language, a fitting call to action, and local-friendly
+              hashtags.
             </p>
           </div>
 
@@ -346,7 +379,7 @@ export default function LandingPage() {
                   {group.trades.map((trade) => (
                     <Link
                       key={trade.id}
-                      href={`/workspace?trade=${trade.id}`}
+                      href={tradePageHrefForService(trade.id)}
                       className="rounded-full border border-[#F6F1E7]/15 bg-white/5 px-3 py-1.5 text-sm text-[#F6F1E7]/85 transition hover:border-[#F2705B]/70 hover:text-[#F6F1E7]"
                     >
                       {trade.label}
@@ -473,7 +506,7 @@ export default function LandingPage() {
               ['Do I need an account?', 'Not for the first post. Create a free account when you want 5 more, one time. No credit card.'],
               ['Will Elua post to my Instagram or Facebook for me?', 'Only if you connect your account and approve the post. Nothing posts without your approval.'],
               ['What happens to my photos?', "They're only used to make your post. They're sent to our AI provider, OpenAI, to write it, and OpenAI may keep them in abuse-monitoring logs for up to 30 days. If you're signed in and approve a post, we store a copy so it can be published to Instagram or Facebook."],
-              ['Does Elua work for my trade?', 'Yes. Pick your trade in the workspace, or type it under Other if it is not on the list. Elua writes the caption, call to action, DM reply, hashtags, and paste-ready Google Business Profile, Nextdoor, and TikTok versions in that trade\'s language.'],
+              ['Does Elua work for my trade?', 'Yes. Pick your trade in the free demo, or type it under Other if it is not on the list. Elua writes the caption, call to action, DM reply, hashtags, and paste-ready Google Business Profile, Nextdoor, and TikTok versions in that trade\'s language.'],
             ].map(([q, a]) => (
               <div key={q}>
                 <dt className="text-base font-semibold">{q}</dt>
@@ -487,12 +520,12 @@ export default function LandingPage() {
           <h2 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
             Got photos of your work? Make your first post free.
           </h2>
-          <Link
-            href="/workspace"
+          <a
+            href="#try-it-free"
             className="mt-6 inline-block rounded-2xl bg-[#F2705B] px-6 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
           >
-            Make My Post — Free
-          </Link>
+            Try it free
+          </a>
           <p className="mt-3 text-sm text-[#F6F1E7]/70">
             1 free post now, no account needed. 5 more one-time posts with a free
             account. No credit card. Nothing posts without your approval.

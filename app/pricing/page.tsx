@@ -182,8 +182,8 @@ export default function PricingPage() {
             post. Copy and paste, or connect Instagram or Facebook and publish
             after you approve.
           </p>
-          <Link href="/workspace" className={ctaClass}>
-            Make a free post
+          <Link href="/#try-it-free" className={ctaClass}>
+            Try it free
           </Link>
         </article>
 
@@ -228,8 +228,8 @@ export default function PricingPage() {
               <li>5 more one-time posts with a free account.</li>
               <li>No credit card needed.</li>
             </ul>
-            <Link href="/workspace" className={ctaClass}>
-              Make My Post — Free
+            <Link href="/#try-it-free" className={ctaClass}>
+              Try it free
             </Link>
           </article>
 
@@ -573,10 +573,10 @@ export default function PricingPage() {
               Yes. The first post is free with no account. A free account
               includes 5 more posts, one time. No credit card for those.{' '}
               <Link
-                href="/workspace"
+                href="/#try-it-free"
                 className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
               >
-                Make a free post
+                Try it free
               </Link>
               .
             </dd>

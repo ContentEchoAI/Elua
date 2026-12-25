@@ -9,7 +9,7 @@ The planks are down, the seams are tight, and the base is back. Upload that phot
 
 Made for hardwood, vinyl plank, and other floors you can show in a photo. Name the material when the photo or your notes say what it is. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload the last floor you laid and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [remodeling](/for/remodeling), [painters](/for/painting), and [all trades](/for).

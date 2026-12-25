@@ -9,7 +9,7 @@ The wand lane is the proof. Shoot the traffic lane before, then the same lane af
 
 Made for residential carpet cleaners and rug work you can show in a photo. House cleaning has its own page at [house cleaning](/for/house-cleaning). English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload the last lane you cleaned and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [house cleaning](/for/house-cleaning), [junk removal](/for/junk-removal), and [all trades](/for).

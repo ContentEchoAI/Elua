@@ -9,6 +9,8 @@ import {
 test('allows the guest and signed-in funnel events', () => {
   for (const name of [
     'demo_photo',
+    'demo_upload',
+    'demo_result',
     'guest_generate',
     'guest_signup_click',
     'signed_in_generate',
