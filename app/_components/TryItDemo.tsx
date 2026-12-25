@@ -133,12 +133,14 @@ export function TryItDemo({
 
   const helper = useMemo(() => {
     if (guestUsed) {
-      return 'Your free post is ready above, or you already used the no-account try. Create a free account for 5 more posts.';
+      return result
+        ? 'Your free post is ready below. Create a free account to save it and make 5 more.'
+        : 'You already used the no-account try. Create a free account for 5 more posts.';
     }
     if (!photo) return 'Upload one job photo, or pick a sample if you are on a computer.';
     if (!tradeLabel) return 'Pick your trade so the caption uses the right words.';
     return 'No account needed. This can take up to about a minute.';
-  }, [guestUsed, photo, tradeLabel]);
+  }, [guestUsed, photo, result, tradeLabel]);
 
   async function onUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -304,7 +306,7 @@ export function TryItDemo({
         with a formatted preview. First post is free. No account needed.
       </p>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+      <div className={`mt-5 grid gap-5 ${result ? '' : 'lg:grid-cols-[0.95fr_1.05fr]'}`}>
         <div className="space-y-4">
           <TradePicker
             tradeId={tradeId}
@@ -359,7 +361,7 @@ export function TryItDemo({
             ) : null}
           </div>
 
-          {photo ? (
+          {photo && !result ? (
             <div className="overflow-hidden rounded-2xl border border-[#F6F1E7]/10 bg-black/20">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -396,7 +398,7 @@ export function TryItDemo({
 
         <div
           id="try-it-result"
-          className="rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-4"
+          className={`rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-4 ${result ? 'lg:p-6' : ''}`}
         >
           {result && photo ? (
             <div className="space-y-4">
