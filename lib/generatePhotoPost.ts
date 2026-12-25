@@ -126,6 +126,8 @@ function draftFromJson(parsed: Record<string, unknown> | null): PhotoDraft | nul
   if (!parsed) return null;
   return {
     caption: typeof parsed.caption === 'string' ? parsed.caption : '',
+    facebookCaption:
+      typeof parsed.facebook_caption === 'string' ? parsed.facebook_caption : '',
     dmReply: typeof parsed.dm_reply === 'string' ? parsed.dm_reply : '',
     followUp: typeof parsed.follow_up === 'string' ? parsed.follow_up : '',
     googleBusiness:
@@ -218,6 +220,7 @@ async function writePhotoTradeDraft(params: {
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: first.caption,
+      facebook_caption: first.facebookCaption,
       dm_reply: first.dmReply,
       follow_up: first.followUp,
       google_business: first.googleBusiness,
@@ -267,6 +270,7 @@ async function writePhotoTradeDraft(params: {
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: chosen.caption,
+      facebook_caption: chosen.facebookCaption,
       dm_reply: chosen.dmReply,
       follow_up: chosen.followUp,
       google_business: chosen.googleBusiness,
@@ -317,7 +321,12 @@ function responseFromTradePost(params: {
       ? params.outputs
       : ['Instagram Carousel', 'Facebook Post'];
   const content: Record<string, string> = {};
-  for (const platform of platforms) content[platform] = params.post.caption;
+  for (const platform of platforms) {
+    content[platform] =
+      /facebook/i.test(platform) && params.post.facebookCaption
+        ? params.post.facebookCaption
+        : params.post.caption;
+  }
 
   const shotOrder = getSingleUploadedPhotoShotOrder({
     uploadedVisualCount: params.images.length,
@@ -366,6 +375,7 @@ function responseFromTradePost(params: {
       format: platforms[0],
       concept: params.post.tradeLabel,
       caption: params.post.caption,
+      facebook_caption: params.post.facebookCaption,
       cta: params.post.cta,
       dm_reply: params.post.dmReply,
       follow_up_message: params.post.followUp || params.draft?.followUp || undefined,

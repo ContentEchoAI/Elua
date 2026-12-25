@@ -1,3 +1,5 @@
+import { openingEchoesJob } from './postCopy.ts';
+
 const KEEP_REPEATS = new Set([
   'more', 'over', 'again', 'less', 'better', 'higher', 'louder', 'bigger',
   'on', 'by', 'after', 'day', 'time', 'side', 'step', 'round', 'out', 'up',
@@ -347,6 +349,8 @@ const BANNED_PHRASES = [
   'always like seeing',
   'always feels good',
   'i always like',
+  'i like how',
+  'fits right in',
 ];
 
 export function bannedPhraseHits(text: string): string[] {
@@ -477,6 +481,8 @@ export type TradeWriterInput = {
 export function buildTradeWriterMessages(input: TradeWriterInput): { system: string; user: string } {
   const system = [
     'You are the owner posting your own job. First person, we or I. Active voice. Short punchy sentences. A little personality and local warmth.',
+    'Never copy the owner job note as the opening sentence. Open with a scroll-stopping first line about the visible craftsmanship, the finished result, or why a homeowner would care, using only allowed facts.',
+    'Cut flat filler such as "I like how the table fits right in." Every sentence should sound like a local contractor talking to homeowners.',
     'The job notes and the photos are the only source of facts. Never invent a price, a city, years in business, a guarantee, a certification, a review, or a location.',
     input.hasPhotos
       ? 'Vary the shape. Do not write problem sentence, then description sentence, then benefit sentence every time. Sometimes you brag about one detail. Sometimes you ask a question and then tell them to DM. Do not describe the job as mid-work unless the typed note or the photo clearly shows that.'
@@ -490,7 +496,7 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
       ? 'Use only the ALLOWED FACTS list. Open the caption with the most interesting specific thing that is visible or typed, and name it. Every distinct fact the owner typed must appear in the caption, reworded naturally, with typos corrected. Use those facts in their natural order. Leave out private details such as phone numbers unless the owner clearly meant them for the post.'
       : '',
     'Say we or I at least once. No warnings about what could go wrong later. Do not say looking sharp, looks sharp, grabs your attention, perfect, spotless, from every angle, I always like seeing, or always feels good.',
-    'Do not end on a bare "Need a QUOTE?" or "Want a QUOTE?". Put the keyword in a full sentence, and close the quote mark.',
+    'Do not end on a bare "Need a QUOTE?" or "Want a QUOTE?". Never drop an all-caps keyword mid-sentence, such as "Want a QUOTE for your own backyard project?". Put the keyword in quotes inside a natural sentence, such as Comment or DM "QUOTE" and tell me about the job. Close the quote mark. Never leave the keyword alone on its own line.',
     'If the note says the photo may not show the cleaning, do not call the room tidy, organized, or clean.',
     'Return valid JSON only.',
   ].filter(Boolean).join(' ');
@@ -525,8 +531,10 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push('CAPTION rules:');
   lines.push('- First person. Active. 2 to 4 short sentences. Vary the shape. Do not use the same problem, description, benefit pattern every time.');
-  lines.push('- Put a natural call to action in the caption using the keyword ' + (input.ctaKeyword || 'QUOTE') + '. A question there is fine.');
+  lines.push('- Put a natural call to action in the caption using the keyword ' + (input.ctaKeyword || 'QUOTE') + ' in quotes. Example: Comment or DM "' + (input.ctaKeyword || 'QUOTE') + '" and tell me the job details. Do not write Want a ' + (input.ctaKeyword || 'QUOTE') + '.');
+  lines.push('- Do not paste the job note as the first sentence. Reword it. No filler observations.');
   lines.push('- No tips, no maintenance advice. No hashtags inside the caption. At most two emoji.');
+  lines.push('- Hashtags, if you mention any later, must match this photo: no YardTransformation unless it is a before/after, no CurbAppeal on a backyard photo, no LandscapeMaintenance on a patio, paver, or hardscape install.');
   lines.push('- Use only facts in the job description' + (input.hasPhotos ? ' or the photos' : '') + '. Do NOT add prices, years, cities, certifications, reviews, or guarantees.');
   lines.push('- No promises.');
   lines.push('');
@@ -546,10 +554,12 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
     lines.push('- google_business: same voice, first person, no hashtags. Under 80 words. Name the specific work visible in this photo, such as white gutters and downspouts, not only the trade name. Include the key completed work the owner typed. End with one clear call to action: Call, Book, or Learn more. Do not say DM. Do not repeat the caption word for word. Do not invent a city. Use the same status tense as the caption.');
     lines.push('- nextdoor: a local post that names the specific work visible in this photo and the key completed work the owner typed. End with one clear call to action. No hashtags. Invite a message. Do not say DM. Do not open with "Hey neighbors". Do not invent a neighbor, a customer, or a city. Do not repeat the caption word for word. Use the same status tense as the caption.');
     lines.push('- tiktok: one short spoken line, then a line that starts with "On-screen text: " and is a complete phrase of 3 to 7 words, then 3 to 5 hashtags. No hashtag for a material the job does not mention. Use the same status tense as the caption.');
+    lines.push('- facebook_caption: a warmer local-neighbor version of the same facts. No hashtags. Clear call to action. Do not copy the Instagram caption word for word.');
   } else {
     lines.push('- google_business: same voice, first person, no hashtags. Under 80 words. End with Call, Book, or Learn more. Do not say DM. Do not invent a city.');
     lines.push('- nextdoor: talk like you live on the block. No hashtags. Invite a message. Do not invent a city.');
     lines.push('- tiktok: one short spoken line, then a line that starts with "On-screen text: " and is 6 words or fewer, then 3 to 5 hashtags. No hashtag for a material the job does not mention.');
+    lines.push('- facebook_caption: a warmer local-neighbor version of the same facts. No hashtags. Clear call to action. Do not copy the Instagram caption word for word.');
   }
   lines.push('- Write every field in the same language as the job. A Spanish job stays in Spanish. An English job stays in English. Do not translate.');
   lines.push('');
@@ -568,8 +578,8 @@ export function buildTradeWriterMessages(input: TradeWriterInput): { system: str
   lines.push('');
   lines.push(
     input.hasPhotos
-      ? 'Return JSON with every key filled, including a non-empty follow_up: {"visible": "...", "caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "...", "on_screen_text": "..."}'
-      : 'Return JSON: {"visible": "...", "caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "...", "on_screen_text": "..."}'
+      ? 'Return JSON with every key filled, including a non-empty follow_up: {"visible": "...", "caption": "...", "facebook_caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "...", "on_screen_text": "..."}'
+      : 'Return JSON: {"visible": "...", "caption": "...", "facebook_caption": "...", "dm_reply": "...", "follow_up": "...", "google_business": "...", "nextdoor": "...", "tiktok": "...", "on_screen_text": "..."}'
   );
   return { system, user: lines.join('\n') };
 }
@@ -600,12 +610,16 @@ export function voiceIssues(caption: string, job: string): string[] {
     issues.push('Say we or I at least once.');
   }
   if (
-    /\b(all season|packed|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|always feels good|in the mix|classic touch)\b/i.test(
+    /\b(all season|packed|looking sharp|catches the light|grabs your attention|from every angle|spotless|perfect|always like|always feels good|in the mix|classic touch|i like how|fits right in)\b/i.test(
       caption
     ) ||
-    /(?:^|[.!?]\s*)(?:need|want) a quote\??[.!]?\s*$/i.test(caption)
+    /(?:^|[.!?]\s*)(?:need|want) a quote\??[.!]?\s*$/i.test(caption) ||
+    /\bwant a [A-Z]{3,12}\b/.test(caption)
   ) {
     issues.push('Cut the stock closer. Do not end on "Need a QUOTE?" or "looking sharp." Write a full sentence that uses the keyword, with the quote mark closed.');
+  }
+  if (openingEchoesJob(caption, job)) {
+    issues.push('Do not open by pasting the job note. Write a new first line from the visible work.');
   }
   if (/'[A-Z]{3,12}(?!')/.test(caption)) {
     issues.push('Close the quote mark around the keyword.');
@@ -637,7 +651,7 @@ export function buildCritiqueMessages(input: {
         ? 'This is your only factual pass. Check every field against the ALLOWED FACTS list: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, and on_screen_text. Correct invented claims. Do not add facts. Keep the caption opening on the most interesting specific visible or typed thing, and name it. Every owner-stated fact must appear in the caption, reworded naturally with typos corrected. Use the tense of the typed note when there is one. With no note, say work is under way only if the photo clearly shows it. Otherwise describe what is visible and do not claim a status. Do not say just finished or a date unless the owner typed that. Apply that status rule to caption, Google Business, Nextdoor, and TikTok. Google Business and Nextdoor must name the specific work visible in this photo and the key completed work, and each must end with one clear call to action, with no DM and no "Hey neighbors". follow_up is required, must be non-empty, and must ask one useful question about this job. Never drop follow_up. on_screen_text must be a complete phrase of 3 to 7 words.'
         : '',
       'Voice: first person, we or I, active, short, like a busy local posting their own job. A neighbor should be proud to post it with no edits. Not passive. Not the same three-sentence formula every time. Cut slogan words such as transform, elevate, hassle, and game changer.',
-      'Hook: the first line should make a neighbor stop. CTA: natural, and it uses the keyword.',
+      'Hook: the first line should make a neighbor stop. Never paste the job note as that first line. Cut filler such as "I like how the table fits right in." CTA: natural, keyword in quotes, never an all-caps keyword mid-sentence like Want a QUOTE. Instagram caption and facebook_caption must not be the same string. Hashtags must match the photo: no YardTransformation unless before/after, no CurbAppeal on a backyard, no LandscapeMaintenance on a patio or hardscape install.',
       'google_business must end in the same voice and include Call, Book, or Learn more in that last sentence. Do not add a second canned paragraph.',
       'If status is not done, delete any sentence that says installed, finished, cleaned, repaired, or wrapped up.',
       input.allowedFacts
@@ -645,7 +659,7 @@ export function buildCritiqueMessages(input: {
         : 'If matches_note is no, start from the note, as in "On site today," and do not describe the photo as the finished job or as your shop.',
       'If the photo is unclear, keep the post honest and still worth reading. Do not invent a finished result. Do not call a tidy room, a shiny car, or an empty salon the finished job.',
       'The caption needs we or I, two to four sentences, and no warning about what could go wrong later. Cut looking sharp, looks sharp, grabs your attention, perfect, spotless, from every angle, I always like seeing, and always feels good.',
-      'Do not end on "Need a QUOTE?" or "Want a QUOTE?". Vary the ask. Close the quote mark around the keyword.',
+      'Do not end on "Need a QUOTE?" or "Want a QUOTE?". Never write Want a QUOTE for. Vary the ask. Close the quote mark around the keyword. Never leave QUOTE alone on its own line.',
       'If the note says the photo may not show the cleaning, do not call the kitchen tidy, organized, or clean.',
     ].filter(Boolean).join(' '),
     user: [
@@ -656,8 +670,8 @@ export function buildCritiqueMessages(input: {
       input.visionBrief ? 'Vision:\n' + input.visionBrief : '',
       'Draft JSON:\n' + input.draft,
       input.allowedFacts
-        ? 'Return the revised JSON with every key filled, including a non-empty follow_up: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text.'
-        : 'Return the revised JSON with the same keys: caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text.',
+        ? 'Return the revised JSON with every key filled, including a non-empty follow_up: caption, facebook_caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text.'
+        : 'Return the revised JSON with the same keys: caption, facebook_caption, dm_reply, follow_up, google_business, nextdoor, tiktok, on_screen_text.',
     ].filter(Boolean).join('\n'),
   };
 }

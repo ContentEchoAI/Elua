@@ -23,6 +23,7 @@ import {
 } from '@clerk/nextjs';
 import { PRO_CHECKOUT_PATH } from '@/lib/pricing';
 import { ChannelVersions } from '../_components/ChannelVersions';
+import { PostShowcase } from '../_components/PostShowcase';
 import { AddToHomeScreenButton, markInstallPostFinished } from '../_components/InstallPrompt';
 import { TradePicker } from '../_components/TradePicker';
 import { resolveServiceTrade } from '@/lib/tradePost';
@@ -59,6 +60,7 @@ type ProductionPlan = {
   on_screen_text?: string[];
   spoken_lines?: string[];
   caption?: string;
+  facebook_caption?: string;
   cta?: string;
   dm_reply?: string;
   follow_up_message?: string;
@@ -3463,6 +3465,71 @@ function getPlatformDisplayName(value?: string) {
                   )}
                 </div>
 
+                {isMakeMyPostMode ? (
+                  <PostShowcase
+                    photos={uploadedImages.map((image) => ({
+                      id: image.id,
+                      dataUrl: image.dataUrl,
+                    }))}
+                    caption={formatGeneratedText(results.production_plan?.caption)}
+                    facebookCaption={formatGeneratedText(
+                      results.production_plan?.facebook_caption
+                    )}
+                    hashtags={
+                      Array.isArray(results.production_plan?.hashtags)
+                        ? results.production_plan.hashtags
+                            .map((tag) => formatGeneratedText(tag))
+                            .filter(Boolean)
+                        : []
+                    }
+                    ctaKeyword={formatGeneratedText(
+                      results.production_plan?.cta || results.monetization?.cta_strategy
+                    )}
+                    dmReply={formatGeneratedText(
+                      results.production_plan?.dm_reply ||
+                        results.production_plan?.follow_up_message
+                    )}
+                    tradeLabel={
+                      businessProfile.businessType ||
+                      businessProfile.tradeOther ||
+                      formatGeneratedText(results.strategy?.core_angle) ||
+                      'Local service'
+                    }
+                    businessName={
+                      businessProfile.services ||
+                      businessProfile.businessType ||
+                      businessProfile.tradeOther ||
+                      'Your business'
+                    }
+                    jobText={content}
+                    channelPosts={results.production_plan?.channel_posts}
+                    copiedItem={copiedItem}
+                    onCopy={copyToClipboard}
+                    onAddPhoto={handleMediaUpload}
+                    editingCaption={editingCaption}
+                    captionDraft={captionDraft}
+                    onCaptionDraft={setCaptionDraft}
+                    onStartEdit={() => {
+                      setCaptionDraft(results.production_plan?.caption || '');
+                      setEditingCaption(true);
+                    }}
+                    onSaveCaption={() => {
+                      setResults((current) =>
+                        current
+                          ? {
+                              ...current,
+                              production_plan: {
+                                ...(current.production_plan || {}),
+                                caption: captionDraft,
+                              },
+                            }
+                          : current
+                      );
+                      setEditingCaption(false);
+                    }}
+                    onCancelEdit={() => setEditingCaption(false)}
+                  />
+                ) : (
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="rounded-2xl border border-white/10 bg-black/20 p-4 md:col-span-2">
                     <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#A8B5B2]">
@@ -3675,12 +3742,15 @@ function getPlatformDisplayName(value?: string) {
                     </p>
                   </div>
                 </div>
+                )}
 
+                {!isMakeMyPostMode ? (
                 <ChannelVersions
                   posts={results.production_plan?.channel_posts}
                   copiedItem={copiedItem}
                   onCopy={copyToClipboard}
                 />
+                ) : null}
 
                 {isMakeMyPostMode && (
                   <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">

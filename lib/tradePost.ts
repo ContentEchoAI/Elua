@@ -21,6 +21,14 @@ import {
   polishOwnerText,
   sharedWordCount,
 } from './tradeQuality.ts';
+import {
+  formatFacebookCaption,
+  hookFromJobFacts,
+  isBoilerplateJobNote,
+  naturalCtaSentence,
+  polishGeneratedCaption,
+} from './postCopy.ts';
+import { needsHumanMediaCaptionRewrite } from './mediaCaptionQuality.ts';
 
 export function hardAccuracyIssues(text: string, job: string): string[] {
   const issues: string[] = [];
@@ -123,6 +131,7 @@ export type TradePostDraft = {
   googleBusiness?: string;
   nextdoor?: string;
   tiktok?: string;
+  facebookCaption?: string;
   visible?: string;
   onScreen?: string;
 };
@@ -138,6 +147,7 @@ export type TradePost = {
   tradeId: string;
   tradeLabel: string;
   caption: string;
+  facebookCaption?: string;
   cta: string;
   dmReply: string;
   hashtags: string[];
@@ -215,15 +225,15 @@ const REVIEW =
 
 export function ctaSentenceFor(style: CtaStyle, keyword: string): string {
   if (style === 'book') {
-    return `DM ${keyword} and tell me what you want to book.`;
+    return `Comment or DM "${keyword}" and tell me what you want to book.`;
   }
   if (style === 'quote') {
-    return `DM ${keyword} and tell me the job details.`;
+    return `Comment or DM "${keyword}" and tell me the job details.`;
   }
   if (style === 'call') {
-    return `DM ${keyword} and tell me what you need help with.`;
+    return `Comment or DM "${keyword}" and tell me what you need help with.`;
   }
-  return `DM ${keyword} and tell me what you need.`;
+  return naturalCtaSentence(keyword);
 }
 
 export function resolveServiceTrade(input: {
@@ -289,8 +299,11 @@ ${avoid}
 The caption must mention ${trade.label} in that trade's own words and stay short enough for Instagram (a few lines, under 700 characters).
 Use at most 5 hashtags. Mix a trade tag, a local tag, and tags for what this job actually is.
 The caption MUST include this exact call to action, in these words: "${trade.ctaSentence}"
+Put the keyword in quotes. Never write an all-caps keyword bare in the middle of a sentence, such as "Want a ${trade.ctaKeyword} for your project?"
 Do not replace it with a generic line such as "DM QUOTE and tell me the job details" or "DM BOOK and tell me what you want to book" unless that exact sentence is the call to action above.
+Do not paste the owner's job note as the first sentence. Open with a specific visible detail, reworded.
 production_plan.cta must be the single keyword ${trade.ctaKeyword}.
+Write a separate Facebook caption: warmer, a little more local, no hashtags, and not the same string as the Instagram caption.
 DM reply to use if you are unsure: ${trade.dmReply}
 Hashtags: use these for this job. Each starts with #, has no spaces, and none are repeated. Do not add a tag for a material or service the job description does not mention. Do not use #Shingles unless the job says shingles. If the job says metal roof, use #MetalRoof and do not use #Shingles.
 ${tags.join(' ')}
@@ -315,6 +328,7 @@ export function generateTradePost(
   const draftCaption = polishOwnerText((draft?.caption || '').trim());
   const draftDm = polishOwnerText((draft?.dmReply || '').trim());
   const draftFollowUp = polishOwnerText((draft?.followUp || '').trim());
+  const draftFacebook = polishOwnerText((draft?.facebookCaption || '').trim());
 
   const cleanedCaption = draftCaption
     ? stripHardSentences(draftCaption, input.job, draft?.visible || '', trade.ctaKeyword, true)
@@ -325,7 +339,18 @@ export function generateTradePost(
   let caption = composed.caption;
   let captionSource: 'model' | 'template' = 'template';
   if (cleanedCaption && captionIssues.length === 0) {
-    caption = ensureCta(cleanedCaption, trade);
+    caption = polishGeneratedCaption(ensureCta(cleanedCaption, trade), {
+      job: input.job,
+      keyword: trade.ctaKeyword,
+      ctaSentence: trade.ctaSentence,
+    });
+    if (needsHumanMediaCaptionRewrite(caption)) {
+      caption = polishGeneratedCaption(caption, {
+        job: input.job,
+        keyword: trade.ctaKeyword,
+        ctaSentence: trade.ctaSentence,
+      });
+    }
     captionSource = 'model';
   }
 
@@ -343,9 +368,32 @@ export function generateTradePost(
     stripHardSentences(value, input.job, draft?.visible || '', trade.ctaKeyword);
   const modelTiktok = withOnScreen(scrub(draft?.tiktok || ''), draft?.onScreen || '');
 
+  const facebookCaption = polishGeneratedCaption(
+    draftFacebook && hardAccuracyIssues(draftFacebook, input.job).length === 0
+      ? draftFacebook
+      : formatFacebookCaption(caption, {
+          tradeLabel: trade.label,
+          keyword: trade.ctaKeyword,
+          ctaSentence: trade.ctaSentence,
+        }),
+    {
+      job: input.job,
+      keyword: trade.ctaKeyword,
+      ctaSentence: trade.ctaSentence,
+    }
+  );
+
   return {
     ...composed,
     caption,
+    facebookCaption:
+      facebookCaption && facebookCaption !== caption
+        ? facebookCaption
+        : formatFacebookCaption(caption, {
+            tradeLabel: trade.label,
+            keyword: trade.ctaKeyword,
+            ctaSentence: trade.ctaSentence,
+          }),
     dmReply: dmOk ? draftDm : composed.dmReply,
     followUp: followUpOk ? draftFollowUp : undefined,
     hashtags,
@@ -463,6 +511,7 @@ export function auditTradePost(post: TradePost, job: string): string[] {
 export function applyTradeToGeneratedPost<T extends {
   production_plan?: {
     caption?: string;
+    facebook_caption?: string;
     cta?: string;
     dm_reply?: string;
     hashtags?: string[];
@@ -487,6 +536,8 @@ export function applyTradeToGeneratedPost<T extends {
     job,
     draft: {
       caption: oldCaption,
+      facebookCaption:
+        typeof plan.facebook_caption === 'string' ? plan.facebook_caption : '',
       cta: typeof plan.cta === 'string' ? plan.cta : '',
       dmReply: typeof plan.dm_reply === 'string' ? plan.dm_reply : '',
       hashtags: Array.isArray(plan.hashtags) ? plan.hashtags : [],
@@ -504,6 +555,7 @@ export function applyTradeToGeneratedPost<T extends {
     production_plan: {
       ...plan,
       caption: post.caption,
+      facebook_caption: post.facebookCaption,
       cta: post.cta,
       dm_reply: post.dmReply,
       hashtags: post.hashtags,
@@ -520,55 +572,65 @@ export function applyTradeToGeneratedPost<T extends {
 }
 
 const TRADE_CTA: Record<string, { keyword: string; sentence: string }> = {
-  landscaping: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which part of the yard you want done.' },
-  'lawn-care': { keyword: 'QUOTE', sentence: 'DM QUOTE for the next lawn cut.' },
-  'tree-service': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which tree needs work.' },
-  'pressure-washing': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what you want pressure washed.' },
-  'window-cleaning': { keyword: 'QUOTE', sentence: 'DM QUOTE for a window cleaning visit.' },
-  roofing: { keyword: 'INSPECT', sentence: 'DM INSPECT and tell me what is going on with your roof.' },
-  gutters: { keyword: 'QUOTE', sentence: 'DM QUOTE if these gutters need a cleaning or a new run.' },
-  painting: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which rooms or which side of the house to paint.' },
-  fencing: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me how much fencing you need.' },
-  decks: { keyword: 'QUOTE', sentence: 'DM QUOTE for a new deck or a refinish.' },
-  'pavers-hardscaping': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me if this is a patio, a walk, or pavers.' },
-  'holiday-lights': { keyword: 'QUOTE', sentence: 'DM QUOTE to get holiday lights on the house.' },
-  hvac: { keyword: 'CALL', sentence: 'DM CALL and tell me if the HVAC is out or this is a new system.' },
-  plumbing: { keyword: 'CALL', sentence: 'DM CALL and tell me if this is a leak, a faucet, or a clog.' },
-  electrical: { keyword: 'CALL', sentence: 'DM CALL and tell me what electrical work you need.' },
-  handyman: { keyword: 'CALL', sentence: 'DM CALL and tell me what is on the handyman list.' },
-  remodeling: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which room you want to remodel.' },
-  flooring: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which rooms need new flooring.' },
-  'cabinets-countertops': { keyword: 'QUOTE', sentence: 'DM QUOTE for cabinets, a countertop, or both.' },
-  tile: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me if this is a backsplash, a floor, or a shower.' },
-  'epoxy-garage-floors': { keyword: 'QUOTE', sentence: 'DM QUOTE for this epoxy garage floor.' },
-  'house-cleaning': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me which rooms to include in the house cleaning.' },
-  'carpet-cleaning': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me how many rooms need carpet cleaning.' },
-  'junk-removal': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what you need hauled off.' },
-  moving: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me your moving date.' },
-  'home-organizing': { keyword: 'BOOK', sentence: 'DM BOOK a home organizing session.' },
-  'pool-service': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me about your pool and what it needs.' },
-  'pest-control': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me what pest control should look for.' },
-  solar: { keyword: 'QUOTE', sentence: 'DM QUOTE for a look at solar on this roof.' },
-  'garage-doors': { keyword: 'QUOTE', sentence: 'DM QUOTE if the garage door is off track or you want a new one.' },
-  'auto-detailing': { keyword: 'QUOTE', sentence: 'DM QUOTE with the vehicle and whether you want the interior, the exterior, or both.' },
-  'ceramic-coating': { keyword: 'QUOTE', sentence: 'DM QUOTE for a ceramic coating on this vehicle.' },
-  'window-tint': { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me the vehicle and how dark you want the window tint.' },
-  wraps: { keyword: 'QUOTE', sentence: 'DM QUOTE and tell me if you want a full wrap or a partial.' },
-  'mobile-mechanics': { keyword: 'CALL', sentence: 'DM CALL and tell me what the vehicle is doing.' },
-  barbers: { keyword: 'BOOK', sentence: 'Book your next cut.' },
-  'hair-stylists': { keyword: 'BOOK', sentence: 'Book your next color or cut.' },
-  'nails-and-salons': { keyword: 'BOOK', sentence: 'Book your next set.' },
-  'lash-and-brow': { keyword: 'BOOK', sentence: 'Book your next lash or brow appointment.' },
-  tattoo: { keyword: 'BOOK', sentence: 'Book a time to talk through the tattoo.' },
-  'med-spas': { keyword: 'BOOK', sentence: 'Book a med spa consult.' },
-  'pet-grooming': { keyword: 'BOOK', sentence: 'Book your pet\'s next groom.' },
-  'dog-training': { keyword: 'BOOK', sentence: 'Book a dog training session.' },
-  florists: { keyword: 'BOOK', sentence: 'Book the bouquet and tell me the date.' },
-  'event-decor': { keyword: 'QUOTE', sentence: 'DM QUOTE with the date and the kind of event decor.' },
-  bakers: { keyword: 'ORDER', sentence: 'Order for your next event.' },
+  landscaping: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me which part of the yard you want done.' },
+  'lawn-care': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for the next lawn cut.' },
+  'tree-service': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me which tree needs work.' },
+  'pressure-washing': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me what you want pressure washed.' },
+  'window-cleaning': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for a window cleaning visit.' },
+  roofing: { keyword: 'INSPECT', sentence: 'Comment or DM "INSPECT" and tell me what is going on with your roof.' },
+  gutters: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" if these gutters need a cleaning or a new run.' },
+  painting: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me which rooms or which side of the house to paint.' },
+  fencing: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me how much fencing you need.' },
+  decks: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for a new deck or a refinish.' },
+  'pavers-hardscaping': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me if this is a patio, a walk, or pavers.' },
+  'holiday-lights': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" to get holiday lights on the house.' },
+  hvac: { keyword: 'CALL', sentence: 'Comment or DM "CALL" and tell me if the HVAC is out or this is a new system.' },
+  plumbing: { keyword: 'CALL', sentence: 'Comment or DM "CALL" and tell me if this is a leak, a faucet, or a clog.' },
+  electrical: { keyword: 'CALL', sentence: 'Comment or DM "CALL" and tell me what electrical work you need.' },
+  handyman: { keyword: 'CALL', sentence: 'Comment or DM "CALL" and tell me what is on the handyman list.' },
+  remodeling: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me which room you want to remodel.' },
+  flooring: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me which rooms need new flooring.' },
+  'cabinets-countertops': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for cabinets, a countertop, or both.' },
+  tile: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me if this is a backsplash, a floor, or a shower.' },
+  'epoxy-garage-floors': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for this epoxy garage floor.' },
+  'house-cleaning': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me which rooms to include in the house cleaning.' },
+  'carpet-cleaning': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me how many rooms need carpet cleaning.' },
+  'junk-removal': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me what you need hauled off.' },
+  moving: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me your moving date.' },
+  'home-organizing': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for a home organizing session.' },
+  'pool-service': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me about your pool and what it needs.' },
+  'pest-control': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me what pest control should look for.' },
+  solar: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for a look at solar on this roof.' },
+  'garage-doors': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" if the garage door is off track or you want a new one.' },
+  'auto-detailing': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" with the vehicle and whether you want the interior, the exterior, or both.' },
+  'ceramic-coating': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" for a ceramic coating on this vehicle.' },
+  'window-tint': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me the vehicle and how dark you want the window tint.' },
+  wraps: { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" and tell me if you want a full wrap or a partial.' },
+  'mobile-mechanics': { keyword: 'CALL', sentence: 'Comment or DM "CALL" and tell me what the vehicle is doing.' },
+  barbers: { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for your next cut.' },
+  'hair-stylists': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for your next color or cut.' },
+  'nails-and-salons': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for your next set.' },
+  'lash-and-brow': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for your next lash or brow appointment.' },
+  tattoo: { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" to talk through the tattoo.' },
+  'med-spas': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for a med spa consult.' },
+  'pet-grooming': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for your pet\'s next groom.' },
+  'dog-training': { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for a dog training session.' },
+  florists: { keyword: 'BOOK', sentence: 'Comment or DM "BOOK" for the bouquet and tell me the date.' },
+  'event-decor': { keyword: 'QUOTE', sentence: 'Comment or DM "QUOTE" with the date and the kind of event decor.' },
+  bakers: { keyword: 'ORDER', sentence: 'Comment or DM "ORDER" for your next event.' },
 };
 
 const JOB_HASHTAGS: { trades: string[]; when: RegExp; tag: string }[] = [
+  { trades: ['landscaping', 'pavers-hardscaping'], when: /\bpavers?\b/i, tag: '#Pavers' },
+  { trades: ['landscaping', 'pavers-hardscaping'], when: /\bpatio\b/i, tag: '#Patio' },
+  { trades: ['landscaping', 'pavers-hardscaping'], when: /fire\s*pit/i, tag: '#FirePit' },
+  { trades: ['landscaping', 'pavers-hardscaping'], when: /hardscap/i, tag: '#Hardscaping' },
+  { trades: ['landscaping', 'lawn-care'], when: /\bback\s*yard|backyard\b/i, tag: '#Backyard' },
+  {
+    trades: ['landscaping', 'lawn-care', 'pavers-hardscaping', 'house-cleaning'],
+    when: /before\s*(?:and|&|\/)\s*after|before\/after/i,
+    tag: '#BeforeAndAfter',
+  },
   { trades: ['roofing'], when: /shingle/i, tag: '#Shingles' },
   { trades: ['roofing'], when: /\bmetal\b/i, tag: '#MetalRoof' },
   { trades: ['roofing'], when: /\bridge\b/i, tag: '#RidgeCap' },
@@ -593,7 +655,19 @@ const JOB_HASHTAGS: { trades: string[]; when: RegExp; tag: string }[] = [
   { trades: ['mobile-mechanics'], when: /brake/i, tag: '#BrakeJob' },
 ];
 
-const GATED_HASHTAGS: { match: RegExp; support: RegExp }[] = [
+const GATED_HASHTAGS: { match: RegExp; support: RegExp; deny?: RegExp }[] = [
+  { match: /^yardtransformation$/, support: /before\s*(?:and|&|\/)\s*after|before\/after/i },
+  { match: /^beforeandafter$/, support: /before\s*(?:and|&|\/)\s*after|before\/after/i },
+  {
+    match: /^curbappeal$/,
+    support: /\b(curb|front yard|front of (?:the )?house|driveway|street view|from the curb)\b/i,
+    deny: /\b(backyard|back yard|patio|fire pit)\b/i,
+  },
+  {
+    match: /^landscapemaintenance$/,
+    support: /\b(maintain|maintenance|mow(?:ing)?|cleanup|clean[- ]up|trim(?:med)?|edg(?:e|ing)|mulch)\b/i,
+    deny: /\b(patio|pavers?|hardscap\w*|fire pit|install(?:ed|ation)?)\b/i,
+  },
   { match: /^shingles$/, support: /shingle/i },
   { match: /^metalroof$/, support: /\bmetal\b/i },
   { match: /^ridgecap$/, support: /\bridge\b/i },
@@ -623,7 +697,7 @@ function withSentence(trade: ServiceTrade): ResolvedTrade {
     return {
       ...trade,
       ctaKeyword: 'INFO',
-      ctaSentence: `DM INFO and tell me what you need done.`,
+      ctaSentence: `Comment or DM "INFO" and tell me what you need done.`,
     };
   }
   const spec = TRADE_CTA[trade.id];
@@ -682,8 +756,8 @@ function captionFromJob(job: string, trade: ResolvedTrade): string {
     .replace(/\[[^\]]*\]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!cleaned || isGenericUploadJob(cleaned)) {
-    return `Finished a ${trade.label.toLowerCase()} job today.`;
+  if (!cleaned || isGenericUploadJob(cleaned) || isBoilerplateJobNote(cleaned)) {
+    return fallbackOwnerCaption(trade, cleaned);
   }
   if (isWeakPhotoJob(cleaned)) {
     const note = cleaned.replace(/[.!?]+$/, '');
@@ -699,7 +773,31 @@ function captionFromJob(job: string, trade: ResolvedTrade): string {
   if (text.length > 320) {
     text = `${text.slice(0, 300).replace(/\s+\S*$/, '').replace(/[,:;]+$/, '')}.`;
   }
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const hook = hookFromJobFacts(cleaned);
+  const body = (hook || text).replace(/[.!?]+$/, '');
+  return `${body.charAt(0).toUpperCase()}${body.slice(1)}. We finished this ${trade.label.toLowerCase()} job and left it ready to show.`
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function fallbackOwnerCaption(trade: ResolvedTrade, job: string): string {
+  const tradeName = trade.label.toLowerCase();
+  if (/\bpatio|pavers?|fire pit|hardscap/i.test(job) || trade.id === 'pavers-hardscaping') {
+    return `Stone, layout, and a finished place to sit. We wrapped this ${tradeName} job and the work is ready to show.`;
+  }
+  if (/\bdetail(?:ing)?|car wash|vehicle/i.test(job) || trade.id === 'auto-detailing') {
+    return `The vehicle is cleaned up and ready to show. This ${tradeName} job is the kind of work we put our name on.`;
+  }
+  if (/\bnails?\b|manicure/i.test(job) || trade.id === 'nails-and-salons') {
+    return `Fresh set, clean shape, and the details lined up. This ${tradeName} work is ready for a close look.`;
+  }
+  if (/\byard|lawn|landscap|mulch|hedge|edg/i.test(job) || trade.id === 'landscaping' || trade.id === 'lawn-care') {
+    return `Beds cleaned up, edges cut, and the yard ready to show. This ${tradeName} job is finished and ready to post.`;
+  }
+  if (/\bhouse cleaning|home cleaning|cleaned the|deep clean/i.test(job) || trade.id === 'house-cleaning') {
+    return `The space is reset and ready to use. We finished this ${tradeName} job and left it in shape.`;
+  }
+  return `${trade.bridge} This ${tradeName} job is finished and ready to show.`;
 }
 
 function composeTradePost(trade: ResolvedTrade, job: string): TradePost {
@@ -707,12 +805,22 @@ function composeTradePost(trade: ResolvedTrade, job: string): TradePost {
   if (!mentionsTrade(body, trade) && sharedWordCount(body, job) < 2) {
     body = `${body.replace(/[.]+$/, '')}. ${trade.label}.`;
   }
-  const caption = `${body}\n\n${trade.ctaSentence}`;
+  const caption = polishGeneratedCaption(`${body}\n\n${trade.ctaSentence}`, {
+    job,
+    keyword: trade.ctaKeyword,
+    ctaSentence: trade.ctaSentence,
+  });
+  const facebookCaption = formatFacebookCaption(caption, {
+    tradeLabel: trade.label,
+    keyword: trade.ctaKeyword,
+    ctaSentence: trade.ctaSentence,
+  });
 
   return {
     tradeId: trade.id,
     tradeLabel: trade.label,
     caption,
+    facebookCaption,
     cta: trade.ctaKeyword,
     dmReply: trade.dmReply,
     hashtags: hashtagsFor(trade, job),
@@ -877,9 +985,11 @@ function tagSupported(tag: string, context: string): boolean {
   if (!/^#[A-Za-z0-9]+$/.test(tag)) return false;
   const compact = tag.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (compact === 'shingles' && !jobMentionsShingles(context)) return false;
-  return !GATED_HASHTAGS.some(
-    (rule) => rule.match.test(compact) && !rule.support.test(context)
-  );
+  return !GATED_HASHTAGS.some((rule) => {
+    if (!rule.match.test(compact)) return false;
+    if (rule.deny && rule.deny.test(context)) return true;
+    return !rule.support.test(context);
+  });
 }
 
 function foreignTerms(text: string, job: string, tradeId: string): string[] {
@@ -941,6 +1051,9 @@ function mergeTradePosts(first: TradePost | null, next: TradePost): TradePost {
   return {
     ...next,
     caption: useFirstCaption ? first.caption : next.caption,
+    facebookCaption: useFirstCaption
+      ? first.facebookCaption || next.facebookCaption
+      : next.facebookCaption,
     dmReply: useFirstDm ? first.dmReply : next.dmReply,
     channelPosts: useFirstCaption
       ? first.channelPosts || next.channelPosts
@@ -993,6 +1106,7 @@ export async function writeTradePost(input: TradePostInput & {
 export function applyTradePostToResponse<T extends {
   production_plan?: {
     caption?: string;
+    facebook_caption?: string;
     cta?: string;
     dm_reply?: string;
     follow_up_message?: string;
@@ -1016,6 +1130,7 @@ export function applyTradePostToResponse<T extends {
     production_plan: {
       ...plan,
       caption: post.caption,
+      facebook_caption: post.facebookCaption,
       cta: post.cta,
       dm_reply: post.dmReply,
       follow_up_message: post.followUp || dedupeRepeatedText(oldFollowUp),

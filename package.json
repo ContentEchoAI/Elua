@@ -26,7 +26,9 @@
     "test:trades": "node --test scripts/trade-generation.test.mjs",
     "test:channels": "node --test scripts/channel-posts.test.mjs",
     "test:events": "node --test scripts/events.test.mjs",
-    "test:photo": "node --test scripts/photo-generate.test.mjs"
+    "test:photo": "node --test scripts/photo-generate.test.mjs",
+    "test:showcase": "node --test scripts/post-showcase.test.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.0",

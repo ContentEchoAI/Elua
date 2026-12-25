@@ -8,6 +8,7 @@ export type ChannelPosts = {
   googleBusiness: string;
   nextdoor: string;
   tiktok: string;
+  facebook?: string;
 };
 
 export type ChannelPostApi = {
@@ -350,7 +351,7 @@ export function buildChannelPosts(input: ChannelPostContext): ChannelPosts {
   const googleBusiness = limitChars(
     limitWords(`${body}\n\n${closer}`.trim(), GBP_MAX_WORDS),
     GBP_MAX_CHARS
-  );
+  ).replace(/\bDM\s+[A-Z]{2,12}\b/g, '').replace(/\n{3,}/g, '\n\n').trim();
 
   const hello =
     input.neighborGreeting === false

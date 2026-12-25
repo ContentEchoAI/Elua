@@ -103,6 +103,8 @@ function draftFromJson(parsed: Record<string, unknown> | null): TradePostDraft |
   if (!parsed) return null;
   return {
     caption: typeof parsed.caption === 'string' ? parsed.caption : '',
+    facebookCaption:
+      typeof parsed.facebook_caption === 'string' ? parsed.facebook_caption : '',
     dmReply: typeof parsed.dm_reply === 'string' ? parsed.dm_reply : '',
     followUp: typeof parsed.follow_up === 'string' ? parsed.follow_up : '',
     googleBusiness: typeof parsed.google_business === 'string' ? parsed.google_business : '',
@@ -198,6 +200,7 @@ async function callTradeWriterModel(params: {
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: first.caption,
+      facebook_caption: first.facebookCaption,
       dm_reply: first.dmReply,
       follow_up: first.followUp,
       google_business: first.googleBusiness,
@@ -231,6 +234,7 @@ async function callTradeWriterModel(params: {
     ctaKeyword: params.trade.ctaKeyword,
     draft: JSON.stringify({
       caption: chosen.caption,
+      facebook_caption: chosen.facebookCaption,
       dm_reply: chosen.dmReply,
       follow_up: chosen.followUp,
       google_business: chosen.googleBusiness,
@@ -301,7 +305,10 @@ function tradeTemplateResponse(
   const platforms = outputs.length > 0 ? outputs : ['Instagram Carousel', 'Facebook Post'];
   const content: Record<string, string> = {};
   for (const platform of platforms) {
-    content[platform] = post.caption;
+    content[platform] =
+      /facebook/i.test(platform) && post.facebookCaption
+        ? post.facebookCaption
+        : post.caption;
   }
   const channelPosts = post.channelPosts
     ? channelPostsToApi(post.channelPosts)
@@ -328,6 +335,7 @@ function tradeTemplateResponse(
       format: platforms[0],
       concept: post.tradeLabel,
       caption: post.caption,
+      facebook_caption: post.facebookCaption,
       cta: post.cta,
       dm_reply: post.dmReply,
       hashtags: post.hashtags,
@@ -3539,16 +3547,26 @@ export async function POST(req: Request) {
     }
 
     const apiKey = process.env.OPENAI_API_KEY;
+    const mode = generationMode || 'growth_system';
+    const photoTrade = resolveServiceTradeFromProfile(businessProfile);
 
     if (!apiKey) {
+      if (mode === 'make_my_post') {
+        const fallback = tradeTemplateResponse(
+          content,
+          businessProfile,
+          ['Instagram Carousel', 'Facebook Post']
+        );
+        if (fallback) {
+          markGuestUsed();
+          return NextResponse.json(fallback);
+        }
+      }
       return NextResponse.json(
         { error: 'Missing OPENAI_API_KEY in environment variables.' },
         { status: 500 }
       );
     }
-
-    const mode = generationMode || 'growth_system';
-    const photoTrade = resolveServiceTradeFromProfile(businessProfile);
 
     if (
       mode === 'make_my_post' &&
