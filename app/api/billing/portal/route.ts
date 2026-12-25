@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { auth, clerkClient } from '@clerk/nextjs/server';
+import { getWhopManageUrlForClerkUser } from '@/lib/whopRuntime';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,6 +110,13 @@ async function handle(req: Request) {
     );
 
     if (!customerId) {
+      const whopManageUrl = await getWhopManageUrlForClerkUser(userId);
+      if (whopManageUrl) {
+        if (req.method === 'GET') {
+          return NextResponse.redirect(whopManageUrl, 303);
+        }
+        return NextResponse.json({ url: whopManageUrl });
+      }
       const message =
         "We couldn't find a subscription for your account. If you think this is a mistake, email brandon@eluaapp.com and we'll help you cancel.";
       if (req.method === 'GET') {

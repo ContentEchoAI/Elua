@@ -2689,7 +2689,7 @@ function getPlatformDisplayName(value?: string) {
                   {portalLoading ? 'Opening...' : 'Manage subscription / Cancel'}
                 </button>
                 <p className="mt-2 text-xs leading-relaxed text-[#6E7F7E]">
-                  Opens Stripe&apos;s secure billing page, where you can cancel anytime or
+                  Opens your billing page, where you can cancel anytime or
                   update your card. You can also email{' '}
                   <a href="mailto:brandon@eluaapp.com" className="underline">
                     brandon@eluaapp.com
