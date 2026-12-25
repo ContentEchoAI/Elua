@@ -30,6 +30,7 @@ import {
 import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, formatAllowedFacts, isWeakPhotoJob, visibleFromBrief, voiceIssues } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 import { recordEvent } from '@/lib/events';
+import { syncWhopProForSignedInUser } from '@/lib/whopRuntime';
 import { generateTradePhotoPost, logGenerateStep } from '@/lib/generatePhotoPost';
 import {
   GUEST_USED_COOKIE,
@@ -3490,6 +3491,9 @@ export async function POST(req: Request) {
     generationsUsed =
       (clerkUser.privateMetadata?.generationsUsed as number) || 0;
     isProUser = clerkUser.privateMetadata?.isPro === true;
+    if (!isProUser) {
+      isProUser = await syncWhopProForSignedInUser(userId);
+    }
     if (!isProUser && generationsUsed >= 5) {
       await recordEvent('free_limit_reached', { plan: 'free', signed_in: true });
       return NextResponse.json(
@@ -5755,9 +5759,16 @@ export async function GET() {
     });
   }
   const clerk = await clerkClient();
-  const clerkUser = await clerk.users.getUser(userId);
+  let clerkUser = await clerk.users.getUser(userId);
+  let isPro = clerkUser.privateMetadata?.isPro === true;
+  if (!isPro) {
+    isPro = await syncWhopProForSignedInUser(userId);
+    if (isPro) {
+      clerkUser = await clerk.users.getUser(userId);
+    }
+  }
   return NextResponse.json({
     generationsUsed: (clerkUser.privateMetadata?.generationsUsed as number) || 0,
-    isPro: clerkUser.privateMetadata?.isPro === true,
+    isPro: isPro || clerkUser.privateMetadata?.isPro === true,
   });
 }

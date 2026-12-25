@@ -258,7 +258,9 @@ export default function PricingPage() {
             </Link>
             <p className="mt-3 text-center text-xs leading-relaxed text-[#F6F1E7]/65">
               Create an account or sign in, then continue to checkout.
-              $19/month. Cancel anytime in the app.
+              $19/month. Cancel anytime in the app. If you already bought Elua
+              Pro on Whop, sign in with the same email and Pro unlocks
+              automatically.
             </p>
           </article>
         </div>
