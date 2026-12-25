@@ -9,7 +9,7 @@ You walked the foundation, treated the points you treat, and left the home the w
 
 The caption describes the visit. It does not say the pests are gone, and it does not promise they will stay gone. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload a photo from the last visit you are allowed to show and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [house cleaning](/for/house-cleaning), [junk removal](/for/junk-removal), and [all trades](/for).

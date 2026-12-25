@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SITE_URL, TRADES, extractFaq, loadContent, pageMetadata } from '@/lib/content';
+import { SITE_URL, TRADES, extractFaq, loadContent, pageMetadata, splitTradeMarkdown, tradePageBySlug } from '@/lib/content';
 import Markdown from '../../_components/Markdown';
+import { MarketingClerk } from '../../_components/MarketingClerk';
 import { PageShell } from '../../_components/SiteChrome';
+import { TryItDemo } from '../../_components/TryItDemo';
 
 export const dynamicParams = false;
 
@@ -33,9 +35,12 @@ export default async function TradePage({
 }) {
   const { trade } = await params;
   const page = getPage(trade);
-  if (!page) notFound();
+  const tradePage = tradePageBySlug(trade);
+  if (!page || !tradePage) notFound();
 
   const faq = extractFaq(page.body);
+  const { intro, rest } = splitTradeMarkdown(page.body);
+  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
   const jsonLd =
     faq.length > 0
       ? {
@@ -54,7 +59,7 @@ export default async function TradePage({
       : null;
 
   return (
-    <PageShell>
+    <PageShell narrow={false}>
       {jsonLd ? (
         <script
           type="application/ld+json"
@@ -63,7 +68,23 @@ export default async function TradePage({
           }}
         />
       ) : null}
-      <Markdown source={page.body} />
+      <div className="mx-auto w-full max-w-3xl">
+        <Markdown source={intro} />
+      </div>
+      <div className="mt-8">
+        <MarketingClerk enabled={clerkEnabled}>
+          <TryItDemo
+            defaultTradeId={tradePage.tradeId}
+            clerkEnabled={clerkEnabled}
+            heading={`Try it free for ${tradePage.label}`}
+          />
+        </MarketingClerk>
+      </div>
+      {rest ? (
+        <div className="mx-auto mt-4 w-full max-w-3xl">
+          <Markdown source={rest} />
+        </div>
+      ) : null}
     </PageShell>
   );
 }

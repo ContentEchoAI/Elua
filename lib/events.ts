@@ -5,6 +5,8 @@
 
 export const ALLOWED_EVENTS = [
   'demo_photo',
+  'demo_upload',
+  'demo_result',
   'guest_generate',
   'guest_signup_click',
   'signed_in_generate',
@@ -22,6 +24,7 @@ const ALLOWED_PROP_KEYS = new Set([
   'plan',
   'reason',
   'signed_in',
+  'surface',
 ]);
 
 const SAFE_PROP_VALUE = /^[a-z0-9_.:-]{1,64}$/i;

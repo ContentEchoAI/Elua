@@ -31,6 +31,14 @@ import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, d
 import { formatTradeExamples } from '@/lib/tradeExamples';
 import { recordEvent } from '@/lib/events';
 import { generateTradePhotoPost, logGenerateStep } from '@/lib/generatePhotoPost';
+import {
+  GUEST_USED_COOKIE,
+  clientIpFrom,
+  guestIpLimitReached,
+  recordGuestIpHit,
+  recordSignedInIpHit,
+  signedInIpLimitReached,
+} from '@/lib/guestLimit';
 
 type TradeWriterImage = { dataUrl?: string };
 
@@ -3424,47 +3432,34 @@ ${attempt > 1 ? '- The previous rewrite still failed the human-opening check. Us
   return null;
 }
 
-const ipHits = new Map<string, { count: number; day: string }>();
-
 export async function POST(req: Request) {
   const { userId } = await auth();
   const cookieStore = await cookies();
   const markGuestUsed = () => {
     if (userId) return;
-    cookieStore.set('elua_guest_used', '1', {
+    cookieStore.set(GUEST_USED_COOKIE, '1', {
       maxAge: 60 * 60 * 24 * 365,
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
     });
   };
-  const clientIp =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const ipDay = new Date().toISOString().slice(0, 10);
-  const ipEntry = ipHits.get(clientIp);
-  const dailyCap = process.env.VERCEL_ENV === 'preview' ? 400 : 30;
-  if (ipEntry && ipEntry.day === ipDay && ipEntry.count >= dailyCap) {
-    return NextResponse.json(
-      {
-        error:
-          'Daily generation limit reached from this network. Please try again tomorrow.',
-      },
-      { status: 429 }
-    );
-  }
-  ipHits.set(clientIp, {
-    day: ipDay,
-    count: ipEntry && ipEntry.day === ipDay ? ipEntry.count + 1 : 1,
-  });
-  if (ipHits.size > 5000) {
-    for (const [k, v] of ipHits) {
-      if (v.day !== ipDay) ipHits.delete(k);
-    }
-  }
+  const clientIp = clientIpFrom(req);
   let generationsUsed = 0;
   let isProUser = false;
   if (!userId) {
-    if (cookieStore.get('elua_guest_used')) {
+    if (guestIpLimitReached(clientIp)) {
+      await recordEvent('free_limit_reached', { plan: 'guest_ip', signed_in: false });
+      return NextResponse.json(
+        {
+          error:
+            'Daily free-post limit reached from this network. Create a free account to keep going, or try again tomorrow.',
+        },
+        { status: 429 }
+      );
+    }
+    recordGuestIpHit(clientIp);
+    if (cookieStore.get(GUEST_USED_COOKIE)) {
       await recordEvent('free_limit_reached', { plan: 'guest', signed_in: false });
       return NextResponse.json(
         { error: 'You used your free guest post. Create a free account to get 5 more.' },
@@ -3472,6 +3467,16 @@ export async function POST(req: Request) {
       );
     }
   } else {
+    if (signedInIpLimitReached(clientIp)) {
+      return NextResponse.json(
+        {
+          error:
+            'Daily generation limit reached from this network. Please try again tomorrow.',
+        },
+        { status: 429 }
+      );
+    }
+    recordSignedInIpHit(clientIp);
     const clerk = await clerkClient();
     const clerkUser = await clerk.users.getUser(userId);
     generationsUsed =
@@ -5724,7 +5729,12 @@ Final silent check:
 export async function GET() {
   const { userId } = await auth();
   if (!userId) {
-    return NextResponse.json({ generationsUsed: 0, isPro: false });
+    const cookieStore = await cookies();
+    return NextResponse.json({
+      generationsUsed: 0,
+      isPro: false,
+      guestUsed: Boolean(cookieStore.get(GUEST_USED_COOKIE)),
+    });
   }
   const clerk = await clerkClient();
   const clerkUser = await clerk.users.getUser(userId);

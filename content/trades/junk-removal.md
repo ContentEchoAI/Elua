@@ -9,7 +9,7 @@ The pile is in the truck. The garage, the basement, or the room is a room again.
 
 Made for junk hauling and cleanouts. Be careful with other people's papers and photos. The post is about the space, not the private stuff that was in it. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload the last space you cleared and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [house cleaning](/for/house-cleaning), [carpet cleaning](/for/carpet-cleaning), and [all trades](/for).
