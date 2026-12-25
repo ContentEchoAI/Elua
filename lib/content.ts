@@ -34,133 +34,192 @@ export function loadContent(relativePath: string): PageContent {
 export const TRADES = [
   {
     slug: 'landscaping',
+    tradeId: 'landscaping',
     label: 'Landscapers',
     group: 'Yard and outdoor',
     blurb: 'Cleanups, mulch, edging, and the yard you just finished.',
   },
   {
     slug: 'tree-service',
+    tradeId: 'tree-service',
     label: 'Tree service',
     group: 'Yard and outdoor',
     blurb: 'Trims, removals, and storm cleanup, from the tree in the photo.',
   },
   {
     slug: 'pressure-washing',
+    tradeId: 'pressure-washing',
     label: 'Pressure washing',
     group: 'Yard and outdoor',
     blurb: 'Driveways, siding, and the lines that washed away.',
   },
   {
     slug: 'pool-service',
+    tradeId: 'pool-service',
     label: 'Pool service',
     group: 'Yard and outdoor',
     blurb: 'Weekly routes, openings, and a pool that is ready to swim.',
   },
   {
     slug: 'roofing',
+    tradeId: 'roofing',
     label: 'Roofers',
     group: 'Exterior and home',
     blurb: 'Repairs, tear-offs, and a finished roof from the ground.',
   },
   {
     slug: 'painting',
+    tradeId: 'painting',
     label: 'Painters',
     group: 'Exterior and home',
     blurb: 'A fresh coat, cut lines, and the color in the photo.',
   },
   {
     slug: 'fencing',
+    tradeId: 'fencing',
     label: 'Fencing',
     group: 'Exterior and home',
     blurb: 'Posts, panels, and a fence that runs straight.',
   },
   {
     slug: 'window-cleaning',
+    tradeId: 'window-cleaning',
     label: 'Window cleaning',
     group: 'Exterior and home',
     blurb: 'Glass, frames, and the light coming back through.',
   },
   {
     slug: 'plumbing',
+    tradeId: 'plumbing',
     label: 'Plumbers',
     group: 'Trades and remodeling',
     blurb: 'Fixtures, shutoffs, and a dry finish.',
   },
   {
     slug: 'hvac',
+    tradeId: 'hvac',
     label: 'HVAC',
     group: 'Trades and remodeling',
     blurb: 'Installs and service calls, without a promise about the power bill.',
   },
   {
     slug: 'electrical',
+    tradeId: 'electrical',
     label: 'Electricians',
     group: 'Trades and remodeling',
     blurb: 'Fixtures, plates, and a finished install.',
   },
   {
     slug: 'remodeling',
+    tradeId: 'remodeling',
     label: 'Remodeling',
     group: 'Trades and remodeling',
     blurb: 'One finished room, the layout, and the finishes you can see.',
   },
   {
     slug: 'flooring',
+    tradeId: 'flooring',
     label: 'Flooring',
     group: 'Trades and remodeling',
     blurb: 'Planks, seams, and a floor that is ready to walk on.',
   },
   {
     slug: 'cleaning',
+    tradeId: 'house-cleaning',
     label: 'Cleaning businesses',
     group: 'Cleaning and home care',
     blurb: 'Homes, move-outs, offices, and other cleaning work.',
   },
   {
     slug: 'house-cleaning',
+    tradeId: 'house-cleaning',
     label: 'House cleaning',
     group: 'Cleaning and home care',
     blurb: 'Recurring cleans, deep cleans, and a home reset for guests.',
   },
   {
     slug: 'carpet-cleaning',
+    tradeId: 'carpet-cleaning',
     label: 'Carpet cleaning',
     group: 'Cleaning and home care',
     blurb: 'The same lane, before and after, including stairs.',
   },
   {
     slug: 'junk-removal',
+    tradeId: 'junk-removal',
     label: 'Junk removal',
     group: 'Cleaning and home care',
     blurb: 'The garage, the basement, or the room you can see again.',
   },
   {
     slug: 'pest-control',
+    tradeId: 'pest-control',
     label: 'Pest control',
     group: 'Cleaning and home care',
     blurb: 'A careful visit. The post does not claim the pests are gone.',
   },
   {
     slug: 'auto-detailing',
+    tradeId: 'auto-detailing',
     label: 'Auto detailers',
     group: 'Auto',
     blurb: 'Interiors, paint, and a car that looks reset.',
   },
   {
     slug: 'nails-and-salons',
+    tradeId: 'nails-and-salons',
     label: 'Nail techs & salons',
     group: 'Beauty',
     blurb: 'A finished set, a booking note, and a reply for the DMs.',
   },
   {
     slug: 'pet-grooming',
+    tradeId: 'pet-grooming',
     label: 'Pet groomers',
     group: 'Pets',
     blurb: 'The coat, the face, and the paws from the groom you just finished.',
   },
 ] as const;
 
+/** Search-friendly aliases that 308 to the canonical /for/[slug] pages. */
+export const TRADE_PAGE_ALIASES: Record<string, string> = {
+  plumbers: 'plumbing',
+  landscapers: 'landscaping',
+  roofers: 'roofing',
+  'auto-detailers': 'auto-detailing',
+  'house-cleaners': 'house-cleaning',
+  painters: 'painting',
+  electricians: 'electrical',
+};
+
+export const FEATURED_TRADE_SLUGS = [
+  'plumbing',
+  'landscaping',
+  'roofing',
+  'auto-detailing',
+  'hvac',
+  'house-cleaning',
+] as const;
+
 export type TradePage = (typeof TRADES)[number];
+
+export function tradePageBySlug(slug: string): TradePage | undefined {
+  return TRADES.find((trade) => trade.slug === slug);
+}
+
+export function tradePageHrefForService(tradeId: string): string {
+  const page = TRADES.find((trade) => trade.tradeId === tradeId || trade.slug === tradeId);
+  return page ? `/for/${page.slug}` : `/workspace?trade=${encodeURIComponent(tradeId)}`;
+}
+
+export function splitTradeMarkdown(body: string): { intro: string; rest: string } {
+  const match = body.match(/\n## /);
+  if (!match || match.index === undefined) return { intro: body, rest: '' };
+  return {
+    intro: body.slice(0, match.index).trim(),
+    rest: body.slice(match.index).trim(),
+  };
+}
 
 export function tradeGroups(): { group: string; trades: TradePage[] }[] {
   const order: string[] = [];

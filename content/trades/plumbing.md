@@ -9,7 +9,7 @@ You closed the shutoff, set the fixture, and wiped the floor. That photo is the 
 
 Made for service plumbers and remodel plumbers who post faucets, toilets, water heaters, and the finished connection. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload the last fixture you set and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [electricians](/for/electrical), [HVAC](/for/hvac), and [all trades](/for).

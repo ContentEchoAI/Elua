@@ -28,6 +28,7 @@
     "test:events": "node --test scripts/events.test.mjs",
     "test:photo": "node --test scripts/photo-generate.test.mjs",
     "test:showcase": "node --test scripts/post-showcase.test.mjs",
+    "test:guest-limit": "node --test scripts/guest-limit.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

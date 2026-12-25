@@ -9,7 +9,14 @@ import type { ReactNode } from 'react';
  */
 
 function linkEl(label: string, href: string, key: string, className: string) {
-  if (href.startsWith('/')) {
+  if (href.startsWith('/') || href.startsWith('#')) {
+    if (href.startsWith('#')) {
+      return (
+        <a key={key} href={href} className={className}>
+          {label}
+        </a>
+      );
+    }
     return (
       <Link key={key} href={href} className={className}>
         {label}

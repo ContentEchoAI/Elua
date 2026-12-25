@@ -854,6 +854,12 @@ function getPlatformDisplayName(value?: string) {
           if (data) {
             setIsPro(data.isPro === true);
             localStorage.setItem('isPro', data.isPro === true ? 'true' : 'false');
+            if (data.guestUsed) {
+              setGuestUsed(true);
+              try {
+                window.localStorage.setItem('eluaGuestUsed', '1');
+              } catch {}
+            }
           }
         })
         .catch(() => {});
@@ -1379,6 +1385,19 @@ function getPlatformDisplayName(value?: string) {
           ? 'Please upload at least one photo, short video, or add a short post idea.'
           : 'Please enter a content idea first.'
       );
+      return false;
+    }
+
+    if (
+      isMakeMyPostMode &&
+      !businessProfile.tradeId &&
+      !businessProfile.businessType.trim()
+    ) {
+      setGenerateError('Pick your trade so the caption uses the right words.');
+      document.getElementById('trade-picker')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
       return false;
     }
 
@@ -2831,66 +2850,6 @@ function getPlatformDisplayName(value?: string) {
           <div className="hidden">{accountPanel}</div>
         </div>
 
-        <div className="hidden">
-          <div className="mb-4 grid gap-3 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
-                Sample output preview
-              </p>
-              <h3 className="mt-1 text-xl font-semibold leading-tight text-white sm:text-2xl">
-                What you get in one generation
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#A8B5B2]">
-                See the kind of strategy, content, CTA, and follow-up path Elua
-                builds from one business goal or post idea.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[#1E3238] bg-[#092B33]/50 p-4">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#8A9A98]">
-                Example input
-              </p>
-              <p className="text-sm leading-relaxed text-[#D7DEDA]">
-                “I’m a fitness coach and I want Instagram content that helps me get more
-                online coaching calls.”
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                title: 'Post to publish',
-                body: 'A Reel, carousel, TikTok, Facebook post, or photo-based posting pack built for your goal.',
-              },
-              {
-                title: 'CTA to use',
-                body: 'A clear comment, DM, booking, lead magnet, quote, or sales next step.',
-              },
-              {
-                title: 'Money path',
-                body: 'How the content can turn into leads, bookings, calls, orders, or sales.',
-              },
-              {
-                title: '7-day action plan',
-                body: 'What to post next, how to follow up, and what to ask warm leads.',
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-[#1E3238] bg-[#092B33]/40 p-4"
-              >
-                <p className="mb-1 text-sm font-semibold text-[#F8A793]">
-                  {item.title}
-                </p>
-                <p className="text-xs leading-relaxed text-[#A8B5B2] sm:text-sm">
-                  {item.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {signedIn && platformPanel}
 
         {signedIn && !hasBusinessProfile && results?.profile_guess && (
@@ -3028,6 +2987,21 @@ function getPlatformDisplayName(value?: string) {
                   </div>
                 )}
 
+                <div className="mt-4">
+                  <TradePicker
+                    tradeId={businessProfile.tradeId}
+                    tradeOther={businessProfile.tradeOther}
+                    onChange={(next) =>
+                      setBusinessProfile((current) => ({
+                        ...current,
+                        tradeId: next.tradeId,
+                        tradeOther: next.tradeOther,
+                        businessType: next.businessType || current.businessType,
+                      }))
+                    }
+                  />
+                </div>
+
                 {isMakeMyPostMode && (uploadedImages.length > 0 || content.trim()) ? (
                   <div id="generate-post" className="mt-4">
                     {signedIn ? (
@@ -3082,21 +3056,6 @@ function getPlatformDisplayName(value?: string) {
                     ) : null}
                   </div>
                 ) : null}
-
-                <div className="mt-4">
-                  <TradePicker
-                    tradeId={businessProfile.tradeId}
-                    tradeOther={businessProfile.tradeOther}
-                    onChange={(next) =>
-                      setBusinessProfile((current) => ({
-                        ...current,
-                        tradeId: next.tradeId,
-                        tradeOther: next.tradeOther,
-                        businessType: next.businessType || current.businessType,
-                      }))
-                    }
-                  />
-                </div>
 
                 {isMakeMyPostMode ? (
                   <details className="mt-4 rounded-2xl border border-[#1E3238] bg-[#092B33]/30 p-3">

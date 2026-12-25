@@ -341,7 +341,7 @@ test('generate route uses OPENAI_MODEL and does not call gpt-5-mini', () => {
   assert.match(source, /process\.env\.OPENAI_MODEL/);
   assert.match(source, /gpt-4\.1-mini/);
   assert.match(source, /tradeTemplateResponse/);
-  const guestCheck = source.indexOf("cookieStore.get('elua_guest_used')");
+  const guestCheck = source.indexOf('cookieStore.get(GUEST_USED_COOKIE)');
   const modelCall = source.lastIndexOf('api.openai.com/v1/chat/completions');
   const guestMark = source.indexOf('markGuestUsed()', modelCall);
   assert.ok(guestCheck > 0 && guestCheck < modelCall);

@@ -9,7 +9,7 @@ The concrete tells the story. One photo is the black driveway. The next is the c
 
 Made for driveway, sidewalk, siding, and flatwork crews. The broader [cleaning businesses](/for/cleaning) page covers other cleaning work. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload your last before-and-after and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [window cleaning](/for/window-cleaning), [house cleaning](/for/house-cleaning), and [all trades](/for).

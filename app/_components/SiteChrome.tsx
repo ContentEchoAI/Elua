@@ -80,10 +80,10 @@ export function SiteHeader() {
           About
         </Link>
         <Link
-          href="/workspace"
-          className="rounded-full border border-[#F6F1E7]/15 bg-white/5 px-4 py-2 text-[#F6F1E7] transition hover:border-[#F6F1E7]/40"
+          href="/#try-it-free"
+          className="rounded-full bg-[#F2705B] px-4 py-2 text-white transition hover:bg-[#e4614c]"
         >
-          Open Workspace
+          Try it free
         </Link>
       </nav>
     </header>
@@ -126,6 +126,7 @@ export function SiteFooter() {
             Elua
           </p>
           <ul className="space-y-1.5">
+            <li><Link href="/#try-it-free" className={link}>Try it free</Link></li>
             <li><Link href="/workspace" className={link}>Workspace</Link></li>
             <li><Link href="/pricing" className={link}>Pricing</Link></li>
             <li><Link href="/about" className={link}>About</Link></li>
@@ -140,6 +141,36 @@ export function SiteFooter() {
             <li>
               <Link href="/for" className={link}>
                 All trades
+              </Link>
+            </li>
+            <li>
+              <Link href="/for/plumbing" className={link}>
+                Plumbers
+              </Link>
+            </li>
+            <li>
+              <Link href="/for/landscaping" className={link}>
+                Landscapers
+              </Link>
+            </li>
+            <li>
+              <Link href="/for/roofing" className={link}>
+                Roofers
+              </Link>
+            </li>
+            <li>
+              <Link href="/for/auto-detailing" className={link}>
+                Auto detailers
+              </Link>
+            </li>
+            <li>
+              <Link href="/for/hvac" className={link}>
+                HVAC
+              </Link>
+            </li>
+            <li>
+              <Link href="/for/house-cleaning" className={link}>
+                House cleaners
               </Link>
             </li>
             <li>

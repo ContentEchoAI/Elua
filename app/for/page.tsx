@@ -73,10 +73,10 @@ export default function TradesHubPage() {
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Link
-          href="/workspace"
+          href="/#try-it-free"
           className="rounded-2xl bg-[#F2705B] px-6 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
         >
-          Make My Post — Free
+          Try it free
         </Link>
         <Link
           href="/pricing"

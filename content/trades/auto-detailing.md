@@ -9,7 +9,7 @@ Detailing sells on the photo. The caption shouldn't take longer than the wash. U
 
 Made for mobile detailers, shop-based detailers, ceramic coating and paint correction pros, and car wash and interior specialists. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,4 +74,4 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload your last before-and-after and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**

@@ -9,7 +9,7 @@ The coat is done, the face is tidy, and the paws are trimmed. That photo books t
 
 Made for pet groomers and dog groomers who book from Instagram. The caption talks about the coat, the face, and the paws. It does not make medical claims about skin or health. English and Spanish.
 
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. 5 more one-time posts with a free account. No credit card.
 
 ## What you get from one photo
@@ -74,6 +74,6 @@ They're only used to make your post. When you make a post, your photos are sent 
 ## Ready to try it?
 
 Upload the last groom you have permission to show and see the post Elua writes.
-**[Make My Post — Free](/workspace)**
+**[Try it free](#try-it-free)**
 1 free post now, no account needed. See [pricing](/pricing) when you want more.
 More trades: [nail techs and salons](/for/nails-and-salons), [house cleaning](/for/house-cleaning), and [all trades](/for).
