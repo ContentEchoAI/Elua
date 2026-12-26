@@ -27,6 +27,7 @@ import { PostShowcase } from '../_components/PostShowcase';
 import { AddToHomeScreenButton, markInstallPostFinished } from '../_components/InstallPrompt';
 import { TradePicker } from '../_components/TradePicker';
 import { resolveServiceTrade } from '@/lib/tradePost';
+import { readClientAttribution } from '../_components/AttributionCapture';
 
 let proSignUpPrompted = false;
 let proCheckoutStarted = false;
@@ -1161,7 +1162,10 @@ function getPlatformDisplayName(value?: string) {
       const res = await fetch('/api/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ clerkUserId: user.id }),
+        body: JSON.stringify({
+          clerkUserId: user.id,
+          attribution: readClientAttribution(),
+        }),
       });
 
       const data = await res.json();
@@ -1248,7 +1252,10 @@ function getPlatformDisplayName(value?: string) {
       fetch('/api/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ clerkUserId: userId }),
+        body: JSON.stringify({
+          clerkUserId: userId,
+          attribution: readClientAttribution(),
+        }),
       })
         .then(async (res) => {
           const data = await res.json();

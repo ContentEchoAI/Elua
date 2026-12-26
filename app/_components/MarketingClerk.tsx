@@ -2,6 +2,7 @@
 
 import { ClerkProvider } from '@clerk/nextjs';
 import type { ReactNode } from 'react';
+import { IdentifyOnSignIn } from './IdentifyOnSignIn';
 
 export function MarketingClerk({
   enabled,
@@ -11,5 +12,10 @@ export function MarketingClerk({
   children: ReactNode;
 }) {
   if (!enabled) return children;
-  return <ClerkProvider>{children}</ClerkProvider>;
+  return (
+    <ClerkProvider>
+      <IdentifyOnSignIn />
+      {children}
+    </ClerkProvider>
+  );
 }

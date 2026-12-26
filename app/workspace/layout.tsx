@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
 import { pageMetadata } from '@/lib/content';
+import { IdentifyOnSignIn } from '../_components/IdentifyOnSignIn';
 
 export const metadata: Metadata = pageMetadata(
   'Elua Workspace — Turn your business photos into ready-to-post content',
@@ -13,5 +14,10 @@ export default function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <ClerkProvider>{children}</ClerkProvider>;
+  return (
+    <ClerkProvider>
+      <IdentifyOnSignIn />
+      {children}
+    </ClerkProvider>
+  );
 }

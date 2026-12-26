@@ -30,6 +30,8 @@ import {
 import { buildCritiqueMessages, buildTradeWriterMessages, buildVisionMessages, dedupeRepeatedText, formatAllowedFacts, isWeakPhotoJob, visibleFromBrief, voiceIssues } from '@/lib/tradeQuality';
 import { formatTradeExamples } from '@/lib/tradeExamples';
 import { recordEvent } from '@/lib/events';
+import { persistAttributionFromRequest } from '@/lib/attributionStore';
+import { enrollFreeUserInOnboardingDrip } from '@/lib/onboardingDrip';
 import { syncWhopProForSignedInUser } from '@/lib/whopRuntime';
 import { generateTradePhotoPost, logGenerateStep } from '@/lib/generatePhotoPost';
 import {
@@ -5709,6 +5711,10 @@ Final silent check:
     }
 
     markGuestUsed();
+    void persistAttributionFromRequest({ clerkUserId: userId });
+    if (userId && !isProUser) {
+      void enrollFreeUserInOnboardingDrip(userId);
+    }
     if (writerUsage.calls > 0) {
       (parsed as { writer_usage?: unknown }).writer_usage = {
         model: writerModel,
@@ -5731,6 +5737,10 @@ Final silent check:
       : null;
     if (fallback) {
       markGuestUsed();
+      void persistAttributionFromRequest({ clerkUserId: userId });
+      if (userId && !isProUser) {
+        void enrollFreeUserInOnboardingDrip(userId);
+      }
       if (userId) {
         await recordEvent('signed_in_generate', {
           signed_in: true,

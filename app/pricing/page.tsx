@@ -299,7 +299,7 @@ export default function PricingPage() {
             ))}
           </ul>
           <a
-            href={PRICING.starterPack.paymentLink}
+            href="/api/checkout/start?plan=starter_pack"
             className={ctaClass}
             target="_blank"
             rel="noopener noreferrer"
@@ -422,7 +422,7 @@ export default function PricingPage() {
                 Nothing upfront.
               </p>
               <a
-                href={PRICING.websitePlan.paymentLink}
+                href="/api/checkout/start?plan=website_plan"
                 className={ctaClass}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -458,7 +458,7 @@ export default function PricingPage() {
             </div>
             <div className="sm:w-64">
               <a
-                href={PRICING.carePlan.paymentLink}
+                href="/api/checkout/start?plan=care_plan"
                 className={ctaClass}
                 target="_blank"
                 rel="noopener noreferrer"
