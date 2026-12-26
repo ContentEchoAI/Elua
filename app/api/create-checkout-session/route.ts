@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { auth } from '@clerk/nextjs/server';
+import { attributionToStripeMetadata } from '@/lib/attribution';
+import { resolveCheckoutAttribution } from '@/lib/attributionStore';
 import { recordEvent } from '@/lib/events';
 
 export async function POST(req: Request) {
@@ -55,6 +58,15 @@ export async function POST(req: Request) {
     }
 
     const stripe = new Stripe(stripeSecretKey);
+    const { userId } = await auth();
+    const snapshot = await resolveCheckoutAttribution({
+      clerkUserId: userId || clerkUserId,
+      bodySnapshot: body?.attribution,
+    });
+    const metadata = attributionToStripeMetadata(snapshot, {
+      clerkUserId,
+      plan: 'pro',
+    });
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -68,13 +80,9 @@ export async function POST(req: Request) {
       success_url: `${appUrl}/workspace?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}?canceled=true`,
       client_reference_id: clerkUserId,
-      metadata: {
-        clerkUserId,
-      },
+      metadata,
       subscription_data: {
-        metadata: {
-          clerkUserId,
-        },
+        metadata,
       },
     });
 

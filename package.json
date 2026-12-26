@@ -30,6 +30,8 @@
     "test:showcase": "node --test scripts/post-showcase.test.mjs",
     "test:guest-limit": "node --test scripts/guest-limit.test.mjs",
     "test:whop": "node --test scripts/whop-webhook.test.mjs",
+    "test:attribution": "node --test scripts/attribution.test.mjs",
+    "test:drip": "node --test scripts/onboarding-drip.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

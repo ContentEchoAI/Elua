@@ -5,7 +5,7 @@ description: How Elua collects, uses, and shares information when you use eluaap
 
 # Privacy Policy
 
-**Effective date:** December 9, 2026
+**Effective date:** December 26, 2026
 **Who we are:** Elua ("Elua", "we", "us") is operated by Brandon Keoni Flazer, doing business as Elua, 22365 El Toro Rd, Unit 2145, Lake Forest, CA 92630, USA.
 **Contact:** brandon@eluaapp.com (privacy questions and requests)
 
@@ -33,6 +33,7 @@ This policy explains what information Elua collects when you use eluaapp.com and
 - **Generated content.** The captions, CTAs, DM replies, hashtags, and posting directions Elua produces for you. If you save a generation, we store that post (your inputs and the generated text) in your **Campaign Library**, which is stored with Supabase. Generations you don't save aren't kept in your Library; they stay only in your browser until you leave or reload the page.
 - **Posting Queue.** You can approve posts and keep them in a Posting Queue. You can also connect Instagram or Facebook and, when you approve a post, Elua can publish it to that account. The Posting Queue itself is saved in your browser on your device. When you approve a post, though, your photos are uploaded to our storage with Supabase, and the queue keeps a link to them.
 - **Usage and device information.** Basic technical data such as IP address, browser and device type, pages viewed, and approximate location derived from IP. Our host, **Vercel**, may log this to deliver and secure the site. We also use **Vercel Analytics** for basic, aggregate page-view statistics, and we record a few simple in-app events (such as trying a demo photo, using the free guest post, clicking sign up, making a signed-in post, reaching a free-post limit, or starting Pro checkout) in our own database with Supabase. Those events do not include photos, captions, or email addresses. We don't use advertising pixels.
+- **Campaign attribution.** If you arrive from a campaign link, we store the UTM tags, the referring site, and the first page you landed on in a cookie, in your browser's local storage, and, after a free post or signup, in Supabase. We keep the first visit and the latest campaign visit so we can tell which channel led to a signup or a paid plan. We also pass those campaign tags to Stripe when you start checkout.
 - **Free-use tracking.** To enforce the "1 free post without an account" and "5 more one-time posts with a free account" limits, here's how it works: guests get a cookie that marks the free post as used and is kept in the browser for up to a year, and we keep your free-account post count with your account in Clerk. We also use your IP address for a short-term, in-memory limit on how many posts can be made from one network in a day.
 
 **Information from connected social accounts (optional)**
@@ -45,7 +46,8 @@ If you choose to connect Instagram or Facebook, we receive the access token and 
 - To keep the Service secure, prevent abuse, and enforce the free-use limits.
 - To fix bugs and improve reliability and quality, using aggregate usage data and error logs.
 - To answer your questions and send service messages (receipts, security notices, policy changes).
-- To send you service messages about your account. We don't currently send marketing email.
+- To send you service messages about your account.
+- To send a short onboarding email sequence to free accounts that have not upgraded, unless you unsubscribe. Those emails include a working unsubscribe link.
 - To comply with law and protect our rights.
 
 **Legal bases (if you are in the UK/EEA):** contract (providing the Service), legitimate interests (security, improving the Service), consent (optional cookies, marketing, optional social connection), and legal obligation.
@@ -63,7 +65,8 @@ We share information only with service providers that help us run Elua, under co
 - **Stripe** — payment processing and billing.
 - **Vercel** — hosting and delivery of the site.
 - **OpenAI** — generating your content.
-- **Supabase** — storing the photos uploaded when you approve a post, the generations you save, and simple in-app event counts.
+- **Supabase** — storing the photos uploaded when you approve a post, the generations you save, simple in-app event counts, campaign attribution, and email unsubscribe status.
+- **Resend** — sending onboarding emails if you create a free account and have not unsubscribed.
 - **Vercel Analytics** — basic, aggregate site usage statistics.
 - **Instagram / Facebook (Meta)** — only if you connect your account and approve a post.
 
@@ -76,6 +79,7 @@ We may also disclose information if required by law or to protect rights, safety
 We use cookies and similar technologies (including your browser's local storage) for:
 - **Essential functions:** keeping you signed in (Clerk), security, remembering your workspace state, and saving your Posting Queue and business profile on your device.
 - **Free-use limits.**
+- **Campaign attribution:** remembering the UTM tags, referrer, and landing page from your first visit and your latest campaign visit.
 - **Basic site analytics** (Vercel Analytics).
 
 You can clear cookies and local storage in your browser settings. If you do, you may lose posts saved only on your device, and you may be signed out. Clearing the guest cookie may also reset your free guest post.

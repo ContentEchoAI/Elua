@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/react';
 import type { Metadata, Viewport } from 'next';
+import { AttributionCapture } from './_components/AttributionCapture';
 import { InstallPrompt } from './_components/InstallPrompt';
 import './globals.css';
 
@@ -68,6 +69,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         {children}
+        <AttributionCapture />
         <InstallPrompt />
         <Analytics />
       </body>
