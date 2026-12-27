@@ -1,5 +1,7 @@
 /**
- * Public offers on /pricing.
+ * Offer catalog. Public pages show the free first post, Pro, done-for-you
+ * Starter ($179 / 12 posts), and the one-time Starter Pack. Other plans stay
+ * here so existing checkout links, payment links, and emails keep working.
  * Stripe Payment Links live only in this object.
  */
 export const SALES_EMAIL = 'brandon@eluaapp.com';

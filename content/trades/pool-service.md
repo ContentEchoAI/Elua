@@ -54,7 +54,7 @@ Made for weekly pool routes, openings, closings, and one-time cleanups. The capt
 ## FAQ
 
 **Is Elua free for pool service?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Will the caption invent chemical numbers?**
 No. If a reading matters to the post, you add it. Elua should describe what the photo shows: the water, the basket, the tile, the cover.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload the last pool you serviced and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [pressure washing](/for/pressure-washing), [landscapers](/for/landscaping), and [all trades](/for).

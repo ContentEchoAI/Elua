@@ -23,7 +23,7 @@ const faq = [
   },
   {
     question: 'Is the first post free?',
-    answer: `Yes. The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is ${PRICING.pro.priceLabel} a month for unlimited generations.`,
+    answer: `Yes. The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is ${PRICING.pro.priceLabel} a month if you make the posts yourself. Done-for-you starts at ${PRICING.doneForYou[0].priceLabel} a month for ${PRICING.doneForYou[0].postsPerMonth} posts. A one-time ${PRICING.starterPack.priceLabel} Starter Pack is also available.`,
   },
 ];
 
@@ -88,6 +88,9 @@ export default function TradesHubPage() {
       <p className="mt-3 text-sm text-[#F6F1E7]/70">
         1 free post now, no account needed. 5 more one-time posts with a free
         account. No credit card. Pro is {PRICING.pro.priceLabel} a month.
+        Done-for-you starts at {PRICING.doneForYou[0].priceLabel} a month for{' '}
+        {PRICING.doneForYou[0].postsPerMonth} posts. A one-time{' '}
+        {PRICING.starterPack.priceLabel} Starter Pack is also available.
       </p>
 
       <div className="mt-12 space-y-10">

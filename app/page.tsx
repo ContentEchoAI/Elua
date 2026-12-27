@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FEATURED_TRADE_SLUGS, SITE_URL, TRADES, pageMetadata, tradePageHrefForService } from '@/lib/content';
-import { PRICING, doneForYouPriceCopy } from '@/lib/pricing';
+import { PRICING } from '@/lib/pricing';
 import { tradesByCategory } from '@/lib/serviceTrades';
 import { HomepageExample } from './_components/HomepageExample';
 import { MarketingClerk } from './_components/MarketingClerk';
+import { PricingOffers } from './_components/PricingOffers';
 import { ELUA_INSTAGRAM_URL, SiteFooter, SiteHeader } from './_components/SiteChrome';
 import { TryItDemo } from './_components/TryItDemo';
 
@@ -14,8 +15,6 @@ export const metadata: Metadata = pageMetadata(
   '/'
 );
 
-const doneForYouPrices = doneForYouPriceCopy();
-
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -24,7 +23,7 @@ const jsonLd = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   description:
-    'Elua turns photos of your work into ready-to-post Instagram and Facebook content for any service business: caption, call to action, DM reply, hashtags, posting direction, and paste-ready versions for Google Business Profile, Nextdoor, and TikTok. See monthly plans, or a website refresh for local businesses. Nothing posts without your approval. Spanish supported.',
+    'Elua turns photos of your work into ready-to-post Instagram and Facebook content for any service business: caption, call to action, DM reply, hashtags, posting direction, and paste-ready versions for Google Business Profile, Nextdoor, and TikTok. First post is free. Pro is $19/month. Done-for-you starts at $179/month. Nothing posts without your approval. Spanish supported.',
   image: `${SITE_URL}/og-image.png`,
   inLanguage: ['en', 'es'],
   publisher: { '@type': 'Organization', name: 'Elua', url: `${SITE_URL}/` },
@@ -53,33 +52,26 @@ const jsonLd = {
     },
     {
       '@type': 'Offer',
-      name: PRICING.websitePlan.name,
-      price: PRICING.websitePlan.price.toFixed(2),
+      name: `Done-for-you social media (${PRICING.doneForYou[0].priceLabel}/month)`,
+      price: PRICING.doneForYou[0].price.toFixed(2),
       priceCurrency: 'USD',
-      description: [PRICING.websitePlan.lead, PRICING.websitePlan.summary, ...PRICING.websitePlan.points].join(' '),
-      url: PRICING.websitePlan.paymentLink,
+      description: `${PRICING.doneForYou[0].postsPerMonth} posts a month. We make and post them for you.`,
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
-        price: PRICING.websitePlan.price.toFixed(2),
+        price: PRICING.doneForYou[0].price.toFixed(2),
         priceCurrency: 'USD',
         billingDuration: 'P1M',
         unitCode: 'MON',
       },
     },
-    ...PRICING.doneForYou.map((tier) => ({
+    {
       '@type': 'Offer',
-      name: `Done-for-you social media — ${tier.name}`,
-      price: tier.price.toFixed(2),
+      name: PRICING.starterPack.name,
+      price: PRICING.starterPack.price.toFixed(2),
       priceCurrency: 'USD',
-      description: [tier.summary, ...tier.points].join(' '),
-      priceSpecification: {
-        '@type': 'UnitPriceSpecification',
-        price: tier.price.toFixed(2),
-        priceCurrency: 'USD',
-        billingDuration: 'P1M',
-        unitCode: 'MON',
-      },
-    })),
+      description: `${PRICING.starterPack.summary} One-time purchase.`,
+      url: PRICING.starterPack.paymentLink,
+    },
   ],
 };
 
@@ -455,43 +447,22 @@ export default function LandingPage() {
               Pricing
             </p>
             <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Do it yourself, or have us do it.
+              Job photos sitting unused? Pick one way to post.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/70 sm:text-base">
-              Start free. Elua Pro is $19/month if you want to keep making posts
-              yourself. Done-for-you social starts at {doneForYouPrices.range.split('–')[0]}/month.
-              Website offers are listed separately on the pricing page.
+              Competitors who post look busier, and there is rarely time to
+              write captions after the job. Try the first post free, make them
+              yourself with Pro at {PRICING.pro.priceLabel}/month, or have us
+              make and post them from {PRICING.doneForYou[0].priceLabel}/month
+              for {PRICING.doneForYou[0].postsPerMonth} posts.
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              ['Do it yourself', 'Free, then $19/month', 'Make the first post free. A free account adds 5 more posts, one time. Pro is unlimited generations.'],
-              [
-                'Done for you',
-                `From ${doneForYouPrices.range.split('–')[0]}/month`,
-                `${doneForYouPrices.posts} posts a month, with a Google Business Profile version of each. Try it once with the ${PRICING.starterPack.priceLabel} Starter Pack.`,
-              ],
-            ].map(([name, price, body]) => (
-              <div
-                key={name}
-                className="rounded-xl border border-[#F6F1E7]/10 bg-white/5 px-4 py-4"
-              >
-                <p className="text-sm font-semibold text-[#F6F1E7]/70">{name}</p>
-                <p className="mt-1 font-serif text-2xl font-semibold">{price}</p>
-                <p className="mt-2 text-sm leading-relaxed text-[#F6F1E7]/65">{body}</p>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-4 text-sm leading-relaxed text-[#F6F1E7]/65">
-            You can still make 1 post free with no account, and 5 more one-time
-            posts with a free account, before Pro.
-          </p>
+          <PricingOffers />
 
           <Link
             href="/pricing"
-            className="mt-5 inline-flex rounded-2xl bg-[#F2705B] px-6 py-4 text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]"
+            className="mt-5 inline-flex rounded-2xl border border-[#F6F1E7]/20 bg-white/5 px-6 py-4 text-sm font-bold text-[#F6F1E7] transition hover:border-[#F6F1E7]/40"
           >
             See pricing
           </Link>
