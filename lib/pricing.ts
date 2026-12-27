@@ -53,6 +53,7 @@ export const PRICING = {
       summary: `${STARTER_POSTS} posts a month, for Instagram or Facebook. Each post includes a caption in your voice, a call to action, and hashtags, plus a copy-ready Google Business Profile version you can paste yourself.`,
       points: [...doneForYouSharedPoints],
       subject: `Done-for-you social media — $${STARTER_PRICE}/month`,
+      checkoutUrl: 'https://whop.com/checkout/plan_NYk7DhBXt90xm',
     },
     {
       name: 'Growth',

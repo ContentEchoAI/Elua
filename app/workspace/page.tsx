@@ -2676,7 +2676,7 @@ function getPlatformDisplayName(value?: string) {
             {isPro ? (
               <>
                 <p className="mb-1 text-base font-semibold sm:text-lg">
-                  Founder Plan Active
+                  Elua Pro Active
                 </p>
                 <p className="mb-3 text-sm leading-relaxed text-[#6E7F7E]">
                   You have unlimited weekly execution plans that turn one business goal
@@ -2685,7 +2685,7 @@ function getPlatformDisplayName(value?: string) {
                 </p>
 
                 <div className="rounded-2xl bg-black px-4 py-3 text-center text-sm font-semibold text-white">
-                  Founder Plan active — unlimited generations
+                  Elua Pro active — unlimited generations
                 </div>
 
                 <button
@@ -2707,7 +2707,7 @@ function getPlatformDisplayName(value?: string) {
             ) : (
               <>
                 <p className="mb-1 text-base font-semibold sm:text-lg">
-                  Founder Plan — $19/mo
+                  Elua Pro — $19/mo
                 </p>
                 <p className="mb-3 text-sm leading-relaxed text-[#6E7F7E]">
                   For small businesses that need to know what to post, what CTA to use,
@@ -2716,7 +2716,7 @@ function getPlatformDisplayName(value?: string) {
 
                 <div className="mb-3 rounded-2xl border border-[#D7DEDA] bg-[#FBF8F1] p-3 text-sm leading-relaxed text-[#58696B]">
                   <p className="mb-2 font-semibold text-[#101D20]">
-                    Founder Plan gives you a weekly execution system:
+                    Elua Pro gives you a weekly execution system:
                   </p>
                   <div className="space-y-2">
                     <p>✓ Turn one business goal into platform-ready posts, hooks, and CTAs</p>
@@ -2732,7 +2732,7 @@ function getPlatformDisplayName(value?: string) {
                   disabled={upgradeLoading}
                   className="w-full rounded-2xl bg-black py-3 text-sm font-semibold text-white transition hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100"
                 >
-                  {upgradeLoading ? 'Opening checkout...' : 'Upgrade to Founder Plan'}
+                  {upgradeLoading ? 'Opening checkout...' : 'Upgrade to Elua Pro'}
                 </button>
               </>
             )}
