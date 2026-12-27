@@ -54,7 +54,7 @@ Made for interior painters and exterior house painters. The caption talks about 
 ## FAQ
 
 **Is Elua free for painters?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Will it invent the color name?**
 It should stick to what the photo and your notes say. If you want a specific color name in the caption, put it in your business notes before you generate the post. Read the caption before you approve it.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload the last room or elevation you painted and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [remodeling](/for/remodeling), [flooring](/for/flooring), and [all trades](/for).

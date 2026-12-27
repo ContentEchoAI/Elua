@@ -54,7 +54,7 @@ Made for driveway, sidewalk, siding, and flatwork crews. The broader [cleaning b
 ## FAQ
 
 **Is Elua free for pressure washing?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Do I need a fancy camera?**
 No. Two phone photos from the same spot, before and after, are the post. Daylight helps. Let the surface dry if you want the true color.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload your last before-and-after and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [window cleaning](/for/window-cleaning), [house cleaning](/for/house-cleaning), and [all trades](/for).

@@ -54,7 +54,7 @@ Made for residential electricians who post fixtures, devices, panels, and finish
 ## FAQ
 
 **Is Elua free for electricians?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Will the caption include repair instructions?**
 No. Elua describes the finished job and invites a call. It does not tell anyone to open a panel or work on a live circuit.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload the last finished install and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [plumbers](/for/plumbing), [HVAC](/for/hvac), and [all trades](/for).

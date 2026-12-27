@@ -54,7 +54,7 @@ Made for repair crews and replacement crews who post tear-offs, ridges, flashing
 ## FAQ
 
 **Is Elua free for roofers?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **What should I photograph?**
 The whole slope from the ground, plus one close-up of a detail you actually did, such as the ridge, a boot, or the flashing. Name the material only when the photo shows it. Do not climb somewhere unsafe just to get the shot.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Take one photo from the last roof you finished and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [plumbers](/for/plumbing), [HVAC](/for/hvac), and [all trades](/for).

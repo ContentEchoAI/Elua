@@ -54,7 +54,7 @@ Made for tree crews, trims, and removals. Landscapers who post beds and lawns ca
 ## FAQ
 
 **Is Elua free for tree service?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Will the caption say the tree is safe now?**
 No. Elua describes the cut and what came out. It does not promise the tree, the roof, or the next storm.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload the last tree you are allowed to show and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [landscapers](/for/landscaping), [roofers](/for/roofing), and [all trades](/for).

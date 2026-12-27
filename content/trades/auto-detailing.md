@@ -54,7 +54,7 @@ Made for mobile detailers, shop-based detailers, ceramic coating and paint corre
 ## FAQ
 
 **Is Elua free for auto detailers?**
-Your first post is free with no account; 5 more one-time posts with a free account. No credit card. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Can I upload several photos?**
 Yes. The workspace takes up to 6 photos or short clip frames per post and picks the strongest ones.

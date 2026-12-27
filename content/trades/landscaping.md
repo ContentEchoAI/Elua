@@ -54,7 +54,7 @@ Built for lawn care crews, landscape designers, mowing and maintenance companies
 ## FAQ
 
 **Is Elua free for landscapers?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Do I need a good camera?**
 No. A clear phone photo of the finished job works. Elua works best when the photo shows the work, so shoot the whole yard and one close-up of the detail.

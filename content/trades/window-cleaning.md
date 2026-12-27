@@ -54,7 +54,7 @@ Made for house and storefront window cleaners. Other cleaning work is on the [cl
 ## FAQ
 
 **Is Elua free for window cleaners?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **What if the photo shows inside the house?**
 Crop it, or get permission. Mail, photos, and screens can identify the home. Elua does not remove them for you.
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload the last pane you cleaned and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [pressure washing](/for/pressure-washing), [house cleaning](/for/house-cleaning), and [all trades](/for).

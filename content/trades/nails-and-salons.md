@@ -54,7 +54,7 @@ Made for independent nail techs, salon owners, lash and brow artists, and other 
 ## FAQ
 
 **Is Elua free for nail techs?**
-First post free with no account. 5 more one-time posts with a free account. No credit card. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Should I show client faces?**
 You don't have to. Hands-only photos work great. If someone's face or name is visible, get their permission before posting, and check your platform's rules.

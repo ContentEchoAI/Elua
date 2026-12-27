@@ -54,7 +54,7 @@ Made for wood, vinyl, and metal fence crews. The caption should name the materia
 ## FAQ
 
 **Is Elua free for fence companies?**
-Your first post is free with no account. Create a free account for 5 more posts, one time (not each month). No credit card needed. Pro is unlimited generations per month — see [pricing](/pricing).
+The first post is free with no account. A free account includes 5 more posts, one time. No credit card. Pro is $19/month if you make the posts yourself. Done-for-you starts at $179/month for 12 posts. A one-time $99 Starter Pack is also available. See [pricing](/pricing).
 
 **Will it call the fence cedar if I did not say so?**
 Only if the photo or your notes make the material clear. If the caption names the wrong material, edit it before you approve. Your notes in the workspace are the place to put "cedar," "vinyl," or "chain link."
@@ -75,5 +75,5 @@ They're only used to make your post. When you make a post, your photos are sent 
 
 Upload the last fence line you finished and see the post Elua writes.
 **[Try it free](#try-it-free)**
-1 free post now, no account needed. See [pricing](/pricing) when you want more.
+1 free post now, no account needed. See [pricing](/pricing) for Pro, done-for-you, and the Starter Pack.
 More trades: [painters](/for/painting), [roofers](/for/roofing), and [all trades](/for).
