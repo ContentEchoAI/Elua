@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PRICING, salesMailto } from '@/lib/pricing';
+import { PRICING } from '@/lib/pricing';
 
 const ctaClass =
   'mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-[#F2705B] px-5 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7]';
@@ -116,29 +116,36 @@ export function PricingOffers() {
             <li>Month to month. Cancel anytime.</li>
           </ul>
           <div className="mt-auto">
-            <a href={salesMailto(doneForYou.subject)} className={ctaClass}>
-              Email about {doneForYou.priceLabel}/month
+            <a href={doneForYou.checkoutUrl} className={ctaClass}>
+              Buy done-for-you — {doneForYou.priceLabel}/month
             </a>
           </div>
         </article>
       </div>
 
-      <p
+      <div
         id="starter-pack"
-        className="mt-5 text-sm leading-relaxed text-[#F6F1E7]/70"
+        className="mt-5 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6"
       >
-        Want to try done-for-you once? The {PRICING.starterPack.priceLabel}{' '}
-        Starter Pack is about 12 ready-to-post posts, one time.{' '}
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+          One-time
+        </p>
+        <h3 className="mt-2 font-serif text-2xl font-semibold">
+          {PRICING.starterPack.name}
+        </h3>
+        <p className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#F6F1E7]">
+          {PRICING.starterPack.priceLabel}
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-[#F6F1E7]/80">
+          Want to try done-for-you once? About 12 ready-to-post posts, one time.
+        </p>
         <a
           href="/api/checkout/start?plan=starter_pack"
-          className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
-          target="_blank"
-          rel="noopener noreferrer"
+          className={ctaClass}
         >
           Buy the Starter Pack
         </a>
-        .
-      </p>
+      </div>
     </div>
   );
 }

@@ -475,6 +475,8 @@ export function TryItDemo({
 function DemoSignupCta({ clerkEnabled }: { clerkEnabled: boolean }) {
   const buttonClass =
     'mt-3 inline-flex w-full items-center justify-center rounded-2xl bg-[#F2705B] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c]';
+  const buyButtonClass =
+    'inline-flex w-full items-center justify-center rounded-2xl border border-[#F6F1E7]/20 bg-white/5 px-4 py-3 text-center text-sm font-bold text-[#F6F1E7] transition hover:border-[#F6F1E7]/40 hover:bg-white/10';
 
   return (
     <div className="rounded-2xl border border-[#F2705B]/40 bg-[#F2705B]/10 p-4">
@@ -508,6 +510,17 @@ function DemoSignupCta({ clerkEnabled }: { clerkEnabled: boolean }) {
           Sign up free to save this post
         </Link>
       )}
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <a
+          href="/api/checkout/start?plan=starter_pack"
+          className={buyButtonClass}
+        >
+          Get the {PRICING.starterPack.priceLabel} Starter Pack
+        </a>
+        <Link href={PRICING.pro.checkoutPath} className={buyButtonClass}>
+          Elua Pro {PRICING.pro.priceLabel}/mo
+        </Link>
+      </div>
       <p className="mt-3 text-xs text-[#F6F1E7]/65">
         First post free · Pro {PRICING.pro.priceLabel}/mo · {PRICING.starterPack.priceLabel}{' '}
         Starter Pack · Done-for-you from {PRICING.doneForYou[0].priceLabel}/mo for{' '}

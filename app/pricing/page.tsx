@@ -47,7 +47,7 @@ const jsonLd = {
       price: PRICING.doneForYou[0].price.toFixed(2),
       priceCurrency: 'USD',
       description: `${PRICING.doneForYou[0].postsPerMonth} posts a month. We make and post them for you. You send the photos and approve.`,
-      url: `${SITE_URL}/pricing#done-for-you`,
+      url: PRICING.doneForYou[0].checkoutUrl,
       priceSpecification: {
         '@type': 'UnitPriceSpecification',
         price: PRICING.doneForYou[0].price.toFixed(2),
