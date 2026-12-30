@@ -1,5 +1,5 @@
 ---
-title: Contact Elua
+title: Contact Elua | Social Media for Home Service Businesses
 description: Questions, feedback, or a bug to report? Get in touch with the person who builds Elua.
 ---
 

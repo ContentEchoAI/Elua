@@ -1,6 +1,6 @@
 ---
 title: Social Media Posts for Pool Service | Elua
-description: Turn a pool visit photo into a caption, quote call to action, DM reply, and hashtags. First post free, no account needed.
+description: Turn a pool visit photo into local social media posts for pool service companies: caption, quote call to action, DM reply, and hashtags. First post free.
 ---
 
 # Social media posts for pool service, from this week's route

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SITE_URL, TRADES, extractFaq, loadContent, pageMetadata, splitTradeMarkdown, tradePageBySlug } from '@/lib/content';
+import { SITE_URL, TRADES, breadcrumbJsonLd, extractFaq, jsonLdHtml, loadContent, pageMetadata, splitTradeMarkdown, tradePageBySlug } from '@/lib/content';
 import Markdown from '../../_components/Markdown';
 import { MarketingClerk } from '../../_components/MarketingClerk';
 import { PageShell } from '../../_components/SiteChrome';
@@ -57,6 +57,11 @@ export default async function TradePage({
           })),
         }
       : null;
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: 'Home', path: '/' },
+    { name: 'Social media posts by trade', path: '/for' },
+    { name: tradePage.label, path: `/for/${trade}` },
+  ]);
 
   return (
     <PageShell narrow={false}>
@@ -64,10 +69,16 @@ export default async function TradePage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+            __html: jsonLdHtml(jsonLd),
           }}
         />
       ) : null}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdHtml(breadcrumbs),
+        }}
+      />
       <div className="mx-auto w-full max-w-3xl">
         <Markdown source={intro} />
       </div>

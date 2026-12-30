@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SITE_URL, pageMetadata, tradeGroups } from '@/lib/content';
+import { SITE_URL, breadcrumbJsonLd, jsonLdHtml, pageMetadata, tradeGroups } from '@/lib/content';
 import { PRICING } from '@/lib/pricing';
 import { PageShell } from '../_components/SiteChrome';
 
@@ -41,13 +41,24 @@ const jsonLd = {
   })),
 };
 
+const breadcrumbs = breadcrumbJsonLd([
+  { name: 'Home', path: '/' },
+  { name: 'Social media posts by trade', path: '/for' },
+]);
+
 export default function TradesHubPage() {
   return (
     <PageShell narrow={false}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+          __html: jsonLdHtml(jsonLd),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdHtml(breadcrumbs),
         }}
       />
 

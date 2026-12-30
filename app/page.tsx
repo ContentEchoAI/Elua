@@ -11,7 +11,7 @@ import { TryItDemo } from './_components/TryItDemo';
 
 export const metadata: Metadata = pageMetadata(
   'Elua — Social media posts for any service business',
-  'Try Elua free: upload a job photo, pick your trade, and get a ready-to-post caption before you sign up. First post is free. Pro is $19/month. Nothing posts without your approval.',
+  'Turn job photos into ready-to-post social content for home service businesses. Upload a job photo and get the caption and hashtags. First post is free.',
   '/'
 );
 
