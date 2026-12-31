@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/react';
 import type { Metadata, Viewport } from 'next';
+import { jsonLdHtml, organizationJsonLd } from '@/lib/content';
 import { AttributionCapture } from './_components/AttributionCapture';
 import { InstallPrompt } from './_components/InstallPrompt';
 import './globals.css';
@@ -68,6 +69,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdHtml(organizationJsonLd()),
+          }}
+        />
         {children}
         <AttributionCapture />
         <InstallPrompt />

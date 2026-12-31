@@ -285,16 +285,55 @@ function faqPlainText(value: string): string {
 
 export const SITE_URL = 'https://www.eluaapp.com';
 
+export const ELUA_SOCIAL_PROFILES = [
+  'https://www.instagram.com/elua.app/',
+  'https://www.facebook.com/profile.php?id=61590281704180',
+  'https://x.com/eluaapp',
+  'https://www.youtube.com/@eluaapp',
+] as const;
+
+export function organizationJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Elua',
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/icon.png`,
+    sameAs: [...ELUA_SOCIAL_PROFILES],
+  };
+}
+
+export function breadcrumbJsonLd(
+  items: { name: string; path: string }[]
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${item.path}`,
+    })),
+  };
+}
+
+export function jsonLdHtml(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 /** Shared per-page metadata: canonical URL + Open Graph on the www host. */
 export function pageMetadata(
   title: string,
   description: string,
-  pathname: string
+  pathname: string,
+  robots?: Metadata['robots']
 ): Metadata {
   return {
     title,
     description,
     alternates: { canonical: pathname },
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description,

@@ -1,6 +1,6 @@
 ---
 title: Social Media Posts for Electricians | Elua
-description: Turn a finished electrical job into a caption, call to action, DM reply, and hashtags. First post free, no account needed.
+description: Turn a finished electrical job into local social media posts for electricians: caption, call to action, DM reply, and hashtags. First post is free.
 ---
 
 # Social media posts for electricians, from the finished job

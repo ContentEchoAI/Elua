@@ -1,6 +1,6 @@
 ---
 title: Social Media for Pressure Washing | Elua
-description: Turn a before-and-after wash photo into a caption, quote call to action, DM reply, and hashtags. First post free, no account needed.
+description: Turn a before-and-after wash photo into local social media posts for pressure washing crews: caption, quote CTA, DM reply, and hashtags. First post free.
 ---
 
 # Social media for pressure washing, from the before-and-after

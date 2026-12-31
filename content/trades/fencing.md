@@ -1,6 +1,6 @@
 ---
 title: Social Media for Fence Companies | Elua
-description: Upload the finished fence. Elua writes the caption, quote call to action, DM reply, and hashtags. First post free, no account needed.
+description: Upload the finished fence. Elua writes local social media posts for fence companies, with caption, quote CTA, DM reply, and hashtags. First post free.
 ---
 
 # Social media for fence companies, from the fence you just set

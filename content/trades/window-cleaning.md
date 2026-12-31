@@ -1,6 +1,6 @@
 ---
 title: Social Media for Window Cleaners | Elua
-description: Turn a glass before-and-after into a caption, quote call to action, DM reply, and hashtags. First post free, no account needed.
+description: Turn a glass before-and-after into local social media posts for window cleaners: caption, quote call to action, DM reply, and hashtags. First post free.
 ---
 
 # Social media for window cleaners, from the glass you just cleared

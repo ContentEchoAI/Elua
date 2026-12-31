@@ -3,7 +3,6 @@ import { SITE_URL, TRADES } from '@/lib/content';
 
 const paths = [
   '',
-  '/workspace',
   '/pricing',
   '/for',
   ...TRADES.map((t) => `/for/${t.slug}`),
@@ -18,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: SITE_URL + p,
     lastModified: new Date(),
     changeFrequency:
-      p === '' || p === '/workspace'
+      p === ''
         ? 'weekly'
         : p === '/privacy' || p === '/terms' || p === '/contact'
           ? 'yearly'
@@ -28,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         ? 1
         : p === '/pricing'
           ? 0.9
-          : p === '/workspace' || p === '/for'
+          : p === '/for'
             ? 0.8
             : p.startsWith('/for/')
               ? 0.7

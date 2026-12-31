@@ -1,6 +1,6 @@
 ---
 title: Social Media for Flooring Installers | Elua
-description: Turn a finished floor photo into a caption, quote call to action, DM reply, and hashtags. First post free, no account needed.
+description: Turn a finished floor photo into local social media posts for flooring installers: caption, quote call to action, DM reply, and hashtags. First post free.
 ---
 
 # Social media for flooring installers, from the floor you just laid

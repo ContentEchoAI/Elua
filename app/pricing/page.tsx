@@ -6,7 +6,7 @@ import { PricingOffers } from '../_components/PricingOffers';
 import { PageShell } from '../_components/SiteChrome';
 
 const title = 'Pricing | Social posts for service businesses | Elua';
-const description = `Job photos sitting unused on your phone? Try Elua free, make posts yourself with Pro at ${PRICING.pro.priceLabel}/month, or have us make and post them from ${PRICING.doneForYou[0].priceLabel}/month for ${PRICING.doneForYou[0].postsPerMonth} posts. A one-time ${PRICING.starterPack.priceLabel} Starter Pack is also available.`;
+const description = `Elua pricing for social posts from job photos: first post is free, Pro is ${PRICING.pro.priceLabel}/month, Starter Pack is ${PRICING.starterPack.priceLabel}, and done-for-you starts at ${PRICING.doneForYou[0].priceLabel}/month for ${PRICING.doneForYou[0].postsPerMonth} posts.`;
 
 export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
@@ -103,7 +103,7 @@ export default async function PricingPage({
           Pricing
         </p>
         <h1 className="mt-2 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-          Job photos sitting unused on your phone?
+          Elua pricing for social posts from job photos
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[#F6F1E7]/80 sm:text-lg">
           Competitors who post look busier. After the job, there is rarely time
