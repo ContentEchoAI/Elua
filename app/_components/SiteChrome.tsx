@@ -129,6 +129,7 @@ export function SiteFooter() {
             <li><Link href="/#try-it-free" className={link}>Try it free</Link></li>
             <li><Link href="/workspace" className={link}>Workspace</Link></li>
             <li><Link href="/pricing" className={link}>Pricing</Link></li>
+            <li><Link href="/caption-packs" className={link}>Caption packs</Link></li>
             <li><Link href="/about" className={link}>About</Link></li>
             <li><Link href="/contact" className={link}>Contact</Link></li>
           </ul>

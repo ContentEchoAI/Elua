@@ -4,6 +4,7 @@ import { SITE_URL, TRADES } from '@/lib/content';
 const paths = [
   '',
   '/pricing',
+  '/caption-packs',
   '/for',
   ...TRADES.map((t) => `/for/${t.slug}`),
   '/about',
@@ -27,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         ? 1
         : p === '/pricing'
           ? 0.9
-          : p === '/for'
+          : p === '/caption-packs' || p === '/for'
             ? 0.8
             : p.startsWith('/for/')
               ? 0.7
