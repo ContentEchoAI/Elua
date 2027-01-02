@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import {
+  ALL_TRADES_CAPTION_BUNDLE,
+  CAPTION_PACK_PRICE_LABEL,
+} from '@/lib/captionPacks';
 import { SITE_URL, pageMetadata } from '@/lib/content';
 import { PRICING, SALES_EMAIL } from '@/lib/pricing';
 import { PricingOffers } from '../_components/PricingOffers';
 import { PageShell } from '../_components/SiteChrome';
 
 const title = 'Pricing | Social posts for service businesses | Elua';
-const description = `Elua pricing for social posts from job photos: first post is free, Pro is ${PRICING.pro.priceLabel}/month, Starter Pack is ${PRICING.starterPack.priceLabel}, and done-for-you starts at ${PRICING.doneForYou[0].priceLabel}/month for ${PRICING.doneForYou[0].postsPerMonth} posts.`;
+const description = `Elua pricing for social posts from job photos: first post is free, Pro is ${PRICING.pro.priceLabel}/month, Starter Pack is ${PRICING.starterPack.priceLabel}, caption packs start at ${CAPTION_PACK_PRICE_LABEL}, and done-for-you starts at ${PRICING.doneForYou[0].priceLabel}/month for ${PRICING.doneForYou[0].postsPerMonth} posts.`;
 
 export const metadata: Metadata = pageMetadata(title, description, '/pricing');
 
@@ -63,6 +67,14 @@ const jsonLd = {
       priceCurrency: 'USD',
       description: `${PRICING.starterPack.summary} One-time purchase.`,
       url: PRICING.starterPack.paymentLink,
+    },
+    {
+      '@type': 'Offer',
+      name: 'Caption packs',
+      price: '12.00',
+      priceCurrency: 'USD',
+      description: `One-time caption packs for service businesses. Trade packs are ${CAPTION_PACK_PRICE_LABEL}. The all trades bundle is ${ALL_TRADES_CAPTION_BUNDLE.priceLabel}.`,
+      url: `${SITE_URL}/caption-packs`,
     },
   ],
 };
@@ -127,6 +139,38 @@ export default async function PricingPage({
           Plans
         </h2>
         <PricingOffers />
+      </section>
+
+      <section
+        className="mt-10 rounded-2xl border border-[#F6F1E7]/10 bg-white/5 p-5 sm:p-6"
+        aria-labelledby="caption-packs-heading"
+        id="caption-packs"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#F2705B]">
+          One-time · Low-cost
+        </p>
+        <h2
+          id="caption-packs-heading"
+          className="mt-2 font-serif text-2xl font-semibold"
+        >
+          Caption packs
+        </h2>
+        <p className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#F6F1E7]">
+          From {CAPTION_PACK_PRICE_LABEL}
+        </p>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#F6F1E7]/80">
+          Ready-to-post captions for service businesses. Each trade pack has 102
+          captions with a hook, body, call to action, and hashtags, delivered as
+          a PDF and spreadsheet. Trade packs are {CAPTION_PACK_PRICE_LABEL}. The
+          all trades bundle is {ALL_TRADES_CAPTION_BUNDLE.priceLabel} for 714
+          captions.
+        </p>
+        <Link
+          href="/caption-packs"
+          className="mt-5 inline-flex w-full items-center justify-center rounded-2xl bg-[#F2705B] px-5 py-4 text-center text-sm font-bold text-white shadow-lg shadow-black/30 transition hover:bg-[#e4614c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F1E7] sm:w-auto"
+        >
+          See caption packs
+        </Link>
       </section>
 
       <section className="mt-14 max-w-3xl border-t border-[#F6F1E7]/10 pt-12">

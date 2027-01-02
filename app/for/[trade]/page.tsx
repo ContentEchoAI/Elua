@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { captionPackForTradeSlug } from '@/lib/captionPacks';
 import { SITE_URL, TRADES, breadcrumbJsonLd, extractFaq, jsonLdHtml, loadContent, pageMetadata, splitTradeMarkdown, tradePageBySlug } from '@/lib/content';
 import Markdown from '../../_components/Markdown';
 import { MarketingClerk } from '../../_components/MarketingClerk';
@@ -40,6 +41,7 @@ export default async function TradePage({
 
   const faq = extractFaq(page.body);
   const { intro, rest } = splitTradeMarkdown(page.body);
+  const captionPack = captionPackForTradeSlug(trade);
   const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
   const jsonLd =
     faq.length > 0
@@ -81,6 +83,21 @@ export default async function TradePage({
       />
       <div className="mx-auto w-full max-w-3xl">
         <Markdown source={intro} />
+        {captionPack ? (
+          <p className="mt-4 text-sm leading-relaxed text-[#F6F1E7]/70">
+            Prefer ready-to-post captions you can copy?{' '}
+            <a
+              href={captionPack.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${captionPack.name} Caption Pack — ${captionPack.priceLabel}, opens in a new tab`}
+              className="font-semibold text-[#F2705B] underline underline-offset-2 hover:text-[#ff8a76]"
+            >
+              {captionPack.name} Caption Pack — {captionPack.priceLabel}
+            </a>
+            .
+          </p>
+        ) : null}
       </div>
       <div className="mt-8">
         <MarketingClerk enabled={clerkEnabled}>
